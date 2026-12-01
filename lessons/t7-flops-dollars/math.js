@@ -7,7 +7,7 @@ import { Q as Q31, H100 as DS } from '../t3-reading-gpu-datasheet/math.js';
 import { Q as Q3m, PEAK } from '../t3-mfu/math.js';
 import { Q as Q75, MODELS, SIX } from '../t7-chinchilla/math.js';
 
-export { fmtInt };
+export { fmtInt, SIX };
 export const CHECKED = '1 Dec 2026';
 const D = 't7-flops-dollars/', L2P = D + 'llama2-2307.09288.txt';
 
@@ -16,9 +16,10 @@ export const Q = {
   h100Bf16: Q31.bf16Row, h100Star: Q31.star,
   a100Bf16: Q3m.a100Bf16,
   sixND: Q75.sixND, chinchilla: Q75.chinchilla,
-  l3Mfu: Q3m.l3Mfu, l3Gpus: Q3m.l3Gpus,
+  l3Mfu: Q3m.l3Mfu, l3Gpus: Q3m.l3Gpus, l3Drop: Q3m.l3Drop,
   l3Eff: ['we achieved higher than 90% effective training time while supporting automated cluster maintenance', 't3-mfu/llama3.txt'],
   l3EffDef: ['The effective training time measures the time spent on useful training over the elapsed time.', 't3-mfu/llama3.txt'],
+  chinTpu: ['All models in this analysis have been trained on TPUv3/TPUv4', 't7-chinchilla/2203.15556.txt'],
   palmNoDev: Q3m.palmNoDev,
   l2Tokens: ['We trained on 2 trillion tokens of data', L2P],
   l2Table1: ['Llama 2 A new mix of publicly available online data 7B 4k ✗ 2.0T 3.0\\times 10^{-4} 13B 4k ✗ 2.0T 3.0\\times 10^{-4} 34B 4k ✓ 2.0T 1.5\\times 10^{-4} 70B 4k ✓ 2.0T 1.5\\times 10^{-4}', L2P],
@@ -41,7 +42,7 @@ export const SOURCES = {
 export const RUN = { n: MODELS.chinchilla.n, d: MODELS.chinchilla.d };        // lesson 7.5: Chinchilla, 70B parameters on 1.4T tokens
 export const ASSUME = {
   ladder: [0.3, 0.4, 0.5],      // MFU values we try
-  mid: 0.4,                     // the middle one, inside the 38-43% Llama 3 reports
+  mid: 0.4,                     // the middle one, inside the range Llama 3 reports
   eff: 0.9,                     // share of elapsed time spent on useful training; Llama 3 reports "higher than 90%"
   rate: 2.0,                    // dollars per GPU-hour: a placeholder, NOT a quote from any provider
   gpus: 4096,                   // cluster size for the wall-clock example
@@ -91,7 +92,8 @@ export function story() {
     l2: LL2.map((r) => ({ ...r, c: budget(r.n, L2TOK), mfu: impliedMfu(r) })),
     swing: { mfu: TOY.mfu[1] / TOY.mfu[0], eff: TOY.eff[1] / TOY.eff[0], rate: TOY.rate[1] / TOY.rate[0] },
     toy: toy(),
-    llamaLo: 0.38, llamaHi: 0.43,
+    llamaLo: 0.38, llamaHi: 0.43, a100Sparse: (2 * PEAK_A100) / 1e12,
+    vsPlan: { sparse: sparse / hrs, mfuLow: A.mid / A.ladder[0], mfuHigh: A.mid / A.ladder[2], effLow: A.eff / TOY.eff[0] },
   };
 }
 
@@ -143,8 +145,8 @@ export const WORK = {
   ],
 };
 export const DEEPER = [
-  { title: 'Llama 2, the carbon table with GPU time', url: SOURCES.llama2.url, why: 'A published GPU-hour count for four model sizes, next to the token count, so you can work out the MFU it implies.' },
-  { title: 'Llama 3, training efficiency and reliability', url: SOURCES.llama3.url, why: 'How much of the elapsed time was useful training, and what interrupted the rest.' },
+  { title: "Meta's second Llama paper, the carbon table with GPU time", url: SOURCES.llama2.url, why: 'A published GPU-hour count for four model sizes, next to the token count, so you can work out the MFU it implies.' },
+  { title: "Meta's third Llama paper, training efficiency and reliability", url: SOURCES.llama3.url, why: 'How much of the elapsed time was useful training, and what interrupted the rest.' },
   { title: 'PaLM, how MFU was defined', url: SOURCES.palm.url, why: 'The definition of model FLOPs utilization, and the note on what its figures leave out.' },
 ];
 
@@ -155,10 +157,10 @@ export function quiz() {
       a: `${FORMULA.chain}: divide by the rate the cards really deliver (peak times MFU), convert seconds to hours, divide by the share of time that is useful training, then multiply by the price per GPU-hour.` },
     { q: `The Chinchilla run is ${fmtSci(s.C)} FLOPs by 6ND. At MFU ${pct(A.mid, 0)} on H100 SXM, how many GPU-hours is that with no overhead?`,
       a: `${fmtInt(s.base)} GPU-hours (our arithmetic: ${fmtSci(s.C)} ÷ (${s.peakTflops} TFLOP/s × ${A.mid}) ÷ 3600). With ${pct(A.eff, 0)} useful time it becomes ${fmtInt(s.hrs)}.` },
-    { q: 'You read 1,979 TFLOP/s for BF16 on the H100 page and use it as the peak. What goes wrong?',
+    { q: `You read ${fmtInt(DS.bf16s)} TFLOP/s for BF16 on the H100 page and use it as the peak. What goes wrong?`,
       a: `That number is "with sparsity". The dense peak is ${s.peakTflops} TFLOP/s. Using the starred number makes your GPU-hours ${pct(s.sparseOff, 1)} too low (our arithmetic), so the bill looks too cheap.` },
-    { q: `Llama 2 70B reports ${fmtInt(LL2[3].hours)} GPU-hours on 2 trillion tokens. What MFU does that imply on A100?`,
-      a: `${pct(s.l2[3].mfu, 1)} of the dense BF16 peak (our arithmetic with the nominal 70 billion parameters; the true parameter count and any wasted time are not in the table). It is in the same range as the 38-43% Llama 3 reports for its own run.` },
+    { q: `Llama 2 ${LL2[3].name} reports ${fmtInt(LL2[3].hours)} GPU-hours on ${L2TOK / 1e12} trillion tokens. What MFU does that imply on A100?`,
+      a: `${pct(s.l2[3].mfu, 1)} of the dense BF16 peak (our arithmetic with the nominal parameter count; the true parameter count and any wasted time are not in the table). It is close to the ${pct(s.llamaLo, 0)} to ${pct(s.llamaHi, 0)} Llama 3 reports for its largest model on H100 cards (a different card and model, so only a rough match).` },
     { q: 'Which input moves the bill most in our toy, and why is that a statement about our ranges?',
       a: `The price per GPU-hour (a span of ${times(s.swing.rate)}), then MFU (${times(s.swing.mfu)}), then the useful share (${times(s.swing.eff)}). The order comes from the ranges we chose, not from nature: a narrower price range would change it.` },
   ];

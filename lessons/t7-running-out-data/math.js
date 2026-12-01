@@ -2,9 +2,9 @@
 // Facts: the saved file under sources/t7-running-out-data/ (README.txt says how it was saved).
 // tests/check-t7-running-out-data.mjs finds every quote below, word for word, in that file.
 import { fmtInt } from '../chunking/math.js';
-import { fmtCount } from '../t7-chinchilla/math.js';
+import { fmtCount, fmtExp } from '../t7-chinchilla/math.js';
 
-export { fmtInt, fmtCount };
+export { fmtInt, fmtCount, fmtExp };
 export const CHECKED = '1 Dec 2026';
 const MUE = 't7-running-out-data/2305.16264.txt';
 
@@ -12,6 +12,7 @@ const MUE = 't7-running-out-data/2305.16264.txt';
 export const Q = {
   ask: ['what should we do when we run out of data?', MUE],
   abstract: ['training with up to 4 epochs of repeated data yields negligible changes to loss compared to having unique data. However, with more repetition, the value of adding compute eventually decays to zero.', MUE],
+  models: ['we train more than 400 models ranging from 10 million to 9 billion parameters for up to 1500 epochs', MUE],
   setup: ['Models have up to 8.7 billion parameters and are trained for up to 900 billion total tokens.', MUE],
   c4: ['Models are trained on subsets of C4', MUE],
   whole: ['we always repeat the entire available data rather than subsets of it', MUE],
@@ -54,9 +55,10 @@ export const SOURCES = {
 // ---- what the paper reports -----------------------------------------------------------------------------------------------
 export const FIT = { E: 1.87, A: 521, B: 1488, alpha: 0.353, beta: 0.353 };   // Appendix B, equation 20, fitted on C4, as printed
 export const RSTAR = 15;                      // R_D*, "about 15" repetitions (section 6)
+export const CEIL = 1 + RSTAR;               // the most that repeats can be worth, in unique-data units (our arithmetic: U plus U times R*)
 export const SIX = 6;                         // FLOPs per parameter per token (the paper's footnote)
 export const PAPER = { benign: 4, epochsAtHalfLife: 16, bigN: 8.7e9, uniqueFour: 44e9, uniqueOne: 178e9, gap: 0.005,
-  hundredM: 100e6, parMul: [20, 60], flopsMul: 7000, lossCut: 0.5, codeShare: 0.5, codeTokens: 42e9, eight: 8 };
+  maxTok: 900e9, hundredM: 100e6, parMul: [20, 60], flopsMul: 7000, lossCut: 0.5, codeShare: 0.5, codeTokens: 42e9, eight: 8 };
 export const EXAMPLE = { rstar: 3, reps: 4, exact: 3.05, approx: 3.21, far: 100, plateau: 3.99 };   // the paper's hand worked example
 
 // ---- our example: one made-up corpus ---------------------------------------------------------------------------------------
@@ -76,7 +78,7 @@ export function story() {
     const reps = e - 1, dTot = e * U, dEff = effective(U, reps), l = loss(n, dEff), lFresh = loss(n, dTot);
     return { e, reps, dTot, dEff, share: dEff / dTot, l, lFresh, gap: l / lFresh - 1, nextWorth: worth(reps), flops: SIX * n * dTot };
   });
-  rows.forEach((r, i) => { r.gain = i === 0 ? 0 : rows[i - 1].l - r.l; r.gainPerEpoch = i === 0 ? 0 : r.gain / (r.e - rows[i - 1].e); });
+  rows.forEach((r, i) => { r.cut = rows[0].l - r.l; r.gain = i === 0 ? 0 : rows[i - 1].l - r.l; r.gainPerEpoch = i === 0 ? 0 : r.gain / (r.e - rows[i - 1].e); });
   const walls = BUDGETS.map((k) => ({ k, c: k * c1, e: Math.sqrt(k), d: Math.sqrt(k) * U, n: Math.sqrt(k) * n }));
   const lInf = loss(n, floorD), lOne = rows[0].l;
   return {
@@ -101,6 +103,7 @@ export const FORMULA = {
   c: 'C = 6 × N × D',
   worth: 'worth of the next repeat = e^(−R ÷ R*)',
   loss: 'loss = E + A ÷ N^α + B ÷ D′^β',
+  atRstar: '1 − 1/e',
   ratio: 'epochs = √(budget ÷ one-epoch budget)',
 };
 export const EXPR = {
@@ -130,7 +133,7 @@ export function quiz() {
     { q: `The paper's hand example: one unit of data, constant ${EXAMPLE.rstar}, ${EXAMPLE.reps} repeats. What are the effective tokens, and what happens after a hundred repeats?`,
       a: `${f2(s.worked.approx)} units from ${EXAMPLE.reps + 1} passes, and after ${EXAMPLE.far} repeats ${f2(s.worked.far)}: the value cannot pass one plus the constant, ${f1(1 + EXAMPLE.rstar)} units. The paper's own example gives ${EXAMPLE.exact} by the exact form and ${EXAMPLE.approx} by the approximation.` },
     { q: `In our example, how much is the last of ${r64.e} passes worth, and how much better is the loss than after one pass?`,
-      a: `The next repeat is worth ${pct(r64.nextWorth, 1)} of a fresh token, and the loss is ${f3(s.lOne - r64.l)} lower than after one pass (${f3(r64.l)} against ${f3(s.lOne)}). The most any number of passes could bring is ${f3(s.maxCut)}. Our arithmetic with the model size held fixed.` },
+      a: `The next repeat is worth ${pct(r64.nextWorth, 1)} of a fresh token, and the loss is ${f3(r64.cut)} lower than after one pass (${f3(r64.l)} against ${f3(s.lOne)}). The most any number of passes could bring is ${f3(s.maxCut)}. Our arithmetic with the model size held fixed.` },
     { q: `If your budget grows ${times(s.walls[2].k, 0)} and you keep Chinchilla's rule of equal growth, how many passes do you need?`,
       a: `${f1(s.walls[2].e)}, because the data needed grows as the square root of the budget (${FORMULA.ratio}). That is the edge of the zone the paper found harmless. Our arithmetic, on the rule of thumb of lesson 7.5.` },
     { q: 'Why not judge repeated-data runs by their training loss?',
