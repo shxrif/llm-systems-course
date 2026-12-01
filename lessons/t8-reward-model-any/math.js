@@ -123,7 +123,6 @@ export const Q = {
   rbLimits: ['many subsets experience a combination of low ceilings on performance or high variance of performance.', RBF],
   rbReason: ['models populate many levels, from 35% accuracy (well below random) all the way to 97% accuracy.', RBF],
   rbAbstract: ['to benchmark how reward models perform on challenging, structured and out-of-distribution queries.', RBF],
-  guoPerfect: ['a perfectly calibrated model will have \\acc(B_{m})=\\conf(B_{m}) for all m\\in\\{1,\\ldots,M\\} .', GUO],
   guoDiag: ['If the model is perfectly calibrated', GUO],
   guoNoCount: ['reliability diagrams do not display the proportion of samples in a given bin', GUO],
   guoEce: ['taking a weighted average of the bins\' accuracy/confidence difference.', GUO],

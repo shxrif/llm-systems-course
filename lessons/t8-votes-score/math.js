@@ -93,7 +93,7 @@ export const CMD = {
 };
 export const EXPR = {
   push: 'push = 1 − sigmoid(score winner − score loser)',
-  head: 'hidden size × vocabulary = 4,096 × 151,936',
+  head: `hidden size × vocabulary = ${fmtInt(MODEL.hidden)} × ${fmtInt(MODEL.vocab)}`,
   pairs: 'K × (K − 1) ÷ 2',
   centered: 'subtract the mean score from every score',
 };
@@ -124,7 +124,7 @@ export const Q = {
   twoRms: ['we train two separate reward models, one optimized for helpfulness', L2],
   nll: ['The loss is then defined as the negative log-likelihood of the observed preferences', TRLD],
   underdet: ['The Bradley-Terry model is underdetermined, meaning that adding a constant to all rewards does not change the preference probabilities.', TRLD],
-  trlFields: ['RewardTrainer supports [preference](dataset_formats#preference) datasets type (both implicit and explicit prompt).', TRLD],
+  trlFields: ['datasets type (both implicit and explicit prompt).', TRLD],
   trlStart: ['model="Qwen/Qwen3-0.6B",', TRLD],
   trlLoss: ['loss = -nn.functional.logsigmoid(rewards_chosen - rewards_rejected).mean()', TRLR],
   trlMargin: ['loss = -nn.functional.logsigmoid(rewards_chosen - rewards_rejected - inputs["margin"]).mean()', TRLR],
@@ -156,7 +156,7 @@ export const WORK = {
     { want: 'Start the reward model from a good base.', do: 'Take a language model, remove the next-token head, and add a head that outputs one number. Libraries such as TRL do this for you when the model has a single output.', check: 'Print the output shape: one number per answer.' },
     { want: 'Train and watch pair accuracy.', do: 'Minimise the minus log sigmoid of the winner minus the loser. Log the share of pairs where the chosen answer scores higher, on data the model has not seen.', check: 'Training accuracy alone proves little. Look at a held-out set, and expect a ceiling below perfect because votes are noisy.' },
     { want: 'Keep the scale of the scores under control.', do: 'Remember that only differences matter. Centre the scores, for example with the centring term in TRL, before you use them in later steps.', check: 'The mean score on a reference set sits near zero.' },
-    { want: 'Do not train too long on the same votes.', do: 'Use few passes over the data and evaluate on held-out pairs each time.', check: 'Held-out accuracy stops improving or falls: stop.' },
+    { want: 'Do not train too long on the same votes.', do: 'Watch for overfitting, which InstructGPT reported when it reused the same comparisons, and evaluate on held-out pairs each time.', check: 'Held-out accuracy stops improving or falls: stop (our reading).' },
   ],
 };
 

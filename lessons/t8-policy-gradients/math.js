@@ -123,6 +123,7 @@ export const Q = {
   hfReinforce: ['The Reinforce algorithm, also called Monte-Carlo policy-gradient, is a policy-gradient algorithm that uses an estimated return from an entire episode to update the policy parameter', HG],
   hfTrick: ['also called likelihood ratio trick or REINFORCE trick', HT],
   gaeAbove: ['a step in the policy gradient direction should increase the probability of better-than-average actions and decrease the probability of worse-than-average actions.', GA],
+  hfFinal: ['So, the final formula for estimating the policy gradient is:', HT],
   gaeBaselined: ['baselined version of previous formula.', GA],
   gaeLowest: ['yields almost the lowest possible variance, though in practice, the advantage function is not known and must be estimated.', GA],
   gaeDefault: ['measures whether or not the action is better or worse than the policy’s default behavior.', GA],
