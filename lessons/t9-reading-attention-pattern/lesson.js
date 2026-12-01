@@ -115,7 +115,7 @@ const steps = [
     body: [
       `<p>A head's output is a sum of value vectors, each multiplied by its weight. So the weight is only half the story. Kobayashi et al. say that "${say('kobTwo')}". The other factor is the length of the value vector. In BERT, once that length is counted, they report: "${say('kobSpecial')}". Our reading: a weight picture and a measure of effect can disagree.</p>`,
       `<p>Our toy shows the size of the gap. In the first-token head's last row, ${pct(s.w0)} of the weight sits on the first token. If its value vector were ${NORM.ratios[1]} as long as the others (an assumption we chose, not a measurement), that weight carries about ${pct(s.contrib[1].share)} of the weight-times-length total; at ${NORM.ratios[2]} as long, ${pct(s.contrib[2].share)}. The heatmap holds none of this.</p>`,
-      `<p>Jain and Wallace tested attention as an explanation in recurrent models (a BiLSTM) on several text tasks and report: "${say('jwDiff')}" That was not a transformer, but their conclusion fits the habit: "${say('jwShould')}"</p>`,
+      `<p>Jain and Wallace tested attention as an explanation in recurrent models (a BiLSTM, a model that reads text in both directions) on several text tasks and report: "${say('jwDiff')}" That was not a transformer, but their conclusion fits the habit: "${say('jwShould')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'Weight times value length, not weight alone, says how much a token adds to the head\'s output.' },
     changes: [['~', 'weight is only one of two factors']], metrics: chips('weight × value length', `${pct(s.w0)} to ${pct(s.contrib[1].share)}`, 'much less'),
@@ -141,7 +141,7 @@ const steps = [
     short: 'In practice', chapter: 'concept', title: 'Getting real patterns from a model',
     body: [
       `<p>With Hugging Face Transformers, pass ${raw(CMD.outAtt)}; the weights come back in ${raw(CMD.attn)}, one tensor per layer. The docs describe the flag: "${say('hfReturn')}"</p>`,
-      `<p>One catch, from the Qwen3 code of v4.51.0 (the version in Qwen3-8B's config): with the fast kernel called SDPA, the code warns: ${raw(say('hfSdpa'))} eager attention. Load with ${raw(CMD.eager)} to be explicit about which route produced the weights.</p>`,
+      `<p>One catch, from the Qwen3 code of v4.51.0 (the version in Qwen3-8B's config): with the fast kernel called SDPA, which never returns the weights, the code warns that it ${raw(say('hfSdpa'))} eager attention (the plain route that does return them). Load with ${raw(CMD.eager)} to be explicit about which route produced the weights.</p>`,
       `<p>Qwen3-8B also shares keys: ${EXPR.group} = ${s.perGroup} query heads share each key-value head (grouped-query attention, lesson 2.13). Every query head still has its own grid, so you still read ${fmtInt(s.patterns)}; our reading of the config is that heads in a group share their keys.</p>`,
     ],
     callout: { kind: 'tip', text: 'Load with the eager route when you need the weights, and check that rows sum to one.' },
@@ -161,7 +161,7 @@ const steps = [
       `<p>Next: the residual stream, the shared line every head writes into (lesson 9.8).</p>`,
     ],
     callout: { kind: 'tip', text: 'Check the grid, count the shape, test the claim.' },
-    changes: [['+', 'five shapes, three habits']], metrics: chips('all of it', 'a few numbers', 'a claim you can test'),
+    changes: [['+', 'five shapes, five habits']], metrics: chips('all of it', 'a few numbers', 'a claim you can test'),
     scene: () => textCard('Reading a pattern', [
       'check: rows sum to one',
       'name the shape, then count it',

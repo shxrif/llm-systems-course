@@ -126,7 +126,7 @@ const steps = [
       `<p>One H100 SXM card has ${f1(m.one / 1e9)} GB: NVIDIA's table lists ${qt('h100')} for the SXM and NVL cards. So the policy's training state alone does not fit on one card. A frozen copy needs only its weights: ${FORMULA.frozen}, so ${EXPR.frozen} for a reference. The output head is ${f1(m.headGb)} GB of that, and a reward model drops it for a one-number head (our assumption: no bias), as InstructGPT removed the final layer.</p>`,
       `<p>This is before activations, the rollout cache (step ten) and the leftovers: ${qt('zeroResidual')}.</p>`,
     ],
-    callout: { kind: 'insight', text: 'Trained networks cost many bytes per parameter. Frozen ones cost two. That gap is the whole game.' },
+    callout: { kind: 'insight', text: 'Trained networks cost many bytes per parameter. Frozen ones cost two. Most of the memory bill comes from that gap.' },
     changes: [['+', 'bytes per parameter for a trained model'], ['+', 'bytes per parameter for a frozen one']], metrics: chips('trained vs frozen', `${m.zero.total} vs ${m.bf} bytes each`, `${f1(m.one / 1e9)} GB per H100`),
     scene: () => tableCard('Qwen3-8B, one network at a time', [['network', 14, 'start'], ['bytes per param', 270, 'end'], ['GB', 406, 'end']], [
       ['policy (trained)', String(m.zero.total), f1(m.stateGb)],

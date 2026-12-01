@@ -104,7 +104,7 @@ const steps = [
   {
     short: 'Mask test', chapter: 'concept', title: 'What the mask buys and what it does not',
     body: [
-      `<p>What does masking change? Search-R1 ran the test. Setup: ${SETUP.sr}. The scores: ${qt('srTable')} The last number in each row is the average, ${s.sr.withMask} with the mask and ${s.sr.noMask} without. Scores are exact match: ${qt('srMetric')}. That is their run, on their task; we did not repeat it.</p>`,
+      `<p>What does masking change? Search-R1 ran the test. Setup: ${SETUP.sr} (PPO is another RL update rule, used here in place of GRPO). The scores: ${qt('srTable')} The last number in each row is the average, ${s.sr.withMask} with the mask and ${s.sr.noMask} without. Scores are exact match: ${qt('srMetric')}. That is their run, on their task; we did not repeat it.</p>`,
       `<p>What does masking <em>not</em> change? The cost of the pass. The tool tokens are still part of the context, and the model must read them to write the next turn, so the forward and backward pass still runs over them. Our arithmetic, a floor: ${FORMULA.train}. Over our batch that is ${fmtInt(L.trainTokens)} tokens, ${f2(L.trainS)} s, and ${pct(L.toolTrainShare, 1)} of it, ${f2(L.toolTrainS)} s, is spent on tool tokens.</p>`,
       `<p>What it changes is the share of positions that carry a loss: ${EXPR.lossShare} with the mask, against ${pct(L.lossShareNoMask, 1)} without it. Our reading: an unmasked run spends most of its loss on text the model could not have chosen differently, so the gradient mostly says nothing about its own behaviour.</p>`,
     ],

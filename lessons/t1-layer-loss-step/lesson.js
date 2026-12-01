@@ -37,7 +37,7 @@ const steps = [
     short: 'A layer', chapter: 'concept', title: 'A layer: knobs that mix the inputs',
     body: [
       `<p>A <b>linear layer</b> turns a list of input numbers into a list of output numbers. The PyTorch documentation says it "${say('affine')}". In plain words: each output is a weighted sum of the inputs plus a constant, ${raw(FORMULA.layer)}. The weights and the constants (the <b>bias</b>) are the knobs.</p>`,
-      `<p>Our layer has ${NET.inputs} inputs and ${NET.classes} outputs, one per class (A, B, C). That is ${NET.inputs} × ${NET.classes} weights plus ${NET.classes} biases: ${s.knobs} knobs. We set them from a seeded random generator (${raw(CMD.seed)}, then ${raw(CMD.w)}), and the biases to zero, so anyone can reproduce them.</p>`,
+      `<p>Our layer has ${NET.inputs} inputs and ${NET.classes} outputs, one per class (A, B, C). That is ${NET.inputs} × ${NET.classes} weights plus ${NET.classes} biases: ${s.knobs} knobs. We set them from a seeded random generator (${raw(CMD.seed)}, then ${raw(CMD.w)}), and the biases to zero, so anyone can reproduce them. Here u is x divided by the big modulus, a number between zero and one.</p>`,
       `<p>The raw outputs are called <b>logits</b>. For our first example, ${vec(DATA.x[0])}, the layer gives ${vec(s.z0)} (our arithmetic). The right answer for this example is class A.</p>`,
     ],
     callout: { kind: 'tip', text: 'A layer is a pile of knobs. Count them: the gradient will have one slope for each.' },
@@ -77,7 +77,7 @@ const steps = [
     short: 'Backward', chapter: 'concept', title: 'Backward: a slope for every knob',
     body: [
       `<p>Now the model asks: if I nudge this one knob up, does the loss rise or fall, and how fast? That is the knob's slope. The backward pass finds all of them at once; the tutorial says "${say('deposit')}" In code it is ${raw(CMD.back)} (how it works inside: lesson 1.2).</p>`,
-      `<p>For this layer, with softmax and cross-entropy together, the slope of the loss with respect to the logits is simple: ${raw(FORMULA.back)}. Then each weight's slope is that, multiplied by the input it met, added up over the examples (our arithmetic). The result is ${s.knobs} numbers, with length ${f3(s.gn0)}.</p>`,
+      `<p>For this layer, with softmax and cross-entropy together, the slope of the loss with respect to the logits is simple: ${raw(FORMULA.back)}. Then each weight's slope is that, multiplied by the input it met, added up over the examples (our arithmetic). The result is ${s.knobs} numbers. Their length, the size of all the slopes taken together (square each, add them up, take the square root), is ${f3(s.gn0)}.</p>`,
       `<p>Our check, by nudging each knob up and down by a hair and re-measuring the loss (lesson 0.4): ${s.nudge.agree} of ${s.nudge.of} slopes agree within ${NET.tol}. We did not rely on the formula alone.</p>`,
     ],
     callout: { kind: 'insight', text: 'Backward gives one slope per knob. A negative slope means: raise this knob to lower the loss.' },
@@ -140,7 +140,7 @@ const steps = [
   {
     short: 'Qwen3-8B', chapter: 'concept', title: 'The same step in Qwen3-8B',
     body: [
-      `<p>Qwen3-8B ends in a layer like ours. The Transformers code (${TF}) has "${say('head')}". Its config gives hidden size ${fmtInt(QW.hidden)} and vocabulary ${fmtInt(QW.vocab)}, so by the rule ${raw(FORMULA.head)} this one layer has ${fmtInt(QW.hidden)} × ${fmtInt(QW.vocab)} = ${fmtInt(s.head)} knobs (our arithmetic), with no bias. Our layer has ${s.knobs}. Its logits are one chance per token of the vocabulary.</p>`,
+      `<p>Qwen3-8B ends in a layer like ours. The Transformers code (${TF}) has "${say('head')}". Its config gives hidden size ${fmtInt(QW.hidden)} (how many numbers go into that layer for each token) and vocabulary ${fmtInt(QW.vocab)} (how many different tokens the model knows), so by the rule ${raw(FORMULA.head)} this one layer has ${fmtInt(QW.hidden)} × ${fmtInt(QW.vocab)} = ${fmtInt(s.head)} knobs (our arithmetic), with no bias. Our layer has ${s.knobs}. Its logits are one chance per token of the vocabulary.</p>`,
       `<p>The whole model has ${fmtInt(s.n)} knobs (the weight file's ${fmtInt(QW.bytes)} bytes divided by ${QW.bytesPer} bytes per BF16 number). That last layer is ${pc(s.headShare)} of them; the rest sit in the layers before it. The backward pass gives a slope to every one: ${raw(FORMULA.mem)}, or about ${gb(s.gradGB)} if each is kept in BF16. That is the count only: what a real training job stores on top is a later lesson, and we ran no training here.</p>`,
     ],
     callout: { kind: 'insight', text: 'Same five moves, more knobs: the toy has a handful, Qwen3-8B has billions.' },

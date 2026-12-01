@@ -127,7 +127,7 @@ const steps = [
     short: 'Which', chapter: 'tradeoff',
     title: 'Which way costs less',
     body: [
-      `<p>Chat ${s.R}'s K and V are ${fmtGB(s.kvBytes)}. Recomputing ${fmtInt(s.victimTokens)} tokens means about ${s.fwd} × ${fmtInt(s.victimTokens)} × ${(s.layerParams / 1e9).toFixed(2)} billion operations (lesson 5.12's floor). ${PCIE.label} moves ${PCIE.perDirectionGBs} GB/s each way (NVIDIA's ${PCIE.GBs} GB/s counts both directions), so swapping needs at least ${ms(s.swapOneWayS)} each way, <b>${ms(s.swapRoundS)}</b> in all. At ${s.tflops} trillion per second that is at least <b>${ms(s.recomputeS)}</b> of GPU math, time taken from everyone's steps.</p>`,
+      `<p>Chat ${s.R}'s K and V are ${fmtGB(s.kvBytes)}. Recomputing ${fmtInt(s.victimTokens)} tokens means about ${s.fwd} × ${fmtInt(s.victimTokens)} × ${(s.layerParams / 1e9).toFixed(2)} billion operations (lesson 5.12's floor). ${PCIE.label}, the link between the GPU and CPU memory, moves ${PCIE.perDirectionGBs} GB/s each way (NVIDIA's ${PCIE.GBs} GB/s counts both directions), so swapping needs at least ${ms(s.swapOneWayS)} each way, <b>${ms(s.swapRoundS)}</b> in all. At ${s.tflops} trillion per second that is at least <b>${ms(s.recomputeS)}</b> of GPU math, time taken from everyone's steps.</p>`,
       `<p>On paper swapping wins, but those copies are small: in vLLM ${VLLM.version} one block is ${s.copiesPerBlock} separate pieces of ${fmtInt(s.smallCopyBytes)} bytes, one per layer with K and V side by side, and many small copies don't reach full speed. Swapping also needs CPU memory set aside.</p>`,
       `<p>The paper measured both: with blocks of ${PAPER.comparableFrom} to ${PAPER.comparableTo} tokens they performed about the same end to end.</p>`,
     ],
@@ -155,7 +155,7 @@ const steps = [
     body: [
       `<p>Each pause costs the paused user time, and recomputing takes GPU time from everyone else. If pauses keep coming, the server spends its steps rebuilding caches instead of writing answers: from outside the GPU looks busy, yet fewer answers finish. vLLM prints a warning when it preempts.</p>`,
       `<p>vLLM's docs list the fixes: give the KV cache more memory, run fewer requests at once (a lower request cap or token budget), or spread the model over more GPUs so each has more room.</p>`,
-      `<p>Hugging Face's default FIFO scheduler also keeps a margin: below ${HF.safetyPct}% free cache it stops admitting new prompts, so running chats have room to grow. Lesson 5.22 returns to these knobs.</p>`,
+      `<p>Hugging Face's default FIFO (first in, first out) scheduler also keeps a margin: below ${HF.safetyPct}% free cache it stops admitting new prompts, so running chats have room to grow. Lesson 5.22 returns to these knobs.</p>`,
     ],
     callout: { kind: 'warn', text: `vLLM's docs: "${QUOTES.docsLatency}".` },
     changes: [['+', 'fix: more memory, or fewer chats at once']],

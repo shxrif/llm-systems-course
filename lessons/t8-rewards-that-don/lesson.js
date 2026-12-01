@@ -137,9 +137,9 @@ const steps = [
   {
     short: 'One recipe', chapter: 'concept', title: 'What it bought in one open recipe',
     body: [
-      `<p>DAPO's Table 1 adds its techniques one at a time to a plain GRPO baseline. Setup (theirs): Qwen2.5-32B base model, math training, AIME 2024 score averaged over repeated tries, avg@32 in the paper. The baseline scored ${dt[1].aime}. Adding overlong filtering gave ${dt[2].aime}, a gain of ${s.gainFilter}. Adding soft overlong punishment later in the list took ${dt[3].aime} to ${dt[4].aime}, a gain of ${s.gainSoft}. The full recipe reached ${dt[6].aime}. For comparison, DeepSeek-R1-Zero-Qwen-32B scored ${dt[0].aime} in the same table.</p>`,
+      `<p>DAPO's Table 1 adds its techniques one at a time to a plain GRPO baseline. Setup (theirs): Qwen2.5-32B base model, math training, AIME 2024 score (hard math-competition questions) averaged over repeated tries, avg@32 in the paper. The baseline scored ${dt[1].aime}. Adding overlong filtering gave ${dt[2].aime}, a gain of ${s.gainFilter}. Adding soft overlong punishment later in the list took ${dt[3].aime} to ${dt[4].aime}, a gain of ${s.gainSoft}. The full recipe reached ${dt[6].aime}. For comparison, DeepSeek-R1-Zero-Qwen-32B scored ${dt[0].aime} in the same table.</p>`,
       `<p>Read it with care. Each row adds one technique to the row above, and the table also includes other changes (Clip-Higher, token-level loss, dynamic sampling) that are not about length. The gains are one order of adding things, from one run each as far as the paper says, not the value of each idea on its own. Our arithmetic: the total gain over the baseline is ${s.gainTotal}.</p>`,
-      `<p>Our reading: two of the first four rows are about not mis-scoring long replies. That is a sign of how often length is where the reward goes wrong.</p>`,
+      `<p>Our reading: two of the first four rows are about not mis-scoring long replies.</p>`,
     ],
     callout: { kind: 'insight', text: 'These steps are cumulative in one paper, with one model. They show that length handling matters, not by how much on your task.' },
     changes: [['+', 'measured steps from a paper']], metrics: chips('one paper', 'AIME 2024 score', `${dt[1].aime} to ${dt[6].aime}`),

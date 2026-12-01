@@ -67,7 +67,7 @@ const steps = [
     short: 'QK matrix', chapter: 'concept', title: 'W_QK: one matrix for the score',
     body: [
       `<p>The score between a query position i and a key position j is the dot product of a query vector and a key vector (lesson 2.4). In the clean picture both are linear in the residual stream (a real Qwen3 layer adds more, covered later in this lesson), so the product collapses: ${raw(FORMULA.qk)}.</p>`,
-      `<p>The paper's wording: "${say('lowRank')}" W_QK is wide, but it is built from two thin factors, so its rank (the number of independent directions it uses; lesson 0.2) is limited: ${raw(FORMULA.rank)}.</p>`,
+      `<p>The paper treats the products as the real objects: "${say('lowRank')}" (the sentence goes on to name W_QK and W_OV). W_QK is wide, but it is built from two thin factors, so its rank (the number of independent directions it uses; lesson 0.2) is limited: ${raw(FORMULA.rank)}.</p>`,
       `<p>In Qwen3-8B one head has width ${fmtInt(CFG.hidden)} in and a head size of ${fmtInt(CFG.headDim)}. So W_QK is ${EXPR.full} entries but has rank at most ${fmtInt(q.maxRank)}, and its two factors hold ${fmtInt(q.factored)} numbers (${EXPR.factored}), ${times(q.smaller)} fewer (our arithmetic). The head can only compare the two positions through ${fmtInt(q.maxRank)} directions.</p>`,
     ],
     callout: { kind: 'insight', text: 'A head scores pairs through a narrow window: its rank is at most the head size.' },

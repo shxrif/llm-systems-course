@@ -67,7 +67,7 @@ const steps = [
     short: 'Trainium2', chapter: 'concept', title: 'AWS Trainium2: watch the units',
     body: [
       `<p>AWS's Neuron docs describe Trainium2: ${q('trnMem')} Each chip has its own link: ${q('trnLink')}</p>`,
-      `<p>Mind the unit. ${FORMULA.gib}. So ${s.gib} GiB is ${fmtGB(s.gibGap, 1)}, ${pct(s.gibGapPct, 1)} more than ${s.gib} GB. Reading ${s.gib} GiB as ${s.gib} GB would understate the memory. In GB, Trainium2 holds ${fmtGB(s.gibGap, 1)} against the H100's ${f0(s.h.memGB)} GB.</p>`,
+      `<p>Mind the unit. A GiB (gibibyte) is a little bigger than a GB (gigabyte). In bytes: ${FORMULA.gib}. So ${s.gib} GiB is ${fmtGB(s.gibGap, 1)}, ${pct(s.gibGapPct, 1)} more than ${s.gib} GB. Reading ${s.gib} GiB as ${s.gib} GB would understate the memory. In GB, Trainium2 holds ${fmtGB(s.gibGap, 1)} against the H100's ${f0(s.h.memGB)} GB.</p>`,
       `<p>Our arithmetic: ${fmtMs(s.t.floorMs)} per token, ${tps(s.t.tps)}, ${times(s.tVsH, 2)} the H100's rate. Its bandwidth is lower than the H100's, so for one chat of this model it is slower on paper. The link is a different matter: before comparing ${f0(s.h.linkGBs)} GB/s of NVLink with ${f2(s.t.linkTBs)} TB/s of NeuronLink, check whether each sheet counts one way or both (lesson 4.1).</p>`,
     ],
     callout: { kind: 'warn', text: 'GiB and GB differ. Convert before you compare memory sizes.' },
@@ -83,7 +83,7 @@ const steps = [
     short: 'Dense compute', chapter: 'concept', title: 'Compute: dense, and where it stops mattering',
     body: [
       `<p>Compute sheets list each number format two ways. NVIDIA's H100 page marks its BF16 row with "${say('h100Sparse')}" and the Hopper blog says sparsity is ${q('sparsityDouble')} so dense BF16 is half of the printed ${fmtInt(SPARSE.h100Bf16TF)}: ${f1(s.h100Dense)} teraFLOPS. AMD prints both rows: ${q('amdBf16')} Trainium2 lists ${q('trnBf16')} and a separate sparse row.</p>`,
-      `<p>Use the dense numbers. Trainium2's sheet does not label its ${f0(s.t.flopsTF)} row, but it lists a separate sparse row, so we read ${f0(s.t.flopsTF)} as dense. Then ask: at how many chats per step does compute time equal weight-reading time? ${FORMULA.ridge}. We call it the <b>ridge</b>. Below it, a step is limited by memory; above it, by compute. For BF16 weights it is a count of chats because each weight costs two FLOPs and two bytes (lesson 5.12). Our arithmetic: H100 ${f1(s.h.ridge)}, MI355X ${f1(s.a.ridge)}, Trainium2 ${f1(s.t.ridge)}.</p>`,
+      `<p>Use the dense numbers. Trainium2's sheet does not label its ${f0(s.t.flopsTF)} row, but it lists a separate sparse row, so we read ${f0(s.t.flopsTF)} as dense. Then ask: how many chats must share one step before compute time equals weight-reading time? In short, ${FORMULA.ridge}. We call that count the <b>ridge</b>. Below it, a step is limited by memory; above it, by compute. For BF16 weights it is a count of chats because each weight costs two FLOPs and two bytes (lesson 5.12). Our arithmetic: H100 ${f1(s.h.ridge)}, MI355X ${f1(s.a.ridge)}, Trainium2 ${f1(s.t.ridge)}.</p>`,
       `<p>The three are close. For the batches a decode engine usually runs, all three are limited by memory, not compute. SambaNova's table gives ${f0(SN40L.bf16TF)} teraFLOPS BF16 (it does not say dense or sparse; we read it as dense), ridge ${f1(s.sn.ridge)} on its HBM. So for decode, memory bandwidth is the number that tells chips apart.</p>`,
     ],
     callout: { kind: 'insight', text: 'Below the ridge, only bandwidth matters. All four chips have a ridge of a few hundred chats.' },

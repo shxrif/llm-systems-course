@@ -161,7 +161,7 @@ const steps = [
   {
     short: 'Checklist', chapter: 'result', title: 'What the dashboard cannot tell you',
     body: [
-      `<p>Four limits. First, server time is not user time: the server's TTFT leaves out the network and the frontend (lesson 5.4); compare with a client-side measure. Second, docs and code can disagree: the metrics list says "${say('swapDoc')}", yet another section of the same file calls ${say('swapLegacy')}, and we found no swapped gauge in the loggers file we saved for ${VERSION} (our reading), so fetch ${raw(CMD.scrape)} from your own server and trust that. Third, percentiles need traffic and good buckets (the alerts step). Fourth, our toy is a toy: ${fmtInt(s.res.length)} loads on a floor model, no GPU run, with limits we chose.</p>`,
+      `<p>Four limits. First, server time is not user time: the server's TTFT leaves out the network and the frontend (lesson 5.4); compare with a client-side measure. Second, docs and code can disagree: the metrics list says "${say('swapDoc')}", yet another section of the same file describes ${say('swapLegacy')}, and we found no swapped gauge in the loggers file we saved for ${VERSION} (our reading), so fetch ${raw(CMD.scrape)} from your own server and trust that. Third, percentiles need traffic and good buckets (the alerts step). Fourth, our toy is a toy: ${fmtInt(s.res.length)} loads on a floor model, no GPU run, with limits we chose.</p>`,
       `<p>The order to read: TTFT and gap percentiles (pain), then waiting and running (queue), prefill time and prompt tokens (prefill), the gap median (decode), KV usage and preemptions (memory).</p>`,
       `<p>Next: sizing a serving node (lesson 5.50).</p>`,
     ],

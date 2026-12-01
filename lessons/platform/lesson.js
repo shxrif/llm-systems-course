@@ -23,7 +23,7 @@ const steps = [
     short: 'Many pods', chapter: 'problem', title: 'One replica is now several pods',
     body: [
       `<p>Lessons 5.43, 5.44 and 5.45 talk about routing, draining and scaling replicas. All three assume that something creates the pods of a replica, keeps them together and updates them. This lesson is about that layer: the Kubernetes tools that sit around vLLM. (A <b>pod</b> is the smallest thing Kubernetes runs: one or more containers started together on one machine.)</p>`,
-      `<p>Our story: Qwen3-8B and Qwen3-32B replicas on H100 GPUs, vLLM ${VERSION}. Qwen3-8B has ${fmtGB(s.q8.weightBytes)} of weights and fits one GPU, so one pod is one replica. Qwen3-32B has ${fmtGB(s.q32.weightBytes)}. On one GPU that leaves ${fmtGB(s.one32.poolGB * 1e9)} for the KV cache; split over a group of ${GROUP.tp} GPUs (tensor parallel, lesson 5.38) each GPU holds ${fmtGB(s.two32.weightGB * 1e9)} and leaves ${fmtGB(s.two32.poolGB * 1e9)}. Our arithmetic, upper bounds: nothing else is reserved. That replica is a group that lives and dies together.</p>`,
+      `<p>Our story: Qwen3-8B and Qwen3-32B replicas on H100 GPUs, vLLM ${VERSION}. Qwen3-8B has ${fmtGB(s.q8.weightBytes)} of weights and fits one GPU, so one pod is one replica. Qwen3-32B has ${fmtGB(s.q32.weightBytes)}. On one GPU that leaves ${fmtGB(s.one32.poolGB * 1e9)} for the KV cache; split over a group of ${GROUP.tp} GPUs (tensor parallel, lesson 5.38) each GPU holds ${fmtGB(s.two32.weightGB * 1e9)} and leaves ${fmtGB(s.two32.poolGB * 1e9)}. This is our arithmetic and an upper bound: it reserves nothing else. That replica is a group that lives and dies together.</p>`,
       `<p>Now split prefill from decode (lesson 5.41) and put a router in front. One slice of the service is a router, a prefill group and a decode group. If each group spans ${PODS_PER_GROUP} pods of one GPU each (our setup choice, to show the idea), that is ${EXPR.pods} and ${EXPR.gpus}. To plain Kubernetes these are unrelated pods.</p>`,
       `<p>What this lesson is: a reading of each project's own pages, at one commit each, saved on ${FETCHED}. We installed nothing, applied no manifest and ran no controller. The behaviour below is what the pages document, not what we tested.</p>`,
     ],
@@ -140,7 +140,7 @@ const steps = [
     short: 'The router', chapter: 'concept', title: 'The router and the revision',
     body: [
       `<p>Why "one unit" must reach the router. From llm-d's rollout guide: ${q('lsrSpan')} If the two run different versions, the transfer can fail, ${q('lsrBad')} Also: ${q('lsrDrain')}</p>`,
-      `<p>Its three parts: the controller side, ${q('lsrRevision')} The router side, the rollout screener, which ${q('lsrScreener')} ${q('lsrAlpha')} and needs ${q('lsrVersion')}. And images must be pinned: ${q('lsrPin')}</p>`,
+      `<p>The guide has three parts: the controller side, ${q('lsrRevision')} The router side, the rollout screener, which ${q('lsrScreener')} ${q('lsrAlpha')} and needs ${q('lsrVersion')}. And images must be pinned: ${q('lsrPin')}</p>`,
       `<p>How big is the mix-up without the screener? Our toy: ${TOY.prefill} prefill groups and ${TOY.decode} decode groups, a router that pairs any prefill group with any decode group at random, ${fmtInt(s.toy.runs)} requests per step, the roles replaced together one pair at a time. With ${s.midLock[0]} new groups of each role, ${pct(exactMixed(s.midLock[0], s.midLock[1]), 0)} of pairs mix revisions: with a of the P prefill groups and b of the D decode groups new, the share is ${FORMULA.mixed} (our toy; the simulation lands within ${points(s.simGap)} of it). The screener's rule removes the mixing by construction. The toy shows the size of the problem, not that any router does it.</p>`,
     ],
     callout: { kind: 'insight', text: 'The rollout controller and the router share one label. That label is the unit the router respects.' },
@@ -166,7 +166,7 @@ const steps = [
   {
     short: 'Scaling', chapter: 'concept', title: 'Who scales one role',
     body: [
-      `<p>Scaling a role means changing its count without breaking the ratio to the other role. The tools split the job like this.</p>`,
+      `<p>Scaling a role means changing its count without breaking the ratio to the other role. The tools split the job like this. (KEDA, KPA and the HPA are autoscalers that add or remove replicas based on a metric. Helm, used later, is a packaging tool that installs a set of Kubernetes objects in one step.)</p>`,
       li([
         `<b>LWS</b>: ${q('lwsScale')}.`,
         `<b>DisaggregatedSet</b>: ${q('dsExternal')}.`,

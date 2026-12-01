@@ -88,7 +88,7 @@ const steps = [
       `<p>The bars show it. Even at the best critic skill the toy tops out at ${f3(byQ[byQ.length - 1].debate)}, because the ${pct(ex.jointShare, 1)} of all proofs whose flaw is only in how the steps fit together have no wrong step to name.</p>`,
       `<p>Our reading: two limits come with the method. The critic must find the flaw, and the flaw must be something the judge can verify. A strong model that can find nothing, or finds things the judge cannot check, adds no oversight.</p>`,
     ],
-    callout: { kind: 'warn', text: 'A debate is only as good as the critic and as the judge can check.' },
+    callout: { kind: 'warn', text: 'A debate is only as good as its critic and as what the judge can check.' },
     changes: [['~', 'critic skill: from none to perfect']], metrics: chips('a skill dial', 'a critic that can find', `break-even ${f2(ex.breakEven)}`),
     scene: () => barsCard('Toy: accuracy by critic skill', [
       { label: 'direct judge', v: ex.direct, text: f3(ex.direct), color: COL.own },
@@ -99,7 +99,7 @@ const steps = [
     short: 'Debate results', chapter: 'concept', title: 'What the debate papers measured',
     body: [
       `<p>Irving et al. ran a first test with images: two agents compete to convince a judge that sees only a few pixels of a digit. Setup: a sparse classifier on MNIST (handwritten digits). Their result: ${qt('irvMnist')}. This is a small image task, not language.</p>`,
-      `<p>Khan et al. tested debate with language models and with people. Setup: reading questions on the QuALITY task. ${qt('khanSetting')}. Result: ${qt('khanResult')}. The same sentence says ${qt('khanWho')}. Training the debaters to be more persuasive also helped: ${qt('khanPersuade')}.</p>`,
+      `<p>Khan et al. tested debate with language models and with people. Setup: reading questions on the QuALITY task (short stories). They describe the roles this way: ${qt('khanSetting')}. Result for model judges and human judges: ${qt('khanResult')}. The same sentence says ${qt('khanWho')}. Training the debaters to be more persuasive also helped: ${qt('khanPersuade')}.</p>`,
       `<p>These are results on these tasks. Our reading: the setups are close to our toy, where the judge lacks the information and can check a quoted piece of it.</p>`,
     ],
     callout: { kind: 'tip', text: 'The gains were large, but on a small image task and on short stories. Check what the task was before you carry a number over.' },
@@ -130,7 +130,7 @@ const steps = [
   {
     short: 'Weak teacher', chapter: 'concept', title: 'Weak-to-strong: a weak teacher, a strong student',
     body: [
-      `<p>The second idea comes at the problem from the other side. The OpenAI authors ask: ${qt('wsAnalogy')} A strong model, finetuned on labels from a weaker one, might do better than its teacher. Weak-to-strong generalization is that gain.</p>`,
+      `<p>The second idea comes at the problem from the other side. The OpenAI authors ask: ${qt('wsAnalogy')} A strong model, trained further on labels from a weaker one, might do better than its teacher. Weak-to-strong generalization is that gain.</p>`,
       `<p>They measure it with the <b>performance gap recovered</b> (${raw(CMD.pgr)}): ${qt('wsPgr')} Our formula for it: ${FORMULA.pgr}. Three models are needed: the weak supervisor, the strong student trained on the weak labels, and the strong ceiling trained on true labels.</p>`,
       `<p>Our second toy: a number x between zero and one, and the true label is one when x is at least ${f2(W2S.cut)}. The weak supervisor labels ${fmtInt(W2S.n)} training points but flips each label with chance ${f2(W2S.noise)}, independently. The strong student is a threshold learner: it can only draw one cut. On ${fmtInt(W2S.test)} fresh points the weak labeler is right ${f3(nz.weakAcc)} of the time and the student ${f3(nz.student.threshold)}; the ceiling is ${f3(nz.ceiling.threshold)}. ${EXPR.pgr}. Our arithmetic.</p>`,
     ],
@@ -161,7 +161,7 @@ const steps = [
     short: 'Paper results', chapter: 'concept', title: 'What the weak-to-strong paper found',
     body: [
       `<p>Setup first. The paper uses models in the GPT-4 family: GPT-4 as the strong student, a GPT-2-level model as the weak supervisor, on a set of language tasks, plus chess puzzles and a reward-modeling task (the same kind of model as lesson 8.9). Findings: ${qt('wsHalf')}. Naive training is not enough: ${qt('wsNaive')}. And ${qt('wsRm')}</p>`,
-      `<p>The paper tried three fixes. One adds an auxiliary loss that encourages the student to make confident predictions. On the language tasks, with it, ${qt('wsEighty')}. That is the typical figure, not a promise: in the paper's detailed results the loss does not always help, for example when the gap between the weak supervisor and the strong student is small.</p>`,
+      `<p>The paper tried three fixes. One adds an auxiliary loss (an extra training penalty) that encourages the student to make confident predictions. On the language tasks, with it, ${qt('wsEighty')}. That is the typical figure, not a promise: in the paper's detailed results the loss does not always help, for example when the gap between the weak supervisor and the strong student is small.</p>`,
       `<p>The authors are plain about the limit: ${qt('wsProof')}. They list why their setup may flatter the results: ${qt('wsDisImit')}, and ${qt('wsLatent')}. Our reading: this is proof that the idea is not empty, not a method to switch on for a real superhuman model.</p>`,
     ],
     callout: { kind: 'warn', text: 'Real gains on language tasks, weak gains on reward modeling, and the authors call the methods proofs of concept.' },

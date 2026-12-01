@@ -22,7 +22,7 @@ const steps = [
     short: 'The gap', chapter: 'problem', title: 'Serving needs the weights. Training needs far more.',
     body: [
       `<p>A <b>parameter</b> is one learned number in the model. Qwen3-8B has ${fmtInt(s.params)} of them. Stored in BF16 (two bytes each) they take ${gb(QW.bytes)} GB, which is what you load to serve the model (lesson 3.2). The datasheet lists the ${GPU.name} with "${say('h100')}": the first figure is the SXM card, so ${GPU.gb} GB.</p>`,
-      `<p>Training the same model keeps much more per parameter. The usual rule says ${z.bpp} bytes, which for Qwen3-8B is ${gb(z.total)} GB (our arithmetic), ${times(z.over)} the memory of one ${GPU.name}. This lesson shows where that number comes from.</p>`,
+      `<p>Training the same model keeps much more per parameter. The usual rule says ${z.bpp} bytes, which for Qwen3-8B is ${gb(z.total)} GB (our arithmetic), ${times(z.over)} the memory of one ${GPU.name}.</p>`,
       `<p>This lesson derives it, checks it against two published tables, and shows which choices change it. All numbers are arithmetic on saved sources; no GPU run was made. The model's activations are not in the count (lesson 3.4).</p>`,
     ],
     callout: { kind: 'insight', text: 'The weights are a small part of what training holds in GPU memory.' },
@@ -78,7 +78,7 @@ const steps = [
   {
     short: 'Same total', chapter: 'concept', title: 'Mixed precision moves the bytes; it does not remove them',
     body: [
-      `<p>Compare the two recipes: ${sum(a32)} = ${a32.bpp}, and ${sum(z)} = ${z.bpp}. The Ultra-Scale Playbook says it plainly: "${say('usNoSave')}."</p>`,
+      `<p>Compare the two recipes: ${sum(a32)} = ${a32.bpp}, and ${sum(z)} = ${z.bpp}. The Ultra-Scale Playbook says it plainly: "${say('usNoSave')}." The three components are the weights, the gradients and the optimizer states.</p>`,
       `<p>So why use half-size numbers? The Playbook gives two reasons: the maths on half-size numbers runs faster on the GPU, and the activations kept during the forward pass get smaller. Those are speed and activation gains, not savings in the fixed state (our reading).</p>`,
       `<p>Our reading: switching from FP32 to BF16 training leaves the ${z.bpp}-byte bill as it was.</p>`,
     ],
@@ -107,7 +107,7 @@ const steps = [
   {
     short: 'Check it', chapter: 'concept', title: 'Checking the rule against published numbers',
     body: [
-      `<p>The ZeRO paper works one case. For a GPT-2 model with ${ZERO.psi} billion parameters, "${say('zeroGpt')}" ${s.gpt.total.toFixed(0)} GB, well above the ${s.gpt.weights.toFixed(0)} GB for its half-size weights. Our sum agrees: ${ZERO.psi} × ${z.bpp} = ${s.gpt.total.toFixed(1)}. The paper adds that this model "${say('zeroFit')}" (frameworks of its time).</p>`,
+      `<p>The ZeRO paper works one case. For a GPT-2 model with ${ZERO.psi} billion parameters, "${say('zeroGpt')}" ${s.gpt.total.toFixed(0)} GB, well above the ${s.gpt.weights.toFixed(0)} GB for its half-size weights. Our sum agrees: ${ZERO.psi} × ${z.bpp} = ${s.gpt.total.toFixed(1)}. The paper adds, of this model: "${say('zeroFit')}" (frameworks of its time).</p>`,
       `<p>The Playbook has a table for model sizes: "${say('usTable')}". Read as a billion parameters, the plain column is ${US.rows[0].plain} and ${US.rows[1].plain} GB, which is ${z.bpp} × ${US.rows[0].b} and ${z.bpp} × ${US.rows[1].b}. The second column is the recipe that also keeps FP32 gradients (it says "${say('usFp32Grad')}"): ${R.acc32.bpp} bytes, giving ${US.rows[0].acc} and ${US.rows[1].acc}.</p>`,
       `<p>Our Qwen3-8B number follows the same rule: ${gb(z.total)} GB for ${(s.params / 1e9).toFixed(1)} billion parameters. That is a little above the Playbook's plain figure of ${US.rows[1].plain} GB for ${US.rows[1].b} billion, as it has more parameters (our reading).</p>`,
     ],

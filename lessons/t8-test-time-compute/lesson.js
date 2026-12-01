@@ -42,10 +42,10 @@ const steps = [
   {
     short: 'Coverage', chapter: 'concept', title: 'Coverage: the ceiling for any picker',
     body: [
-      `<p><b>Coverage</b> is the share of questions where at least one sample is right. In the paper's words: "${say('coverage')}" With an exact checker, such as unit tests, coverage is what you get. For code it is the same as pass@k: "${say('passk')}"</p>`,
+      `<p><b>Coverage</b> is the share of questions where at least one sample is right. In Brown et al.'s words: "${say('coverage')}" With an exact checker, such as unit tests, coverage is what you get. For code it is the same as pass@k: "${say('passk')}"</p>`,
       `<p>If one sample is right with chance p, then N samples contain a right one with chance ${raw(FORMULA.cover)}. In our toy this lifts the average from ${pct(O[0].cover)} to ${pct(O[1].cover)} with ${NS[1]} samples, ${pct(O[2].cover)} with ${NS[2]} and ${pct(O[3].cover)} with ${NL}. Our simulation, with a checker, gives ${pct(O[0].oracle)}, ${pct(O[1].oracle)}, ${pct(O[2].oracle)} and ${pct(O[LAST].oracle)} (random draws, so it differs a little from the formula; the scene shows the simulated numbers).</p>`,
       `<p>A published example, with an exact checker: "${say('swe')}" (SWE-bench Lite, DeepSeek-Coder-V2-Instruct, repeated sampling from Brown et al.).</p>`,
-      `<p>Without the answer key (maths with no known answer, open questions) coverage is only a ceiling. The paper's oracle check for GSM8K and MATH says so: "${say('oracle')}" Lesson 8.19 used such a checker as a reward.</p>`,
+      `<p>Without the answer key (maths with no known answer, open questions) coverage is only a ceiling. Brown et al.'s oracle check for GSM8K and MATH says so: "${say('oracle')}" Lesson 8.19 used such a checker as a reward.</p>`,
     ],
     callout: { kind: 'insight', text: 'Coverage can only grow with samples. Whether you reach it depends on the picker.' },
     changes: [['+', `${pct(O[0].oracle)} to ${pct(O[LAST].oracle)} with a checker`]], metrics: chips('checker', `${NL} samples`, `${pct(O[LAST].oracle)} right (toy)`),
@@ -78,7 +78,7 @@ const steps = [
     body: [
       `<p>Here is the whole toy at ${NL} samples. Each cell is the share of questions answered right, over ${fmtInt(t.total)} runs per group (our simulation, seeded).</p>`,
       `<p>Easy questions are solved by nearly every picker. In the middle group the vote has stopped helping (${pct(B[2].byN[LAST].vote)}) while the verifier is at ${pct(B[2].byN[LAST].verifier)}. In the very hard group coverage is ${pct(B[4].byN[LAST].oracle)} but the verifier gets only ${pct(B[4].byN[LAST].verifier)} and the vote ${pct(B[4].byN[LAST].vote)}.</p>`,
-      `<p>An average over groups would hide this. Report accuracy by difficulty, as the paper does with its difficulty groups.</p>`,
+      `<p>An average over groups would hide this. Report accuracy by difficulty, as Snell et al. do with their difficulty groups.</p>`,
     ],
     callout: { kind: 'tip', text: 'Always split results by difficulty before deciding that a method works.' },
     changes: [['~', 'averages hide the hard groups']], metrics: chips('per group', 'same samples', 'different winners'),
@@ -88,7 +88,7 @@ const steps = [
   {
     short: 'Hard questions', chapter: 'concept', title: 'What the compute-optimal paper found',
     body: [
-      `<p>Snell et al. studied this with a verifier on a harder maths set. Setup: "${say('snellSetup')}". Their headline, from a FLOPs-matched comparison (same total compute as the bigger model): "${say('snellMain')}" The condition matters: "${say('snellCond')}"</p>`,
+      `<p>Snell et al. studied this with a verifier on a harder maths set. Setup: "${say('snellSetup')}". Their headline, from a FLOPs-matched comparison (FLOPs are floating-point operations, a count of arithmetic work; matched means the same total as the bigger model): "${say('snellMain')}" The condition matters: "${say('snellCond')}"</p>`,
       `<p>They also found: "${say('snellHard')}" Their picker choice depends on the question: "${say('snellBeam')}" Choosing the method per difficulty, "${say('snell4x')}"</p>`,
       `<p>Our reading: the toy shows the same shape. Where a question is solved sometimes, samples plus a picker help a lot. Where it is almost never solved, they do not, and training a stronger model is the lever.</p>`,
     ],
@@ -140,7 +140,7 @@ const steps = [
     short: 'Bigger model', chapter: 'concept', title: 'Against a bigger model: match the FLOPs',
     body: [
       `<p>A forward pass costs about ${FORMULA.flops}. A model ${BIG} times bigger costs ${BIG} times as much per token, so ${BIG} samples of the same length from Qwen3-8B cost the same compute as one reply of that length from the ${BIG} times bigger model (ignoring the verifier). It also has to fit: ${EXPR.big} = ${fmtGB(s.big.bytes)} of weights, against ${fmtGB(s.gpuBytes)} of memory on an H100, so at least ${s.big.gpus} cards for the weights alone. Our arithmetic.</p>`,
-      `<p>The paper also counts pretraining. A bigger model multiplies both the pretraining and the inference compute. To match it, the small model's inference compute can be multiplied by: ${raw(FORMULA.match)} (M is the size ratio). The ratio R is inference tokens over pretraining tokens, so a model that serves a lot has a large R.</p>`,
+      `<p>Snell et al. also count pretraining. A bigger model multiplies both the pretraining and the inference compute. To match it, the small model's inference compute can be multiplied by: ${raw(FORMULA.match)} (M is the size ratio). The ratio R is inference tokens over pretraining tokens, so a model that serves a lot has a large R.</p>`,
       `<p>With the paper's three values of R (${R_VALUES.join(', ')}) and M of ${BIG}, our arithmetic gives ${s.match.map((m) => times(m.m)).join(', ')}. The paper's conclusion: "${say('snellLoad')}" pretraining is the more effective way to improve performance.</p>`,
     ],
     callout: { kind: 'warn', text: 'Heavy use favours the bigger model: you pay for pretraining once but for samples forever.' },
@@ -151,7 +151,7 @@ const steps = [
   {
     short: 'Thinking budgets', chapter: 'concept', title: 'Thinking budgets and overthinking',
     body: [
-      `<p>A <b>thinking budget</b> is a cap on how many tokens a model may spend thinking before it must answer. The Qwen3 report builds it like this: "${say('q3Halt')}" The inserted text reads: "${say('q3Stop')}" The model then writes its answer from the thinking so far. The report says of this: "${say('q3Emerge')}"</p>`,
+      `<p>A <b>thinking budget</b> is a cap on how many tokens a model may spend thinking before it must answer. The Qwen3 report builds it like this: "${say('q3Halt')}" The inserted text reads: "${say('q3Stop')}" The model then writes its answer from the thinking so far. Thinking Mode Fusion is the report's training stage that puts the "thinking" and "non-thinking" ways of answering into one model. The report says of the cap:"${say('q3Emerge')}"</p>`,
       `<p>What the cap buys, in the report's own setup: "${say('q3Setup')}" The figure is titled "${say('q3Fig')}" and the text says: "${say('q3Scale')}" It also sets a limit: "${say('q3Cap')}" So on those benchmarks, with that one model, a bigger budget helped as far as they tried.</p>`,
       `<p><b>Overthinking</b> is thinking that adds cost and no better answer. Chen et al. tested these models: "${say('ovModels')}" They compared them with plain models: "${say('ovConv')}" Their finding: models like these "${say('ovExtra')}." On the question "${say('ovQuestion')}" they report: "${say('ovTokens')}" They say the overthinking patterns "${say('ovAcc')}" and "${say('ovSimple')}." On their maths test sets, "${say('ovTrend')}."</p>`,
       `<p>The link to decode cost (lesson 5.12): each thinking token is one more decode step, and the steps of one chat cannot run side by side. On our floor for Qwen3-8B on one H100, a budget of ${fmtInt(s.budget[1].tokens)} tokens takes ${fmtS(s.budget[1].replyS)} for one chat and fills ${fmtGB(s.budget[1].kvBytes)} of cache. A budget of ${fmtInt(s.budget[2].tokens)} tokens takes ${fmtS(s.budget[2].replyS)} and ${fmtGB(s.budget[2].kvBytes)}. This is one chat; parallel chats multiply the cache, as the cost step showed. Our floor keeps the context fixed, so it understates the time. Our arithmetic.</p>`,

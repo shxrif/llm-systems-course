@@ -110,7 +110,7 @@ const steps = [
   {
     short: 'Grouped GEMM', chapter: 'concept', title: 'Grouped matrix multiplies for uneven groups',
     body: [
-      `<p>A <b>GEMM</b> is one general matrix multiply. The expert's work is three of them (gate, up, down). The usual way to run all experts together: "${say('mbBmm')}" That is the capacity constraint again. MegaBlocks' answer: "${say('mbVariable')}" so each expert takes the rows it got.</p>`,
+      `<p>A <b>GEMM</b> is one general matrix multiply. The expert's work is three of them (gate, up, down). The usual way to run all experts together is one batched multiply, and MegaBlocks says it "${say('mbBmm')}" That is the capacity constraint again. MegaBlocks' answer: "${say('mbVariable')}" so each expert takes the rows it got.</p>`,
       `<p>Megatron-LM's version is the grouped multiply: "${say('mcGrouped')}" And: "${say('mcGroupedEff')}" Our reading: running each local expert one after another leaves the GPU idle between small jobs; a grouped call hands over the whole list of sizes at once.</p>`,
       `<p>Kernels like round sizes. MegaBlocks pads each group a little: "${say('mbPad')}" In our toy the block is ${DEMO.block} rows: the ${d.n} real copies become ${d.padded} computed rows after padding, far fewer than the ${c2.slots} that a capacity factor of ${f2(CFS[2])} computes. In the toy, a plain loop makes ${d.launchesSeq} calls per GPU; a grouped call makes ${d.launchesGrouped}, and both give the same sum.</p>`,
     ],
@@ -138,7 +138,7 @@ const steps = [
     short: 'Busiest GPU', chapter: 'concept', title: 'Dropless still waits for the busiest GPU',
     body: [
       `<p>Dropless removes drops, not imbalance. Experts sit on GPUs, so the GPU with the hottest experts decides how long the layer takes. In our toy the ${DEMO.g} GPUs receive ${d.gpu.join(', ')} copies against an even share of ${d.even}. The busiest has ${times(d.busyOver, 1)} its share, and the others wait: balance ${f2(d.balance)} (even share ÷ busiest, our arithmetic).</p>`,
-      `<p>It is worst early: Megatron-LM warns "${say('mcEarly')}" Our reading: memory follows the busiest expert too, because its rows must exist. One more cost of variable shapes, from the same guide: "${say('mcDynamic')}" when capacity is not set, so capturing the layer in a CUDA graph is harder (our reading).</p>`,
+      `<p>It is worst early: Megatron-LM warns "${say('mcEarly')}" Our reading: memory follows the busiest expert too, because its rows must exist. One more cost of variable shapes, from the same guide: "${say('mcDynamic')}" when capacity is not set, so capturing the layer in a CUDA graph (recording the GPU work once and replaying it) is harder (our reading).</p>`,
       `<p>The cure is balance in the router itself. DeepSeek-V3 reports: "${say('dsNoDrop')}" Lesson 2.16 covered how its balancing works.</p>`,
     ],
     callout: { kind: 'warn', text: 'With dropless routing the busiest GPU sets the step time, so a balanced router is part of the speed.' },
@@ -149,7 +149,7 @@ const steps = [
     short: 'A big layout', chapter: 'concept', title: 'How a large run lays experts out',
     body: [
       `<p>The DeepSeek-V3 report names its layout: "${say('dsLayout')}" Eight nodes of ${ds.perNode} GPUs make ${ds.ep} expert-parallel GPUs (our arithmetic), so ${ds.experts} routed experts give ${ds.perGpu} per GPU. Expert parallel is crossing nodes, where links are slower than NVLink (lesson 4.1).</p>`,
-      `<p>So its router is built for the wire: "${say('dsNodes')}" The Ultra-Scale Playbook notes the same idea. The experts' weights are split; the optimizer states are still sharded across replicas by ZeRO-1 (lesson 6.5).</p>`,
+      `<p>So its router is built for the wire: "${say('dsNodes')}" (IB is InfiniBand, the cable network between nodes.) The Ultra-Scale Playbook notes the same idea. The experts' weights are split; the optimizer states are still sharded across replicas by ZeRO-1 (lesson 6.5).</p>`,
       `<p>Our reading: EP is not a stand-alone choice. It is the expert-side partner of data parallel, and its all-to-alls have to hide behind compute on the slowest link they cross.</p>`,
     ],
     callout: { kind: 'insight', text: 'In a large run the expert-parallel group spans nodes, so the router limits how many nodes one token may visit.' },

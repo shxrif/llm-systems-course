@@ -65,7 +65,7 @@ const steps = [
   {
     short: 'FLOPs', chapter: 'concept', title: 'Why the count is twice m times n times k',
     body: [
-      `<p>A <b>FLOP</b> is one floating-point operation: one add or one multiply of ordinary numbers. Each pair in a dot product costs a multiply and an add, together called a multiply-add. NVIDIA's guide: "${say('nvFlops')}"</p>`,
+      `<p>A <b>FLOP</b> is one floating-point operation: one add or one multiply of ordinary numbers. Each pair in a dot product costs a multiply and an add, together called a multiply-add (an FMA, "fused multiply-add", in the quote below). NVIDIA's guide: "${say('nvFlops')}"</p>`,
       `<p>Our toy: ${s.t.outputs} outputs × ${T.k} pairs = ${s.t.macs} multiply-adds, so ${EXPR.toy} = ${s.t.flops} FLOPs. The Python cell counts the multiply-adds inside its loops and prints the same ${s.t.macs}.</p>`,
       `<p>The factor two is a counting convention. Some people count a multiply-add as one operation, and then their number is half of this one. When you read a FLOP count, check which one is used. Here, and in NVIDIA's guide, it is two.</p>`,
     ],
@@ -94,8 +94,8 @@ const steps = [
   {
     short: 'Bytes', chapter: 'concept', title: 'FLOPs per byte: why one token is starved',
     body: [
-      `<p>The chip must also read the numbers. The weights are stored in BF16, two bytes each (Qwen3-8B's <code>torch_dtype</code>): ${fmtInt(s.ffW)} × two = ${fmtInt(s.ffBytes)} bytes, ${fmtMB(s.ffBytes)}. They are read once, whether m is one or ${fmtInt(TOKENS)}.</p>`,
-      `<p><b>Arithmetic intensity</b> is FLOPs divided by bytes moved. NVIDIA's guide counts the bytes of A, B and the result: ${raw(FORMULA.intensity)} FLOPs per byte at two bytes a number. It works the example "${say('nvEx')}" and gets "${say('nvInt')}". Our arithmetic with the same formula gives ${f1(s.iEx)}, the same.</p>`,
+      `<p>The chip must also read the numbers. The weights are stored in BF16 (a short number format), two bytes each (Qwen3-8B's <code>torch_dtype</code>): ${fmtInt(s.ffW)} × two = ${fmtInt(s.ffBytes)} bytes, ${fmtMB(s.ffBytes)}. They are read once, whether m is one or ${fmtInt(TOKENS)}.</p>`,
+      `<p><b>Arithmetic intensity</b> is FLOPs divided by bytes moved. NVIDIA's guide counts the bytes of A, B and the result: ${raw(FORMULA.intensity)} FLOPs per byte at two bytes a number. It works an example, a GEMM (a general matrix multiply, the kind this lesson counts): "${say('nvEx')}" and gets "${say('nvInt')}". Our arithmetic with the same formula gives ${f1(s.iEx)}, the same.</p>`,
       `<p>For our layer: one token gives ${f2(s.i1)} FLOPs per byte (the ${fmtM(s.f1)} FLOPs against ${fmtMB(s.ffBytes)} of weights), and ${fmtInt(TOKENS)} tokens give ${f1(s.iT)}. A chip can do many FLOPs for every byte it can fetch, so one token waits for the weights while ${fmtInt(TOKENS)} tokens may keep the chip busy. Lesson 3.5 puts the chip's own numbers on this; here we only count.</p>`,
     ],
     callout: { kind: 'warn', text: 'FLOPs are not time. For one token the bytes of the weights, not the FLOPs, decide how long the multiply takes.' },

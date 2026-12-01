@@ -50,7 +50,7 @@ const steps = [
   {
     short: 'Same memory', chapter: 'concept', title: 'Same memory: more parameters or more bits?',
     body: [
-      `<p>An older question comes first. Model bits are ${FORMULA.bits}. Dettmers and Zettlemoyer: "${say('dSame')}" Here ${EXPR.same} bits in both cases. They ran many thousands of experiments on models of ${fmtCount(DETT.lo)} to ${fmtCount(DETT.hi)} parameters ("${say('dFamilies')}"). Their finding: "${say('dSteady')}"</p>`,
+      `<p>An older question comes first. Model bits are ${FORMULA.bits}. Dettmers and Zettlemoyer: "${say('dSame')}". Here ${EXPR.same} bits in both cases. They ran many thousands of experiments on models of ${fmtCount(DETT.lo)} to ${fmtCount(DETT.hi)} parameters ("${say('dFamilies')}"). Their finding: "${say('dSteady')}"</p>`,
       `<p>In their words: "${say('dFour')}" and "${say('dRange')}" They also report that "${say('dNone')}" and that "${say('dBlock')}" (a block is a group of weights that share one scale number).</p>`,
       `<p>Our arithmetic with Qwen3-8B: the ${gb(m16.bytes)} of the BF16 file would hold ${fmtCount(m4.fits)} parameters at ${m4.bits} bits. Our reading: for a fixed memory, a bigger model at ${DETT.best} bits is a good first thing to test. One limit (our reading): their models are fixed released ones, so this finding does not vary how many tokens a model trained on. That is the next step.</p>`,
     ],
@@ -104,7 +104,7 @@ const steps = [
   {
     short: 'Qwen3-8B', chapter: 'concept', title: 'Qwen3-8B on that law',
     body: [
-      `<p>Take the ${fmtCount(s.ne)} non-embedding parameters of Qwen3-8B (from its own file size, our arithmetic). Lesson 7.5's rule is about ${first.r} tokens per parameter, here ${fmtCount(first.d)} tokens. At ${last.r} tokens per parameter it would be ${fmtCount(last.d)}. With the size fixed, the index is the token ratio to the paper's power: ${FORMULA.ratio}.</p>`,
+      `<p>Take the ${fmtCount(s.ne)} non-embedding parameters of Qwen3-8B (from its own file size, our arithmetic). Lesson 7.5's rule is about ${first.r} tokens per parameter, here ${fmtCount(first.d)} tokens. At ${last.r} tokens per parameter it would be ${fmtCount(last.d)}. With the size fixed, the damage follows tokens per parameter, raised to the paper's power:${FORMULA.ratio}.</p>`,
       `<p>If the law held that far, the damage would grow ${times(s.rows[1].idx)} at ${s.rows[1].r} tokens per parameter, ${times(s.rows[2].idx)} at ${s.rows[2].r}, and ${times(last.idx)} at ${last.r}.</p>`,
       `<p>That is a big "if". The model is ${f1(s.sizeGap)} times larger than the biggest the paper fitted (${fmtCount(bigN)}), and its own validation went up to ${fmtCount(PAPER.valN)} parameters. The paper warns: "${say('kConst')}" and says: "${say('kTrends')}" Use this for direction. For your model, measure.</p>`,
     ],

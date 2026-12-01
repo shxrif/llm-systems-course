@@ -35,7 +35,7 @@ const steps = [
   {
     short: 'Little', chapter: 'concept', title: 'Slots = rate × time in a slot',
     body: [
-      `<p>Little's law, in the author's own anniversary paper (Operations Research): it says that "${say('littleL')}" (call it L) "${say('littleRate')}" (the rate) "${say('littleW')}" (the time). He adds that it "${say('littleAny')}", so the order you serve in does not change it. In words: ${FORMULA.little}.</p>`,
+      `<p>Little's law is named for J. D. C. Little, who wrote it up again in a paper on its anniversary (Operations Research). He says that "${say('littleL')}" (call it L) "${say('littleRate')}" (the rate) "${say('littleW')}" (the time). He adds that it "${say('littleAny')}", so the order you serve in does not change it. In words: ${FORMULA.little}.</p>`,
       `<p>In vLLM the count is one you can read. A slot is one request in the running batch, capped by ${raw(CMD.seqs)} ("${say('seqsDoc')}"). The gauge ${raw(CMD.running)} is described as "${say('running')}", and ${raw(CMD.waiting)} as "${say('waiting')}". If nothing waits, the running gauge is L, the number the law predicts.</p>`,
       `<p>The law needs no model of the traffic and no model of the server. It only needs the averages to be steady over the time you look at. That is why it is the first tool for sizing.</p>`,
     ],

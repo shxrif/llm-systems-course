@@ -47,7 +47,7 @@ const steps = [
   {
     short: 'The maths', chapter: 'concept', title: 'Each chat adds very little maths',
     body: [
-      `<p>The GPU does about two operations for each weight in the layers, per token: ${fmtInt(s.mathFlops)} operations for one chat's token. At the H100's dense BF16 speed (${f1(s.tflops)} teraFLOPS: NVIDIA's page lists a larger figure "with sparsity", and the Hopper blog says sparsity doubles it, so dense is half) that takes ${fmtUs(s.mathUs, 2)}.</p>`,
+      `<p>The GPU does about two operations for each weight in the layers, per token: ${fmtInt(s.mathFlops)} operations for one chat's token. At the H100's dense BF16 speed (${f1(s.tflops)} teraFLOPS, meaning trillions of operations per second: NVIDIA's page lists a larger figure "with sparsity", and the Hopper blog says sparsity doubles it, so dense is half) that takes ${fmtUs(s.mathUs, 2)}.</p>`,
       `<p>Compare: the weight reading takes ${fmtMs(s.weightsMs)}, and one chat's maths takes ${fmtUs(s.mathUs, 2)}. Each extra chat's maths is a tiny slice of the reading. Our arithmetic: the maths would catch up with the weight reading alone at ${fmtInt(s.ridge)} chats, if chats had no cache to read (the output and embedding matrices are left out, as in lesson 5.12).</p>`,
       `<p>Sarathi-Serve shows the same shape in a measurement: "${say('marginal')}" Their setup was LLaMA2-70B's linear layers on A100s at higher tensor parallel degrees (the model split across GPUs), not our model.</p>`,
     ],
@@ -138,7 +138,7 @@ const steps = [
     short: 'A real mix', chapter: 'concept', title: 'Try it: sixteen chats of different lengths',
     body: [
       `<p>Real chats have different lengths. Our seeded demo: ${EXPR.demo}. Their lengths add up to ${fmtInt(s.demo.total)} tokens, from ${fmtInt(s.demo.min)} to ${fmtInt(s.demo.max)}.</p>`,
-      `<p>One step for all ${s.demo.n}: the weights once and every cache once, a floor of ${fmtMs(s.demo.togetherMs, 3)}. One step for each chat in turn: the weights ${s.demo.n} times, a floor of ${fmtMs(s.demo.aloneMs, 3)} in total. Together is ${times(s.demo.ratio, 1)} less time, our arithmetic.</p>`,
+      `<p>One step for all ${s.demo.n}: the weights once and every cache once, a floor of ${fmtMs(s.demo.togetherMs, 3)}. One step for each chat in turn: the weights ${s.demo.n} times, a floor of ${fmtMs(s.demo.aloneMs, 3)} in total. Doing all ${s.demo.n} in one step takes ${times(s.demo.ratio, 1)} less time, our arithmetic.</p>`,
       `<p>Run the code cell below, change the seed, the number of chats or the lengths, and watch the ratio.</p>`,
     ],
     callout: { kind: 'tip', text: 'The saving is the weights you do not read again.' },

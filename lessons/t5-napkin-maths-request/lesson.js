@@ -33,8 +33,8 @@ const steps = [
     short: 'Two clocks', chapter: 'concept', title: 'Every pass has two clocks',
     body: [
       `<p>One pass through the model has to do two things. It must <b>read</b> every weight from the GPU's memory, and it must <b>multiply</b>. Each takes time, and the pass cannot end before both are done.</p>`,
-      `<p>We take the longer one as the floor: ${FORMULA.floor}. That is our simplification: it assumes reading and maths overlap perfectly. The Sarathi-Serve paper states the result for the two phases: "${say('phases')}"</p>`,
-      `<p>So the plan has three parts. Count the bytes to read. Count the multiplications. Divide each by what the GPU can do per second, and keep the larger time. The next steps do that for Qwen3-8B.</p>`,
+      `<p>We take the longer one as the floor: ${FORMULA.floor}. That is our simplification: it assumes reading and maths overlap perfectly. The Sarathi-Serve paper states the result for the two phases: "${say('phases')}" Compute-bound means the maths is the slow clock; memory-bound means the reading is.</p>`,
+      `<p>So the plan has three parts. Count the bytes to read. Count the multiplications. Divide each by what the GPU can do per second (its peak speed for maths, its <b>bandwidth</b>, the bytes per second its memory can deliver, for reading), and keep the larger time. The next steps do that for Qwen3-8B.</p>`,
     ],
     callout: { kind: 'insight', text: 'Floor of a pass = the longer of its reading time and its maths time.' },
     changes: [['+', 'reading time and maths time']], metrics: chips('inside one pass', 'two times', 'keep the larger'),
@@ -48,7 +48,7 @@ const steps = [
   {
     short: 'Bytes', chapter: 'concept', title: 'Count the bytes',
     body: [
-      `<p>Qwen3-8B's weights are stored in BF16, two bytes per number. Its safetensors index says: ${raw(say('total'))}. That is ${fmtGB(s.m.weightBytes)}, so the model has ${fmtInt(s.params)} stored numbers, its <b>parameters</b> (our arithmetic: bytes ÷ two).</p>`,
+      `<p>Qwen3-8B's weights are stored in BF16 (a number format that takes two bytes), two bytes per number. Its safetensors index says: ${raw(say('total'))}. That is ${fmtGB(s.m.weightBytes)}, so the model has ${fmtInt(s.params)} stored numbers, its <b>parameters</b> (our arithmetic: bytes ÷ two).</p>`,
       `<p>Not all of them are used in the maths. The config lists ${raw(say('untied'))}, so the model keeps two big tables of vocabulary × hidden size: the input embedding (a lookup, no multiplication) and the output layer. Our floor counts maths only for the parameters outside both tables: ${fmtInt(s.lp)} (lesson 5.12's count). The output layer does multiply once per token, so the maths floor is a little low (our reading); the reading floor still counts every byte.</p>`,
       `<p>One more byte count: each token's keys and values (the K and V in the KV cache, lesson 5.7) take ${fmtInt(s.perTok)} bytes. A decode step reads all of the chat's K and V as well as the weights.</p>`,
     ],
@@ -123,7 +123,7 @@ const steps = [
     body: [
       `<p>A prompt of ${fmtInt(s.preRows[1].p)} tokens goes through the model in one pass. The maths is ${FORMULA.prefill}: ${fmtUs(s.computeTok)} × ${fmtInt(s.preRows[1].p)} = ${fmtMs(s.preRows[1].computeS)}. The reading is still about ${fmtMs(s.preRows[1].memoryS)}, because the weights are read once however many tokens ride along. The maths is longer, so the floor is ${fmtMs(s.ttft.s)}.</p>`,
       `<p>Short prompts are the exception. A prompt of ${fmtInt(s.preRows[0].p)} tokens has ${fmtMs(s.preRows[0].computeS)} of maths against ${fmtMs(s.preRows[0].memoryS)} of reading, so it is still reading-bound. The two clocks meet at about ${fmtInt(s.cross)} prompt tokens (our arithmetic). Past that, doubling the prompt doubles the floor.</p>`,
-      `<p>The floor leaves out attention maths, which grows faster than the prompt does (our reading), so real long prompts take longer than a straight line (the next steps list what else is missing).</p>`,
+      `<p>The floor leaves out attention maths, which grows faster than the prompt does (our reading), so real long prompts take longer than a straight line (the last step lists what else is missing).</p>`,
     ],
     callout: { kind: 'insight', text: 'Prefill floor grows in a straight line with prompt length once the prompt is past the crossover.' },
     changes: [['+', `crossover near ${fmtInt(s.cross)} prompt tokens`]], metrics: chips('multiply units', fmtMs(s.ttft.s), `${fmtInt(s.cross)} tokens to cross`),
@@ -163,7 +163,7 @@ const steps = [
     body: [
       `<p>The two floors depend on different things. Prefill depends on the maths: parameters, prompt length, peak speed. Decode depends on the bytes: weights, context, bandwidth.</p>`,
       `<p>Try one change. If every weight took one byte (FP8 instead of BF16) the weights would take ${fmtGB(s.halfBytes)} and the decode floor at the same context would fall from ${fmtMs(s.dc.s)} to ${fmtMs(s.fp8.s)}: ${tps(s.fp8.tokS)}, ${times(s.fp8.gain, 2)} faster. This is the best case of our arithmetic: it ignores scale values and keeps K and V in BF16. Whether the prefill maths gets faster depends on the FP8 speed of the GPU; we did not check that here.</p>`,
-      `<p>Another change: a longer context raises the decode floor (two steps back); a longer prompt raises the prefill floor in a straight line. A faster memory chip lowers the decode floor and, for a prompt past the crossover, leaves the prefill one alone; a faster maths unit does the reverse.</p>`,
+      `<p>Another change: a longer context raises the decode floor (the longer-context step); a longer prompt raises the prefill floor in a straight line. A faster memory chip lowers the decode floor and, for a prompt past the crossover, leaves the prefill one alone; a faster maths unit does the reverse.</p>`,
     ],
     callout: { kind: 'tip', text: 'Before you try an optimisation, ask which of the two floors it moves.' },
     changes: [['~', `decode ${fmtMs(s.dc.s)} to ${fmtMs(s.fp8.s)} if every weight took one byte`]], metrics: chips('decode side', 'fewer bytes', times(s.fp8.gain, 2)),

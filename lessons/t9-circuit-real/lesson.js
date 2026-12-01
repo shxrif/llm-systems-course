@@ -33,7 +33,7 @@ const steps = [
     body: [
       `<p>The paper's task is <b>indirect object identification</b> (lesson 9.17 traces it): the model finishes a sentence with a name. In the paper's words, "${say('task')}". The correct name is the IO, the repeated one is S.</p>`,
       `<p>The score is the <b>logit difference</b> (a logit is a model's raw score for a token before it becomes a probability). The paper: "${say('logitDiff')}" We write <i>F</i> for its average over many prompts, and <i>F(M)</i> for the full model. The paper: "${say('meanLd')}"</p>`,
-      `<p>A <b>knockout</b> replaces a part's output with a neutral value so the part contributes nothing (lesson 9.13 covers the choices). <i>M without K</i> is the full model with the set K knocked out; <i>C</i> is the circuit, which means every part outside it is knocked out. The paper describes GPT-2 small: "${say('gpt2')}" That is ${EXPR.heads} heads (our arithmetic). The paper's circuit has ${P.heads} of them, in ${P.classes} classes.</p>`,
+      `<p>A <b>knockout</b> replaces a part's output with a neutral value so the part contributes nothing (lesson 9.13 covers the choices). <i>M without K</i> is the full model with the set K knocked out; <i>C</i> is the circuit, which means every part outside it is knocked out. The paper describes GPT-2 small: "${say('gpt2')}" That is ${EXPR.heads} heads (our arithmetic). The paper's circuit has ${P.heads} of them, in ${P.classes} classes (a class is a group of heads that do the same job, such as the name movers, which copy the correct name to the output).</p>`,
     ],
     callout: { kind: 'tip', text: 'Everything below is a statement about F: one average number, computed with some parts knocked out.' },
     changes: [['+', `F(M) = ${p2(P.fm)} in the paper`]], metrics: chips('on a prompt set', 'a run per knockout', `F(M) = ${p2(P.fm)}`),
@@ -48,7 +48,7 @@ const steps = [
     short: 'Our toy', chapter: 'concept', title: 'A small world with eight parts',
     body: [
       `<p>We ran no language model. To see the three tests work we built a toy with ${fmtInt(NAMES.length)} made-up parts that write to one number, the logit difference, over ${fmtInt(TOY.prompts)} seeded prompts. Three <b>movers</b> each write ${p1(TOY.mover)} (times a prompt strength). Two <b>backups</b> write nothing until movers are knocked out; then they fill in, up to ${p1(TOY.capIn)} each. A <b>decoy</b> writes ${p2(TOY.decoy)}.</p>`,
-      `<p>Two parts sit outside the claimed circuit: a <b>hidden backup</b> that fills in after the backups, up to ${p1(TOY.capHidden)}, and a <b>rest</b> that writes ${p1(TOY.rest)}. Our circuit claim is the first six parts. The fill-in rule is ours, inspired by the paper's backup name movers, which come up when we test completeness. Knocking a part out sets its output to zero, which in this toy equals the average over the reference prompts.</p>`,
+      `<p>Two parts sit outside the claimed circuit: a <b>hidden backup</b> that fills in after the backups, up to ${p1(TOY.capHidden)}, and a <b>rest</b> that writes ${p1(TOY.rest)}. Our circuit claim is the first six parts. The fill-in rule is ours, inspired by the paper's backup name movers: extra heads that take over when the main name movers are knocked out (see the completeness test). Knocking a part out sets its output to zero, which in this toy equals the average over the reference prompts.</p>`,
       `<p>This is a toy, not a model. Its job is to make each test fail or pass for a reason you can read in the numbers.</p>`,
     ],
     callout: { kind: 'tip', text: 'The toy is a few lines. The Python cell at the end prints every number on this page; change a cap and run it again.' },
@@ -84,7 +84,7 @@ const steps = [
       `<p>Our toy: the gap is ${p2(t.faithDisc.gap)} out of ${p2(t.fm)}, ${p1(s.toyGapPct)}%, so the circuit reaches ${pct(t.faithDisc.share)}. The missing part is the rest, which writes outside our claim.</p>`,
       `<p>The test is weak on its own. The whole model passes it with a gap of ${p2(t.whole.gap)}, by definition. The paper adds: "${say('notEnough')}" It also built a baseline, in its words "${say('naiveDef')}" (so no backups). On the paper's setup (GPT-2 small, its IOI prompts): "${say('naive')}" Our reading: the faithfulness score is the gap, so this naive circuit passes the first test about as well as the full one, yet is incomplete.</p>`,
     ],
-    callout: { kind: 'insight', text: 'Faithfulness is easy to pass. Treat it as the entry ticket, not the verdict.' },
+    callout: { kind: 'insight', text: 'Faithfulness is easy to pass. Passing it is the minimum, not the verdict.' },
     changes: [['+', `gap ${p2(P.gap)} of ${p2(P.fm)} in the paper`]], metrics: chips('circuit against model', 'knock out all outside', `${pct(t.faithDisc.share)} in our toy`),
     scene: () => tableCard('Faithfulness: paper and toy', [['', 14, 'start'], ['gap', 250, 'end'], ['circuit share', 406, 'end']], [
       ['IOI circuit (paper)', p2(P.gap), `${P.perf}%`],

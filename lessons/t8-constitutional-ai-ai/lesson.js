@@ -65,7 +65,7 @@ const steps = [
   {
     short: 'AI votes', chapter: 'concept', title: 'Stage two: the model picks the better reply',
     body: [
-      `<p>${qt('mcq')} The question looks like this, ending where the judge must answer: ${raw(CMD.prompt)} The paper reads the log-probability the judge gives to "(A)" and to "(B)" (lesson 8.9: a log-probability is the log of the chance it gave) and turns them into a probability for each reply.</p>`,
+      `<p>${qt('mcq')} The question looks like this, ending at the line where the judge must give its answer: ${raw(CMD.prompt)} The paper reads the log-probability the judge gives to "(A)" and to "(B)" (lesson 8.9: a log-probability is the log of the chance it gave) and turns them into a probability for each reply.</p>`,
       `<p>One principle per label would make the judge lean on one rule, so the paper says: ${qt('sixteen')} It adds: ${qt('ensemble')} (PM means preference model, the reward model of lesson 8.9).</p>`,
       `<p>People still label helpfulness: ${qt('hybrid')}. The comparisons for the reward model were ${fmtInt(CAI.helpComparisons)} from people and ${fmtInt(CAI.aiComparisons)} from the judge: ${EXPR.share} = ${pct(s.aiShare)} made by the AI (our arithmetic). The recipe replaces some human labels, not all.</p>`,
     ],
@@ -82,7 +82,7 @@ const steps = [
     body: [
       `<p>The judge gives a probability, not just a winner. The paper: ${qt('soft')} Our example: the judge's log-probabilities are ${f1(LABEL.logA)} for (A) and ${f1(LABEL.logB)} for (B), so (A) gets ${pct(lab.pA)}.</p>`,
       `<p>Why it matters (our arithmetic, from the Bradley-Terry loss of lesson 8.9): a reward model trained on a soft label t (say ${f1(lab.pA)}) settles where ${FORMULA.gap}. A soft label of ${pct(lab.pA)} asks for a score gap of ${f3(lab.gapSoft)}. A hard label of one is never satisfied: the gap would have to grow without end.</p>`,
-      `<p>When the judge writes out its reasoning first, ${qt('cotSaturate')} So the paper ${qt('clamp')} In our arithmetic those bands ask for score gaps of ${f3(lab.gapWide)} and ${f3(lab.gapClamp)}. A narrow band keeps the reward model modest about each single vote.</p>`,
+      `<p>When the judge writes out its reasoning first (a chain of thought, CoT), ${qt('cotSaturate')} So the paper ${qt('clamp')} In our arithmetic those bands ask for score gaps of ${f3(lab.gapWide)} and ${f3(lab.gapClamp)}. A narrow band keeps the reward model modest about each single vote.</p>`,
     ],
     callout: { kind: 'tip', text: 'A judge that is sure of itself should still not tell the reward model to be infinitely sure.' },
     changes: [['+', 'soft labels from log-probabilities'], ['~', 'clamp when reasoning makes labels extreme']], metrics: chips('a target probability', 'a clamp setting', `gap ${f3(lab.gapClamp)} when clamped`),
@@ -184,7 +184,7 @@ const steps = [
   {
     short: 'Deliberate', chapter: 'concept', title: 'Deliberative alignment and the chain of command',
     body: [
-      `<p>So far the principles made labels. A newer recipe, from OpenAI, puts the written policy in front of the model while it reasons. The abstract: ${qt('delibAbs')} (CoT means chain of thought, the reasoning the model writes before its answer; a spec is the written list of rules.) Our reading: the rules move from the label maker into the model's own thinking.</p>`,
+      `<p>So far the principles made labels. A newer recipe, from OpenAI, puts the written policy in front of the model while it reasons. The abstract: ${qt('delibAbs')} (A spec is the written list of rules; CoT is the chain of thought, the reasoning written before the answer.) Our reading: the rules move from the label maker into the model's own thinking.</p>`,
       `<p>Stage one: ${qt('delibSft')} Stage two is reinforcement learning, where ${qt('delibRl')} That is the AI judge of this lesson, now holding the rules. The paper says: ${qt('delibNoHuman')} It adds a footnote: ${qt('delibCat')} So people still tag the category, and still do the evaluation.</p>`,
       `<p>The paper's results, with the setup named: OpenAI's own tests, comparing its ${DELIB.model} model with ${DELIB.base}. The jailbreak test is StrongREJECT, scored as ${qt('delibGood')} The over-refusal test is XSTest, which checks that harmless prompts are not refused. The table's columns: ${raw(say('delibHead'))}. Rows: ${raw(say('delibJb'))} and ${raw(say('delibXs'))}. So the jailbreak score went from ${pct(DELIB.jb.base, 0)} to ${pct(DELIB.jb.model, 0)}, and the not-over-refused score from ${pct(DELIB.xs.base, 0)} to ${pct(DELIB.xs.model, 0)}.</p>`,
       `<p>Our reading: this table compares two different models, so it does not show what the method alone did. The paper's own test of its stages says: ${qt('delibAblate')}</p>`,

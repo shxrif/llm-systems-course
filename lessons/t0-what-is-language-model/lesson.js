@@ -20,7 +20,7 @@ const steps = [
   {
     short: 'The ask', chapter: 'problem', title: 'Guess the next word',
     body: [
-      `<p>A phone keyboard suggests the next word while you type. Guessing the next word is the job of a language model. A <b>language model</b> is a program that, given some text, gives a <b>chance</b> (a number from zero to one) for every word that could come next, and the chances add up to one. The LLaMA paper puts it this way: "${say('define')}", and adds that the task is "${say('nextTok')}"</p>`,
+      `<p>A phone keyboard suggests the next word while you type. Guessing the next word is the job of a language model. A <b>language model</b> is a program that, given some text, gives a <b>chance</b> (a number from zero to one) for every word that could come next, and the chances add up to one. The LLaMA paper puts it this way: "${say('define')}", and adds about the same task: "${say('nextTok')}" (a token is a piece of text, often a word or part of one).</p>`,
       `<p>This lesson builds the simplest language model there is, and it fits in ten lines of Python (${s.lines} lines, counted by our test). Our text is a made-up corpus of five short sentences with ${s.words} words, of which ${s.V} are different. It is ours, for teaching, not data from any model. At the end we compare it with the real Qwen3-8B, whose size we take from its config.</p>`,
     ],
     callout: { kind: 'insight', text: 'A language model answers one question: given the text so far, how likely is each possible next word?' },
@@ -70,9 +70,9 @@ const steps = [
   {
     short: 'Write text', chapter: 'concept', title: 'Pick a word, append it, repeat',
     body: [
-      `<p>Taking the likeliest word every time gives the same text on every run, so to write varied text we draw: take a random number between zero and one, then walk along the row adding chances until the total passes it. A word with chance ${f2(topThe.p)} is picked about that share of the time over many draws. The numbers come from a seeded generator (${raw(CMD.seed)}, the same recipe as in lesson 0.1's code cell), so the page and the Python cell print the same text.</p>`,
+      `<p>Taking the likeliest word every time gives the same text on every run, so to write varied text we draw: take a random number between zero and one, then walk along the row adding chances until the total passes it. A word with chance ${f2(topThe.p)} is picked about that share of the time over many draws. The numbers come from a seeded generator (a random-number recipe that starts from a fixed number, so it gives the same draws every run; ${raw(CMD.seed)}, the same recipe as in lesson 0.1's code cell), so the page and the Python cell print the same text.</p>`,
       `<p>Starting from "${GEN.start}", with seed ${GEN.seed}, the ${s.genLength} words are: <i>${s.genText}</i> (the full stop counts as a word). Every pair in it was seen in the corpus, yet "the cat saw the cat" was never written there. The model builds new strings out of old pairs.</p>`,
-      `<p>The loop is ${raw(CMD.loop)}: the word just picked becomes the next row to look up. The attention paper describes its model as auto-regressive, "${say('auto')}" It is the same loop with a much larger lookup (lesson 2.9).</p>`,
+      `<p>The loop is ${raw(CMD.loop)}: the word just picked becomes the next row to look up. The attention paper describes its model as auto-regressive (it writes one piece at a time and feeds each piece back in as input), "${say('auto')}" It is the same loop with a much larger lookup (lesson 2.9).</p>`,
     ],
     callout: { kind: 'insight', text: 'Writing text is prediction in a loop: each pick becomes the context for the next.' },
     changes: [['+', `${s.genLength} words written`]], metrics: chips('a loop', `${s.genLength} lookups`, 'locally fine text'),

@@ -38,7 +38,7 @@ const steps = [
     body: [
       `<p>A <b>patch</b> is a square block of pixels. The vision transformer (ViT) idea is to cut the image into equal patches and treat each patch the way a language model treats a token. In LLaVA-1.5-7B the image side is ${fmtInt(CFG.side)} and the patch side is ${fmtInt(CFG.patch)} (both from the model's <code>vision_config</code>).</p>`,
       `<p>Patches per side: ${EXPR.grid}. Patches in all: ${EXPR.n}. As a rule: ${FORMULA.tokens}.</p>`,
-      `<p>The name of the encoder shows the patch size. The LLaVA paper says it uses "${say('llavaEnc')}": in the ViT paper's notation the letter is the model size (Large) and the number after the slash is the patch side. LLaVA-1.5 swapped it for ${raw('CLIP-ViT-L-336px')}, "${say('l15clip')}".</p>`,
+      `<p>The name of the encoder shows the patch size. The LLaVA paper says: "${say('llavaEnc')}". In the ViT paper's notation the letter is the model size (Large) and the number after the slash is the patch side. LLaVA-1.5 swapped it for ${raw('CLIP-ViT-L-336px')}, "${say('l15clip')}".</p>`,
     ],
     callout: { kind: 'tip', text: `Rule of thumb: ${FORMULA.tokens}.` },
     changes: [['+', `${fmtInt(s.n)} patches`]], metrics: chips('on the pixels', 'no weights yet', `${fmtInt(s.n)} patches`),
@@ -98,7 +98,7 @@ const steps = [
   {
     short: 'Projector', chapter: 'concept', title: 'Step five: the projector fits the vectors to the language model',
     body: [
-      `<p>The vision vectors have width ${fmtInt(CFG.visHidden)}; the language model's word vectors have width ${fmtInt(CFG.llmHidden)} (Vicuna-7B-v1.5's config). The <b>projector</b> is a small trained network that converts one to the other. The LLaVA paper's wording: the result has "${say('llavaSame')}".</p>`,
+      `<p>The vision vectors have width ${fmtInt(CFG.visHidden)}; the language model's word vectors have width ${fmtInt(CFG.llmHidden)} (Vicuna-7B-v1.5's config). The <b>projector</b> is a small trained network that converts one to the other. The LLaVA paper describes the converted vectors as ones "${say('llavaSame')}".</p>`,
       `<p>The first LLaVA used one matrix. LLaVA-1.5 uses two layers with a nonlinear step between them: "${say('l15mlp')}" In the Transformers code that is ${raw('linear_1')}, ${raw(say('act'))}, ${raw('linear_2')}. The first layer widens from ${fmtInt(CFG.visHidden)} to ${fmtInt(CFG.llmHidden)}, the second keeps ${fmtInt(CFG.llmHidden)}. Weights: ${EXPR.proj} (our arithmetic, without biases): about ${fmtInt(Math.round(s.projWeights / 1e6))} million, small beside a seven-billion-parameter language model.</p>`,
       `<p>The projector acts on each vector alone, so the count stays ${fmtInt(s.n)}. In the first LLaVA's training on image captions, the paper says: "${say('llavaFrozen')}", and only the projection matrix is trained.</p>`,
     ],
@@ -131,7 +131,7 @@ const steps = [
     body: [
       `<p>Tokens go with the square of the image side divided by the patch side. The ViT paper says it this way: "${say('vitSeq')}" Our table, same arithmetic for four settings (the first two and the last are our what-ifs, not LLaVA models; only the third row is the real model):</p>`,
       `<p>${s.rows.map((r) => `${r.name}: ${fmtInt(r.grid)} per side, ${fmtInt(r.tokens)} tokens`).join('; ')}.</p>`,
-      `<p>Doubling the side of the real model's image, with the patch size unchanged, makes ${times(s.doubleX)} the tokens. The same picture at the LLaVA-1.5 size has ${times(s.vs16, 1)} the tokens of a ${fmtInt(RES[0].side)}-pixel image cut into ${fmtInt(RES[0].patch)}-pixel patches. Every token is a position the language model must process and store, which the next step prices.</p>`,
+      `<p>Doubling the side of the real model's image, with the patch size unchanged, makes ${times(s.doubleX)} the tokens. LLaVA-1.5 makes ${times(s.vs16, 1)} the tokens of a ${fmtInt(RES[0].side)}-pixel image cut into ${fmtInt(RES[0].patch)}-pixel patches. Every token is a position the language model must process and store, which the next step prices.</p>`,
     ],
     callout: { kind: 'tip', text: 'Check the image size in the model config before you guess the token count.' },
     changes: [['~', `${times(s.doubleX)} tokens for twice the side`]], metrics: chips('image and patch size', `${fmtInt(s.rows[3].tokens)} at side ${fmtInt(s.rows[3].side)}`, `${fmtInt(s.n)} at LLaVA-1.5`),
@@ -140,7 +140,7 @@ const steps = [
   {
     short: 'Memory', chapter: 'concept', title: 'What an image adds to the language model',
     body: [
-      `<p>The image slots go through the language model like word slots. Each one adds to the <b>KV cache</b>, the keys and values the model keeps for every earlier position so that it need not recompute them. Per token: ${FORMULA.kv}. For Vicuna-7B-v1.5 (${fmtInt(CFG.llmLayers)} layers, ${fmtInt(CFG.llmKvHeads)} KV heads, head size ${fmtInt(s.headDim)}, ${fmtInt(BYTES)} bytes per number in fp16): ${EXPR.kv}, ${fmtKiB(s.kvKiB)}.</p>`,
+      `<p>The image slots go through the language model like word slots. Each one adds to the <b>KV cache</b>, the keys and values the model keeps for every earlier position so that it need not recompute them. Per token: ${FORMULA.kv}. For Vicuna-7B-v1.5 (${fmtInt(CFG.llmLayers)} layers, ${fmtInt(CFG.llmKvHeads)} KV heads, head size ${fmtInt(s.headDim)}, ${fmtInt(BYTES)} bytes per number in fp16, half-precision numbers): ${EXPR.kv}, ${fmtKiB(s.kvKiB)}.</p>`,
       `<p>One ${fmtInt(CFG.side)}-pixel image: ${fmtInt(s.n)} tokens × ${fmtInt(s.kvPerToken)} bytes = ${fmtMiB(s.imageKvMiB)} (our arithmetic, config shapes only; an engine adds its own overhead). This model has as many KV heads as attention heads, so it gets no saving from shared KV heads.</p>`,
       `<p>Per setting from the last step: ${s.rows.map((r) => `${r.name}, ${fmtMiB(r.kvMiB)}`).join('; ')}. A prompt with several images multiplies these. This is the number to put beside your memory budget before you set a context limit.</p>`,
     ],
@@ -151,7 +151,7 @@ const steps = [
   {
     short: 'Where it comes from', chapter: 'concept', title: 'Where the image encoder comes from',
     body: [
-      `<p>So far the vision encoder was a given. Its weights were trained before LLaVA existed. The LLaVA paper says it uses a pre-trained CLIP encoder, and the CLIP paper describes the training. CLIP is short for "${say('clipName')}". The method, in the CLIP paper's words: ${say('clipLoss')}.</p>`,
+      `<p>So far the vision encoder was a given. Its weights were trained before LLaVA existed. The LLaVA paper says it uses a pre-trained CLIP encoder, and the CLIP paper describes the training. CLIP is short for "${say('clipName')}". The method, in the CLIP paper's words: ${say('clipLoss')}. (Cosine similarity is a score for how close two vectors point.)</p>`,
       `<p>In plain words: take a batch of images, each with its own caption. The image encoder and the text encoder each make a vector for every item. <b>Contrastive</b> training pulls the vector of an image towards the vector of its own caption and pushes it away from the other captions in the batch. The paper adds: "${say('clipSym')}" (our reading: the same push is applied from the caption side too).</p>`,
       `<p>Setup of the CLIP paper: a new set of ${fmtInt(s.train.clipPairs)} image and text pairs collected from the internet. Nothing here says a person labelled each image by hand; the captions came with the images. That is our reading of the paper, not a measurement we made.</p>`,
       `<p>LLaVA then trains in two stages on top of this encoder. Setup of the LLaVA paper: stage one uses ${fmtInt(s.train.stage1Pairs)} image and caption pairs filtered from a public captioned-image set. "${say('llavaFrozen')}", so only the projection matrix learns. The paper's own summary: "${say('llavaStage1')}"</p>`,

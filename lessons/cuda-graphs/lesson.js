@@ -103,7 +103,7 @@ const steps = [
       `<p>Every step of a model is many small GPU programs, called kernels, and the CPU launches each one (lesson 5.20 ended on this). A launch does not wait for the kernel to run: "${say('asyncGpu')}" (PyTorch's docs). The queue of GPU work is called a stream, and the GPU runs it in order.</p>`,
       `<p>Each launch still costs the CPU time. NVIDIA's CUDA guide, where the host means the CPU: "${say('hostSetup')}" For a long kernel that cost hides behind the work. For a short one it does not: "${say('shortKernel')}"</p>`,
       `<p>When the CPU cannot launch kernels as fast as the GPU finishes them, the queue runs dry. PyTorch's blog: "${say('idle')}" Small batches suffer most, because the CPU's work per launch stays the same while the GPU's work shrinks with the batch: "${say('fixedCost')}" Decode steps are the small-batch case (lesson 5.3).</p>`,
-      `<p>The diagram is a measurement from the next step: the same kernels launched one by one, then run as one CUDA graph, a recording of GPU work explained soon after. This lesson shows how CUDA graphs and compilation cut launch cost in vLLM ${VERSION}, and what they cost in return.</p>`,
+      `<p>The diagram is a measurement from the next step: the same kernels launched one by one, then run as one CUDA graph (a recording of GPU work, explained two steps later). This lesson shows how CUDA graphs and compilation cut launch cost in vLLM ${VERSION}, and what they cost in return.</p>`,
     ],
     callout: { kind: 'insight', text: 'Speed is lost in the gaps between kernels, not in the maths.' },
     changes: [['+', 'a launch cost per kernel']], metrics: none,
@@ -250,7 +250,7 @@ const steps = [
     body: [
       `<p>Graphs matter when launches are a large share of the step: small steps. One chat decoding alone runs a FULL graph of ${d1.size}; lesson 5.20's ${m520.n}-token step runs a PIECEWISE graph of ${m520.size}.</p>`,
       `<p>The average step of lesson 5.16's busy chat server holds ${fmtInt(busy.n)} tokens, ${fmtInt(busy.decoding)} chats decoding plus ${fmtInt(busy.prompt)} prompt tokens: above ${fmtInt(biggest)}, so it runs eager. It takes at least ${fmtMs(busy.step.s)} of GPU work (worked out, a floor), and PyTorch's blog says: "${say('largeBatch')}". Real steps vary, and the smaller ones get graphs.</p>`,
-      `<p>Lesson 5.20's async scheduling helps somewhere else: the CPU prepares the next step while the GPU runs this one, so there is less of a gap between steps. Graphs cut the CPU's launch work inside a step. vLLM uses both by default.</p>`,
+      `<p>Lesson 5.20's async scheduling helps in a different place: the CPU prepares the next step while the GPU runs this one, so there is less of a gap between steps. Graphs cut the CPU's launch work inside a step. vLLM uses both by default.</p>`,
       `<p>To spot the problem in a profile, look for gaps between kernels on the GPU timeline ("${say('nsight')}", PyTorch's blog says of its Mask R-CNN case). Lesson 5.22 turns this into knobs.</p>`,
     ],
     callout: { kind: 'insight', text: 'Graphs remove launch cost; the kernels themselves run only slightly faster. Small, decode-heavy steps gain; big busy steps barely notice.' },

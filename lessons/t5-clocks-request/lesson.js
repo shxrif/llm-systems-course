@@ -98,7 +98,7 @@ const steps = [
   {
     short: 'TPOT', chapter: 'concept', title: 'Time per output token and the total',
     body: [
-      `<p>A third name, TPOT, is one number per request. The docs: TPOT "${say('tpot')}" The code: ${code('tpotCode')} It is the average gap over a whole answer, with the first token left out because TTFT already holds it.</p>`,
+      `<p>A third name, TPOT (time per output token), is one number per request. The docs: TPOT "${say('tpot')}" The code: ${code('tpotCode')} It is the average gap over a whole answer, with the first token left out because TTFT already holds it.</p>`,
       `<p>Turn it round and you get the total: ${raw(FORMULA.total)}. On our floors, a ${f.answer}-token answer takes ${fmtMs(f.ttft)} for the first token plus ${f.gaps} gaps of ${fmtMs(f.tpot)}, ${fmtS(f.total)} in all. ${pct(f.decodeShare, 1)} of it is the gaps: the length of the answer decides the total, and the prompt decides the wait before it starts.</p>`,
       `<p>The docs say ITL and TPOT are close when each output holds one token: "${say('similar')}" The next steps show where they part.</p>`,
     ],
@@ -133,7 +133,7 @@ const steps = [
       `<p>Toy: the same ${fmtInt(TOY.requests)} requests, each streaming ${TOY.gaps} gaps, and one gap in ${TOY.stallOneIn} is a stall, a step that ran ${TOY.stallFactor} times long (${ms(t.stallMs, 1)}). ${fmtInt(t.withStall)} of the requests hit at least one stall. Pooled gaps (${fmtInt(t.count)} of them): ITL p50 ${ms(t.itl.p50, 1)}, p99 ${ms(t.itl.p99, 1)}, so the tail is ${times(t.itlTail, 0)} the typical gap. Per request: TPOT p50 ${ms(t.tpot.p50, 1)}, p99 ${ms(t.tpot.p99, 1)}, only ${times(t.tpotTail, 2)}, because a stall is averaged with the request's other gaps.</p>`,
       `<p>Our reading: ITL p99 answers "how bad is the worst moment of a stream?"; TPOT p99 answers "how slow is the slowest-feeling answer overall?". A chat full of small hiccups can look fine in one and bad in the other. Check both, and know which list you are reading.</p>`,
     ],
-    callout: { kind: 'insight', text: 'ITL keeps each stall as its own gap. TPOT blends it into the request. Percentiles of each answer different questions.' },
+    callout: { kind: 'insight', text: 'ITL keeps each stall as its own gap. TPOT blends it into the request. The percentile of each answers a different question.' },
     changes: [['~', 'pooled gaps vs per-request averages']], metrics: chips('gap or request', `ITL p99 ${ms(t.itl.p99, 0)}`, `TPOT p99 ${ms(t.tpot.p99, 1)}`),
     scene: () => barsCard('Toy server, stalls in the stream', [
       { label: 'ITL p50', v: t.itl.p50, text: ms(t.itl.p50, 1), color: COL.hit },

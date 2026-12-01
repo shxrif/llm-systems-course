@@ -68,7 +68,7 @@ const steps = [
   {
     short: 'Vs SAEs', chapter: 'concept', title: 'Is a transcoder as readable as an SAE?',
     body: [
-      `<p>The Dunefsky authors checked on small models. First a blind test of readability: they "${q('dunShuffle')}" and showed examples without saying which kind each feature was. In their words, "${q('dunBlindSetup')}". Counts of interpretable, maybe and uninterpretable features out of ${PAPER.blind.n}: transcoder ${PAPER.blind.tc.join(', ')}, SAE ${PAPER.blind.sae.join(', ')}. The results, they write, "${q('dunBlind')}"</p>`,
+      `<p>The Dunefsky authors checked on small models. First a blind test of readability. In the paper, "${q('dunShuffle')}", and the examples were shown without saying which kind each feature was. In their words, "${q('dunBlindSetup')}". Counts of interpretable, maybe and uninterpretable features out of ${PAPER.blind.n}: transcoder ${PAPER.blind.tc.join(', ')}, SAE ${PAPER.blind.sae.join(', ')}. The results, they write, "${q('dunBlind')}"</p>`,
       `<p>Second, the trade-off between sparsity and accuracy, measured on GPT2-small, Pythia-410M and Pythia-1.4B and evaluated on ${PAPER.tokensM} million tokens of OpenWebText: "${q('dunPareto')}" One caveat is theirs: "${q('dunHyper')}", so another setting might favour SAEs.</p>`,
       `<p>Our reading: the authors rated the features themselves, on small models, and the score says transcoders are not worse. It does not say a transcoder feature is the thing the model uses. The paper is open about its limits: "${q('dunApprox')}" and "${q('dunFew')}"</p>`,
     ],
@@ -85,7 +85,7 @@ const steps = [
     body: [
       `<p>Anthropic's team uses a variant, the <b>cross-layer transcoder</b> (CLT): "${q('cltRead')}". They say this "${q('cltSimple')}". Our reading: one feature can stand for work that would otherwise be split over several layers.</p>`,
       `<p>Swap a CLT in for every MLP and you have a <b>replacement model</b>. It is an approximation, and its authors say how good: "${q('cltMatch')}". So on such prompts the replacement agrees with the original on the next token about half the time. That model is "${q('smallModel')}". It is not the production model.</p>`,
-      `<p>Training is not cheap. The methods paper estimates roughly ${PAPER.cost.small.hours} H100 hours for Gemma 2 2B (a CLT with ${PAPER.cost.small.feats} million features, ${PAPER.cost.small.tokens} billion training tokens) and roughly ${fmtInt(PAPER.cost.big.hours)} H100 hours for Gemma 2 9B (${PAPER.cost.big.feats} million features, ${PAPER.cost.big.tokens} billion tokens), both at ${PAPER.cost.eff}% flops efficiency. These are estimates from counted operations, not measured runs.</p>`,
+      `<p>Training is not cheap. The methods paper estimates roughly ${PAPER.cost.small.hours} H100 hours for Gemma 2 2B (a CLT with ${PAPER.cost.small.feats} million features, ${PAPER.cost.small.tokens} billion training tokens) and roughly ${fmtInt(PAPER.cost.big.hours)} H100 hours for Gemma 2 9B (${PAPER.cost.big.feats} million features, ${PAPER.cost.big.tokens} billion tokens), both at ${PAPER.cost.eff}% flops efficiency (flops are arithmetic operations; an H100 hour is one hour on one H100 graphics chip, a GPU). These are estimates from counted operations, not measured runs.</p>`,
     ],
     callout: { kind: 'insight', text: 'A replacement model is a second model that you study as a stand-in for the first.' },
     changes: [['+', 'every MLP replaced by a CLT']], metrics: chips('all layers at once', `est. ${fmtInt(PAPER.cost.big.hours)} H100 hours`, `${PAPER.cltMatchPct}% next-token match`),
@@ -99,7 +99,7 @@ const steps = [
   {
     short: 'Local model', chapter: 'concept', title: 'One prompt: freeze attention, add the error back',
     body: [
-      `<p>For one prompt the authors build a <b>local replacement model</b>. They keep the original's attention patterns and normalisation numbers for that prompt ("${q('freeze')}") and add back the part the CLT missed. The third change reads: "${q('localErr')}". Then "${q('localExact')}"</p>`,
+      `<p>For one prompt the authors build a <b>local replacement model</b>. They keep the original's attention patterns and normalisation numbers for that prompt ("${q('freeze')}") and add back the part the CLT missed. The authors list three changes that turn the CLT into this local model. The third reads: "${q('localErr')}". Then "${q('localExact')}"</p>`,
       `<p>That match is by construction. It does not mean the two models work the same way: the authors compare it to a Taylor approximation, where, they write, "${q('taylor')}"</p>`,
       `<p>Our toy has one position and no attention, so there is nothing to freeze; the error term is the part we can show. Without error nodes the replacement model picks a different top token for ${s.differ} of ${s.vocab} tokens (token ${differ.t}: token ${differ.topNoErr} instead of token ${differ.top}). The error is ${f2(s.relMin)} to ${f2(s.relMax)} of the true MLP output by vector length, yet it carries only ${pct(s.shareMin)} to ${pct(s.shareMax)} of the absolute edge weight into the top logit. The token that flips is the one with the largest share (our arithmetic).</p>`,
     ],
@@ -113,7 +113,7 @@ const steps = [
     body: [
       `<p>The methods paper: "${q('nodes')}" Output nodes are the candidate next tokens ("${q('outputs')}"). Intermediate nodes are the active CLT features at each token position. Input nodes are the token embeddings. The fourth kind, error nodes, "${q('errNodes')}" They are the leftover: error nodes "${q('errPop')}".</p>`,
       `<p>Each edge is ${raw(FORMULA.edge)}, now computed with the frozen attention. "${q('linear')}" The reason, in the authors' words: "${q('bridge')}" So ${raw(FORMULA.pre)}.</p>`,
-      `<p>We checked this in the toy. For every token and every layer-2 feature, the embedding edge, the layer-1 feature edges and the layer-1 error edge sum to the feature's pre-activation, and the edges into the top logit sum to the logit, both to rounding (our arithmetic). It holds for the replacement model. What the graph leaves out is stated plainly: "${q('qkOv')}"</p>`,
+      `<p>We checked this in the toy. For every token and every layer-2 feature, the embedding edge, the layer-1 feature edges and the layer-1 error edge sum to the feature's pre-activation (its input number before the activation function is applied), and the edges into the top logit sum to the logit, both to rounding (our arithmetic). It holds for the replacement model. What the graph leaves out is stated plainly: "${q('qkOv')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'Freezing attention and replacing the MLP nonlinearity leaves a linear step between features, so each edge is a share of an exact sum.' },
     changes: [['+', 'edges sum to the pre-activation']], metrics: chips('per prompt', 'linear, per prompt', 'exact sums'),

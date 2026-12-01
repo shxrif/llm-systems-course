@@ -86,7 +86,7 @@ const steps = [
     short: 'What moves', chapter: 'concept', title: 'What travels between stages',
     body: [
       `<p>Only the activations cross a cut: the vector each token has after the last layer of one stage. GPipe: "${say('boundary')}" No weights move.</p>`,
-      `<p>In vLLM a stage that is not the last returns a bundle with two tensors: ${raw(say('hsRes'))} Our reading: it keeps the running sum (the residual) apart from the newest layer output, and the next stage needs both.</p>`,
+      `<p>In vLLM a stage that is not the last returns a bundle of two tensors. The code names them like this: ${raw(say('hsRes'))} Our reading: the first is the vector after the newest layer, and the second keeps the running sum (the residual) apart from it. The next stage needs both.</p>`,
       `<p>Each tensor holds one vector of ${CFG.hidden} numbers per token, two bytes each. ${FORMULA.bytes}: ${EXPR.token} (our arithmetic; we assume the residual is also BF16). A batch of ${fmtInt(TOKENS)} tokens (our round number) is ${fmtMB(s.batchBytes)}, ${fmtMs(s.tSend)} at ${LINK_GBPS} GB/s, our round number from lesson 4.2, not a hardware figure; a real send also has a start-up cost.</p>`,
     ],
     callout: { kind: 'insight', text: 'Between stages go activations only: a small, fixed number of bytes per token.' },
@@ -116,7 +116,7 @@ const steps = [
     short: 'Bubble', chapter: 'concept', title: 'One batch keeps one GPU busy',
     body: [
       `<p>The price. A batch must pass the first stage, then the second, and so on. With one batch only one stage works at a time. GPipe: "${say('mOne')}" This idle time is the <b>bubble</b>: "${say('bubble')}"</p>`,
-      `<p>Our timetable (forward passes only, one time slot per stage per batch): ${K} stages, one batch, ${one.slots} slots, ${one.busy} of ${K * one.slots} slot-cells busy. Idle share ${pct(one.idleFrac)}, the same as ${FORMULA.bubble} with one micro-batch (our arithmetic).</p>`,
+      `<p>Our timetable (forward passes only, one time slot per stage per batch): ${K} stages, one batch, ${one.slots} slots, ${one.busy} of ${K * one.slots} slot-cells busy. Idle share ${pct(one.idleFrac)}, the same as ${FORMULA.bubble} with one micro-batch, meaning the whole batch unsplit (our arithmetic). The next step splits it.</p>`,
       `<p>Our reading: a single request still sees every stage in turn, so its own time does not drop with more stages. Pipeline stages buy capacity, not speed per request.</p>`,
     ],
     callout: { kind: 'warn', text: 'With one batch in flight, all stages but one are idle at any moment.' },

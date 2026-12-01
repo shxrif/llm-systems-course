@@ -57,7 +57,7 @@ const steps = [
     short: 'Chain rule', chapter: 'concept', title: 'The chain rule: multiply the slopes',
     body: [
       `<p>A nudge passes down the chain and each step scales it. Nudge w1 by ${NUDGE}: a moves by ${f4(s.travel.a)}, then s by ${f4(s.travel.s)}, then o by ${f4(s.travel.o)}, then the loss by ${f4(s.travel.L)} (our arithmetic, re-running the chain with the nudged weight). So the scalings multiply.</p>`,
-      `<p>That is the <b>chain rule</b>: ${raw(FORMULA.chain)}. With our numbers: ${raw(EXPR.chain)} = ${f3(s.slope)}. The Baydin et al. survey says: "${say('chainAD')}"</p>`,
+      `<p>That is the <b>chain rule</b>: ${raw(FORMULA.chain)} (dL/dw1 reads: how far the loss L moves per nudge of w1). With our numbers: ${raw(EXPR.chain)} = ${f3(s.slope)}. The Baydin et al. survey says: "${say('chainAD')}"</p>`,
       `<p>Check: slope × nudge = ${f4(s.predicted)}, against the real change ${f4(s.moved)}. They differ because the slope is only exact for an infinitely small nudge; our nudge was not that small.</p>`,
     ],
     callout: { kind: 'insight', text: 'To get the slope of a chain, multiply the slopes of its links.' },
@@ -84,7 +84,7 @@ const steps = [
     short: 'Step size', chapter: 'concept', title: 'Too small a nudge is as bad as too big',
     body: [
       `<p>A big h gives a crude slope (the curve bends inside the nudge). You would think a smaller h always helps. It does not: the computer rounds every number, and dividing a tiny difference by a tiny h magnifies that rounding. The survey puts it so: "${say('numBad')}".</p>`,
-      `<p>Our run, errors against the chain-rule slope: ${SHOW.map((k) => { const x = s.fd.find((y) => y.k === k); return `h = ${hText(k)}: forward ${sci(x.fwdErr)}, central ${sci(x.cenErr)}`; }).join('; ')}. The forward error shrinks until h = ${hText(s.bestF.k)}, the central error until h = ${hText(s.bestC.k)}, and both grow again after that. These errors come from our chain and ordinary double-precision numbers; another function would put the best step elsewhere.</p>`,
+      `<p>Our run, errors against the chain-rule slope: ${SHOW.map((k) => { const x = s.fd.find((y) => y.k === k); return `h = ${hText(k)}: forward ${sci(x.fwdErr)}, central ${sci(x.cenErr)}`; }).join('; ')}. The forward error shrinks until h = ${hText(s.bestF.k)}, the central error until h = ${hText(s.bestC.k)}, and both grow again after that. These errors come from our chain and the computer's ordinary decimal numbers; another function would put the best step elsewhere.</p>`,
     ],
     callout: { kind: 'warn', text: 'Never trust a nudge estimate from one step size. Try several and look for the sweet spot.' },
     changes: [['~', 'smaller h is not always better']], metrics: chips('rounding vs bending', `best h = ${hText(s.bestC.k)}`, 'for central'),
@@ -93,7 +93,7 @@ const steps = [
   {
     short: 'Why not nudge', chapter: 'concept', title: 'Why nudging every weight cannot train a model',
     body: [
-      `<p>To estimate every slope by nudging, you run the model once per weight. For Qwen3-8B that is ${fmtInt(s.params)} runs for one training step (${raw(EXPR.params)}: its weight files are ${fmtInt(QW.bytes)} bytes, two bytes per BF16 number; our arithmetic). The survey: "${say('numScale')}"</p>`,
+      `<p>To estimate every slope by nudging, you run the model once per weight. For Qwen3-8B that is ${fmtInt(s.params)} runs for one training step (${raw(EXPR.params)}: its weight files are ${fmtInt(QW.bytes)} bytes, two bytes per BF16 number, a compact number format; our arithmetic). The survey says of nudging: "${say('numScale')}"</p>`,
       `<p>The chain rule avoids this. The survey says: "${say('reverse')}" One <b>backward pass</b> (the chain rule applied from the loss back to the weights) gives every slope. On cost, the survey says of automatic differentiation: "${say('overhead')}" (our reading: it compares automatic differentiation with symbolic differentiation and with nudging, and its extra cost is a fixed multiple, not one run per weight).</p>`,
       `<p>Nudging stays useful as a test on a few weights, as in the checks above. It is not how a model is trained.</p>`,
     ],
@@ -109,7 +109,7 @@ const steps = [
     short: 'Shared work', chapter: 'concept', title: 'One backward walk serves every weight',
     body: [
       `<p>Look at the second weight in our toy. Its slope is ${raw('dL/dw2 = dL/do × s')} = ${f2(s.local.dLdo)} × ${f2(s.r.s)} = ${f4(s.slopeW2)} (our arithmetic). The first factor, ${f2(s.local.dLdo)}, is the same one we used for w1. Compute it once and both weights use it.</p>`,
-      `<p>That is why the backward walk is cheap: start at the loss and carry the product of slopes back, step by step. Every weight takes the product accumulated so far and multiplies by its own local slope. This is the survey's phrase: "${say('backprop')}"</p>`,
+      `<p>That is why the backward walk is cheap: start at the loss and carry the product of slopes back, step by step. Every weight takes the product accumulated so far and multiplies by its own local slope. The survey names this backward walk backpropagation: "${say('backprop')}"</p>`,
       `<p>PyTorch does it for you. While your code runs, the docs say it records the operations, "${say('graph')}" Then ${raw(CMD.backward)} does the walk: "${say('trace')}"</p>`,
     ],
     callout: { kind: 'tip', text: 'The product from the loss back to a step is shared by every weight behind it.' },

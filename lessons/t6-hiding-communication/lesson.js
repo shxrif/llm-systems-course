@@ -63,7 +63,7 @@ const steps = [
   {
     short: 'Not tiny', chapter: 'concept', title: 'Why not one sum per tensor',
     body: [
-      `<p>Qwen3-8B has ${fmtInt(s.tensorCount)} weight tensors in our list. One sum for each is the earliest possible start. But each call costs a fixed start time, and the paper measured that ${say('bigTensors')}. Its advice: DDP does better if it ${say('waitShort')}.</p>`,
+      `<p>Qwen3-8B has ${fmtInt(s.tensorCount)} weight tensors in our list. One sum for each is the earliest possible start. But each call costs a fixed start time, and the paper measured that ${say('bigTensors')}. Its advice: DDP does better ${say('waitShort')}.</p>`,
       `<p>In our model each call costs ${START_US} µs to start (a round number we chose, not measured). ${fmtInt(s.tensorCount)} calls would add up to ${fmtMs(s.startAll)} of start time alone (our arithmetic), before any byte moves. In our model, ${FORMULA.time}. NCCL's own formula for the bytes part: "${say('bestTime')}"</p>`,
       `<p>So a bucket should be big enough that the bytes dominate the start cost, and that is the argument for grouping.</p>`,
     ],
@@ -94,7 +94,7 @@ const steps = [
     short: 'Rule', chapter: 'concept', title: 'How DDP fills a bucket',
     body: [
       `<p>The size is set by ${raw(CMD.cap)}. The docs: "${say('docOverlap')}" and the default: "${say('docDefault')}" (MiB is ${fmtInt(MIB)} bytes; PyTorch ${VERSION_NOTE}).</p>`,
-      `<p>The rule is in the reducer's code. Tensors go in one by one, in the order the gradients appear, and the bucket closes as soon as it is at least the cap: ${raw(say('closeRule'))} Our reading: a bucket can be bigger than the cap, because the tensor that crosses the line is kept. A tensor bigger than the cap closes its bucket at once; it is alone only if the bucket was empty when it came.</p>`,
+      `<p>The rule is in the reducer's code. Tensors go in one by one, in the order the gradients appear, and the bucket closes as soon as it is at least the cap. The line in the reducer that closes it: ${raw(say('closeRule'))} Our reading: a bucket can be bigger than the cap, because the tensor that crosses the line is kept. A tensor bigger than the cap closes its bucket at once; it is alone only if the bucket was empty when it came.</p>`,
       `<p>For Qwen3-8B at ${capLabel(CAP_MIB)} our model of that rule gives ${fmtInt(def.count)} buckets from ${fmtInt(s.tensorCount)} tensors. Most weights are bigger than the cap alone: ${fmtMiB(s.top[3].bytes)} for each MLP weight against ${fmtMiB(CAP_MIB * MIB)}. The biggest bucket is the embedding, ${fmtMiB(s.big)}. ${fmtInt(s.tinyTensors)} tensors are smaller than the cap and share buckets.</p>`,
     ],
     callout: { kind: 'insight', text: 'A bucket closes when it reaches the cap; a tensor bigger than the cap closes its bucket at once.' },
@@ -121,7 +121,7 @@ const steps = [
     short: 'Tail', chapter: 'concept', title: 'The part that cannot hide',
     body: [
       `<p>The last gradient to appear belongs to the first layer of the model, here the embedding table: ${fmtGB(s.embedBytes)}. Its bucket cannot start before backward ends, and the sum of ${fmtGB(s.embedBytes)} takes ${fmtMs(s.embedTime)} on our link. That is the tail that sticks out: ${fmtMs(def.exposed)} in our model.</p>`,
-      `<p>So hiding is never complete: the step is at least backward plus the time for the last bucket. The real code gives the first bucket its own size: ${raw(say('firstBucket'))} We did not read that value, so we do not state it, and our model uses one cap for every bucket.</p>`,
+      `<p>So hiding is never complete: the step is at least backward plus the time for the last bucket. The real code gives the first bucket its own size, with this line: ${raw(say('firstBucket'))} We did not read that value, so we do not state it, and our model uses one cap for every bucket.</p>`,
       `<p>In another model the tail would be whatever finishes backward last; the idea does not change.</p>`,
     ],
     callout: { kind: 'insight', text: 'The last bucket always sticks out: step time = backward + the time of the last bucket.' },
@@ -135,7 +135,7 @@ const steps = [
     short: 'Order', chapter: 'concept', title: 'The same order on every GPU',
     body: [
       `<p>Buckets are sent in order, and every GPU must send them in the same order, or the sums would mix up different gradients. The paper: "${say('sameOrder')}"</p>`,
-      `<p>But PyTorch cannot know the order gradients will appear in before it has run. The first step uses a guess: "${say('reverse')}" and the authors call it what it is: "${say('approx')}" Later the buckets are rebuilt. In the code's comment: "${say('rebuild')}" The sorting code says: "${say('sorted')}" (the sentence ends: consecutive order).</p>`,
+      `<p>But PyTorch cannot know the order gradients will appear in before it has run. The first step uses a guess: "${say('reverse')}" and the authors call it what it is: "${say('approx')}" Later the buckets are rebuilt. In the code's comment: "${say('rebuild')}" A comment in the sorting code says the sort makes the buckets ready in consecutive order. The saved text cuts the sentence short: "${say('sorted')}"</p>`,
       `<p>One more case matters for lesson 6.4: if a gradient never appears in some step, its bucket is never full. The paper: "${say('hang')}" if nothing handles it. Our reading: that is the cost of fixing bucket contents in advance.</p>`,
     ],
     callout: { kind: 'warn', text: 'A bucket that never fills blocks every bucket after it, and the run can hang. Lesson 6.4 covers the cases.' },

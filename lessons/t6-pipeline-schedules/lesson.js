@@ -55,7 +55,7 @@ const steps = [
     short: 'GPipe', chapter: 'concept', title: 'GPipe: all forwards, then all backwards',
     body: [
       `<p>GPipe's schedule is the plain one: every micro-batch goes forward first; only when all are through does the backward pass start. The drawing shows ${GANTT_M} micro-batches on ${P} stages: forward jobs in one colour, backward jobs in another, gaps are idle.</p>`,
-      `<p>In our simulation (one micro-batch's stage takes ${TICKS.F}, ${TICKS.B} and ${TICKS.W} ticks per layer for the three kinds of work, see below), ${M} micro-batches take ${fmtInt(s.gp.end)} ticks against ${fmtInt(s.ideal)} ticks of ideal work (${EXPR.ideal} = ${fmtInt(s.ideal)}): ${pct(s.gp.share)} idle, as the formula says.</p>`,
+      `<p>In our simulation (time is counted in ticks, our made-up unit; one micro-batch's stage takes ${TICKS.F}, ${TICKS.B} and ${TICKS.W} ticks per layer for the three kinds of work, see below), ${M} micro-batches take ${fmtInt(s.gp.end)} ticks against ${fmtInt(s.ideal)} ticks of ideal work (${EXPR.ideal} = ${fmtInt(s.ideal)}): ${pct(s.gp.share)} idle, as the formula says.</p>`,
       `<p>The cost is memory. Megatron-LM's paper: "${say('megaMem')}" Every stage holds all ${M} micro-batches' activations (the values saved for the backward pass) at the turning point. In units of one micro-batch on one stage: ${f1(s.gp.peakA)} slots.</p>`,
     ],
     callout: { kind: 'warn', text: 'GPipe keeps every micro-batch alive until the backward pass starts: memory grows with the micro-batch count.' },
@@ -92,7 +92,7 @@ const steps = [
     short: 'Interleaved', chapter: 'concept', title: 'Interleaved: smaller chunks, shorter bubble',
     body: [
       `<p>Megatron-LM's second idea: "${say('megaChunk')}" With ${VS[1]} chunks per GPU, GPU one holds layers ${span(s.layers0[1][0])} and ${span(s.layers0[1][1])}; GPU two holds ${span(s.layers1[0])} and ${span(s.layers1[1])}, and so on round the ring. The pipeline now has ${P * VS[1]} short stages, so a micro-batch passes through each GPU more than once.</p>`,
-      `<p>The paper's result: "${say('megaBubbleV')}" the number of chunks. With ${VS[2]} chunks each GPU holds ${s.layers0[2].length} slices of ${LPS / VS[2]} layers. Our simulation of ${M} micro-batches: ${pct(R['1f1b'].share)} idle with one chunk, ${pct(R.int2.share)} with ${VS[1]}, ${pct(R.int5.share)} with ${VS[2]} (${fmtInt(R['1f1b'].end)}, ${fmtInt(R.int2.end)} and ${fmtInt(R.int5.end)} ticks). The chunk count must divide the layers evenly: ${LL.L} layers over ${P} GPUs allows ${VS.join(', ')}.</p>`,
+      `<p>The paper's result: "${say('megaBubbleV')}" a factor equal to the number of chunks. With ${VS[2]} chunks each GPU holds ${s.layers0[2].length} slices of ${LPS / VS[2]} layers. Our simulation of ${M} micro-batches: ${pct(R['1f1b'].share)} idle with one chunk, ${pct(R.int2.share)} with ${VS[1]}, ${pct(R.int5.share)} with ${VS[2]} (${fmtInt(R['1f1b'].end)}, ${fmtInt(R.int2.end)} and ${fmtInt(R.int5.end)} ticks). The chunk count must divide the layers evenly: ${LL.L} layers over ${P} GPUs allows ${VS.join(', ')}.</p>`,
       `<p>A condition: the paper's schedule "${say('megaMultiple')}" So ${M} micro-batches work on ${P} stages; a count that is not a multiple does not. Llama 3's paper lists it as "${say('l3Constraint')}" and changes the schedule to remove it (see below).</p>`,
     ],
     callout: { kind: 'insight', text: 'Interleaving divides the bubble time by the number of chunks, at a price (next step).' },
@@ -108,7 +108,7 @@ const steps = [
     body: [
       `<p>Messages: "${say('megaComm')}" the chunk count. Each hop between chunks sends the activations of ${fmtInt(SEQ)} tokens, ${EXPR.msg} = ${mb(s.msg)} per micro-batch (BF16, our arithmetic). A micro-batch makes ${R['1f1b'].msgs} sends each way with one chunk, ${R.int2.msgs} with ${VS[1]} and ${R.int5.msgs} with ${VS[2]}: ${gb(R['1f1b'].sendBytes)} GB, ${gb(R.int2.sendBytes)} GB and ${gb(R.int5.sendBytes)} GB.</p>`,
       `<p>Memory: in our simulation the first GPU holds ${f1(R.int2.peakA)} slots with ${VS[1]} chunks and ${f1(R.int5.peakA)} with ${VS[2]}, against ${f1(R['1f1b'].peakA)} for 1F1B (our reading: a longer warm-up keeps more forwards in flight; we did not find a published figure for this).</p>`,
-      `<p>The best published check (Megatron-LM's figure: "${say('megaFigure')}"): "${say('megaLarge')}" And "${say('megaGap')}" because the plain schedule's bubble shrinks and the interleaved one sends more. Our simulation has no send time, so it cannot show that crossover: it needs the real link.</p>`,
+      `<p>The best published check is a Megatron-LM figure titled "${say('megaFigure')}" Its finding: "${say('megaLarge')}" And "${say('megaGap')}" because the plain schedule's bubble shrinks and the interleaved one sends more. Our simulation has no send time, so it cannot show that crossover: it needs the real link.</p>`,
     ],
     callout: { kind: 'warn', text: 'Interleaving buys a shorter bubble with more sends and more warm-up memory: price it on your real network.' },
     changes: [['+', `${R.int5.msgs} sends per micro-batch`]], metrics: chips(pct(R.int5.share), slots(R.int5.peakA), `${R.int5.msgs} sends each way`),
@@ -122,7 +122,7 @@ const steps = [
     short: 'Split backward', chapter: 'concept', title: 'Split the backward pass in two',
     body: [
       `<p>The Zero Bubble paper's idea: "${say('zbIdea')}" Call the first part B (input gradient) and the second W (weight gradient). The previous stage needs B to continue; nobody waits for W: "${say('zbW')}"</p>`,
-      `<p>So W is flexible work that can fill gaps. How long is each part? The paper counts matmul work per layer: ${CMD.flops}, in units of s·b·h ("${say('zbMatmul')}"). At our hidden size and sequence length that is ${EXPR.ticks} in ticks per layer (our arithmetic: we assume time follows FLOPs, which we did not measure). In our simulation so far, B and W ran together as one backward job of ${s.backTicks} ticks per layer.</p>`,
+      `<p>So W is flexible work that can fill gaps. How long is each part? The paper counts matmul (matrix multiplication) work per layer, where F is the forward pass, h the hidden size and s the sequence length: ${CMD.flops}, in units of s·b·h ("${say('zbMatmul')}"). At our hidden size and sequence length that is ${EXPR.ticks} in ticks per layer (our arithmetic: we assume time follows FLOPs, which we did not measure). In our simulation so far, B and W ran together as one backward job of ${s.backTicks} ticks per layer.</p>`,
     ],
     callout: { kind: 'insight', text: 'Weight gradients are work without a waiting neighbour, so they can move into idle gaps.' },
     changes: [['+', 'backward = B and W']], metrics: chips('—', 'about the same', 'a new schedule'),

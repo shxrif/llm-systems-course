@@ -43,7 +43,7 @@ const steps = [
     short: 'The wait', chapter: 'problem', title: 'The GPU waits for the wire',
     body: [
       `<p>Lesson 4.8 split the experts of Qwen3-30B-A3B over the GPUs of one node (${R} H100, BF16 weights) and found two all-to-all calls per layer: <b>dispatch</b> (tokens go out to their experts) and <b>combine</b> (results come back). Each call is a transfer over the wire, and the expert step cannot start before dispatch ends. So the GPU sits idle while bytes move.</p>`,
-      `<p>Our floors, stated plainly (our arithmetic; nothing was run on a GPU). <b>Compute</b> for one layer is the time to read this GPU's share of the weights from memory (${EXPR.layer}): ${fmtUs(n.c)} on one node. A <b>call</b> is the bandwidth time from lesson 4.8: ${fmtUs(n.m)}. One layer without overlap: ${FORMULA.serial}, ${fmtUs(n.layerSerial)}, of which the wire is ${pct(n.commShare)}. On two nodes the slower InfiniBand link makes a call ${fmtUs(w.m)} against ${fmtUs(w.c)} of compute: the wire is ${pct(w.commShare)} of the layer.</p>`,
+      `<p>Our floors, stated plainly (our arithmetic; nothing was run on a GPU). <b>Compute</b> for one layer is the time to read this GPU's share of the weights from memory (${EXPR.layer}): ${fmtUs(n.c)} on one node. A <b>call</b> is the bandwidth time from lesson 4.8: ${fmtUs(n.m)}. Without overlap a layer adds up like this: ${FORMULA.serial}. That is ${fmtUs(n.layerSerial)}, of which the wire is ${pct(n.commShare)}. On two nodes the slower InfiniBand link makes a call ${fmtUs(w.m)} against ${fmtUs(w.c)} of compute: the wire is ${pct(w.commShare)} of the layer.</p>`,
       `<p>Real traces agree in kind. The vLLM team, profiling a DeepSeek decode run without overlap: "${say('vllmTrace')}" This lesson is about getting that time back.</p>`,
     ],
     callout: { kind: 'insight', text: 'Time spent waiting on a transfer is time the GPU could spend computing, if there were other work ready.' },
@@ -154,7 +154,7 @@ const steps = [
     short: 'Chunks', chapter: 'concept', title: 'Overlap inside one operation: ring chunks',
     body: [
       `<p>Dual batch overlap hides communication behind <i>another batch</i>. A second way works inside one operation. The JAX documentation takes a matrix multiply whose input is spread over GPUs: the plain way is to gather the whole input first, and "${say('jaxIdle')}"</p>`,
-      `<p>The fix is a ring. Each GPU computes on the piece it has while the next piece arrives: "${say('jaxRing')}" Their example is a ${say('jaxShape')}; they state "${say('jax43')}" per shard.</p>`,
+      `<p>The fix is a ring. Each GPU computes on the piece it has while the next piece arrives: "${say('jaxRing')}" Their example is an ${say('jaxShape')}; they state "${say('jax43')}" per shard.</p>`,
       `<p>Our arithmetic: one input shard is ${EXPR.shard} = ${fmtMB(s.shardBytes)}, ${fmtUsRaw(s.shardUs, 1)} over NVLink at ${s.nv} GB per second each way (lesson 4.1). That is less than the matmul, so every transfer hides behind a compute step. Without overlap, ${FORMULA.chunk}. With the ring, the JAX lower bound is ${FORMULA.bound} (they add "${say('jax6')}"). Their table (${say('jaxColumns')}):</p>${pre(say('jaxTable'))}`,
     ],
     callout: { kind: 'insight', text: 'Chunking turns one big wait into many small transfers that each hide behind a compute step.' },
@@ -166,7 +166,7 @@ const steps = [
   {
     short: 'Fused', chapter: 'concept', title: 'Fused kernels: tiles that send as they finish',
     body: [
-      `<p>Chunking has a cost. Flux (ByteDance's paper) explains why: "${say('fluxSplit')}" (Our reading: small multiplies run at lower efficiency, so many small chunks waste the GPU.)</p>`,
+      `<p>Chunking has a cost. Flux (ByteDance's paper) explains why: "${say('fluxSplit')}" (Our reading: GEMM means a matrix multiply, and SMs are the GPU's compute units. Small multiplies run at lower efficiency, so many small chunks waste the GPU.)</p>`,
       `<p>Flux's answer: "${say('fluxIdea')}" A <b>tile</b> is the small block of the output one group of GPU threads computes. In a fused kernel each tile can start its transfer when it finishes. They write: "${say('fluxTail')}" and claim "${say('flux96')}"</p>`,
       `<p>Their reported speed-ups (setups as they state them): "${say('fluxSpeed')}" For the JAX kernel above, our arithmetic from their table: the reference time column over their fused kernel (our reading: it is the baseline the doc mentions, "${say('jaxBase')}", though the table does not label it so) is ${times(s.jax[0].speed)}, ${times(s.jax[1].speed)} and ${times(s.jax[2].speed)} for ${s.jax.map((j) => j.D).join(', ')} devices. Flux fuses the gather and the reduce-scatter of tensor parallelism with the matmul (its pseudocode names an all-to-all variant too). Dual batch overlap and fused kernels can be combined (our reading: they hide different waits).</p>`,
     ],

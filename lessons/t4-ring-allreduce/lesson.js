@@ -77,7 +77,7 @@ const steps = [
   {
     short: 'Reduce', chapter: 'concept', title: 'Phase one: pass chunks round and add',
     body: [
-      `<p>Number the chunks from zero. At step s, GPU g sends ${FORMULA.send} (counted round the circle) to the next GPU, which <b>adds</b> it to its own copy of that chunk. A chunk gathers one more GPU's numbers at every hop. After ${NM1} steps each GPU holds one chunk that is the full sum over all GPUs. This phase is called <b>reduce-scatter</b>: the sum is made and spread out, each GPU holding a different piece.</p>`,
+      `<p>Number the chunks from zero. At step s, GPU g sends ${FORMULA.send} (counted round the circle) to the next GPU, which <b>adds</b> it to its own copy of that chunk. A chunk gathers one more GPU's numbers at every hop (one send to the next GPU). After ${NM1} steps each GPU holds one chunk that is the full sum over all GPUs. This phase is called <b>reduce-scatter</b>: the sum is made and spread out, each GPU holding a different piece.</p>`,
       `<p>In our case GPU g ends up holding ${FORMULA.owner}. The table shows each GPU's finished chunk; the code checks that it matches the sum of the inputs at those places.</p>`,
     ],
     callout: { kind: 'tip', text: `After ${NM1} steps each GPU owns one finished chunk, and only that one.` },
@@ -141,9 +141,9 @@ const steps = [
   {
     short: 'Limits', chapter: 'concept', title: 'Where the ring is weak: many steps',
     body: [
-      `<p>The ring needs ${FORMULA.steps}. At ${N} GPUs that is ${stepsOf(N)}; at ${fmtInt(TOP)} it is ${fmtInt(stepsOf(TOP))}, ${times(s.ringLatencyX, 1)} as many (our arithmetic). Every step costs a little time to start, however small the message. NVIDIA's NCCL blog: "${say('ringLatency')}"</p>`,
+      `<p>The ring needs ${FORMULA.steps}. At ${N} GPUs that is ${stepsOf(N)}; at ${fmtInt(TOP)} it is ${fmtInt(stepsOf(TOP))}, ${times(s.ringLatencyX, 1)} as many (our arithmetic). Every step costs a little time to start, however small the message; that waiting time is called latency. NVIDIA's NCCL blog: "${say('ringLatency')}"</p>`,
       `<p>Small tensors have the same problem (our reading): with few bytes per chunk, the starting cost wins. Horovod: "${say('smallTensors')}" Their fix was to fuse small tensors first, in their words: "${say('fusion')}" an all-reduce on one larger buffer.</p>`,
-      `<p>NCCL's answer for many GPUs: "${say('trees')}" The variable ${raw('NCCL_ALGO')} lets you choose: "${say('algoEnv')}" Lesson 4.4 puts numbers on bandwidth against latency, and on trees.</p>`,
+      `<p>NCCL's answer for many GPUs is a tree, where partial sums go up and down branches instead of round a circle, so the path is short: "${say('trees')}" The variable ${raw('NCCL_ALGO')} lets you choose: "${say('algoEnv')}" Lesson 4.4 puts numbers on bandwidth against latency, and on trees.</p>`,
     ],
     callout: { kind: 'tip', text: 'Ring for big tensors, a tree for many GPUs or small tensors; NCCL chooses, and you can test by setting the algorithm.' },
     changes: [['~', 'bytes flat, steps grow']], metrics: chips('start of each step', `${fmtInt(stepsOf(TOP))} steps at the top`, 'trees for scale'),

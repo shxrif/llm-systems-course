@@ -60,7 +60,7 @@ const steps = [
   {
     short: 'Real files', chapter: 'concept', title: 'Real files are bigger than bits times values',
     body: [
-      `<p>Qwen publishes an eight-bit checkpoint, ${FILES.fp8.repo}, and a four-bit one, ${FILES.awq.repo}. We read the list of tensors in each repository's weight files (their type and shape) and added up the bytes. BF16 file: ${gb(s.bytes.bf16)}. FP8 file: ${gb(s.bytes.fp8)}, not ${gb(s.fmts[2].bytes)}. AWQ four-bit file: ${gb(s.bytes.awq)}.</p>`,
+      `<p>A checkpoint is a saved set of weights. Qwen publishes an eight-bit one, ${FILES.fp8.repo}, and a four-bit one, ${FILES.awq.repo} (AWQ is a method that squeezes the weights to four bits). We read the list of tensors in each repository's weight files (their type and shape) and added up the bytes. BF16 file: ${gb(s.bytes.bf16)}. FP8 file: ${gb(s.bytes.fp8)}, not ${gb(s.fmts[2].bytes)}. AWQ four-bit file: ${gb(s.bytes.awq)}.</p>`,
       `<p>Where the extra bytes are, for the FP8 file: the embedding table and the output layer (${EXPR.embed} = ${fmtInt(s.eh)} values) stay in BF16, which is ${gb(s.fp8.embedHeadBytes)}. The layers' big matrices (${fmtInt(s.fp8.matrices)} values) are FP8. A further ${fmtInt(s.fp8.small)} BF16 values are norms and the block scales (one scale per ${FILES.fp8.block} × ${FILES.fp8.block} block of weights, the setting in its config). Overall that is ${f2(s.fp8.bitsAll)} bits per value, not eight.</p>`,
       `<p>The AWQ file stores four-bit values packed eight to an integer, with a BF16 scale and a four-bit zero point for each group of ${FILES.awq.group} weights: ${EXPR.awqBits} = ${s.awq.groupBits} bits per matrix value. The embeddings stay BF16 too. Overall ${f2(s.awq.bitsAll)} bits per value. Our reading of the tensor names and sizes; we did not run either model.</p>`,
     ],
@@ -121,7 +121,7 @@ const steps = [
   {
     short: 'KV heads', chapter: 'concept', title: 'Why few KV heads matter',
     body: [
-      `<p>${M.name} has ${M.attnHeads} query heads (the heads that ask) but only ${M.kvHeads} KV heads (the heads that store). Several query heads share one set of keys and values. The GQA paper defines it: "${say('gqaDef')}" Its other end, one head only, is called multi-query attention: "${say('mqa')}"</p>`,
+      `<p>${M.name} has ${M.attnHeads} query heads (the heads that ask) but only ${M.kvHeads} KV heads (the heads that store). Several query heads share one set of keys and values. The GQA paper defines grouped-query attention (GQA) this way: "${say('gqaDef')}" The other extreme, one head only, is called multi-query attention: "${say('mqa')}"</p>`,
       `<p>Our arithmetic for what that saves: if ${M.name} kept one KV head for each query head, the cost would be ${EXPR.mha} = ${fmtInt(s.mha)} bytes per token, ${times(s.mhaRatio, 0)} more. ${M.name} is not built that way; this is only the comparison.</p>`,
       `<p>Models with more KV heads or more layers cost more. ${LL65.name} (${LL65.layers} layers, ${LL65.kvHeads} KV heads, head size ${LL65.headDim}, from its paper) would need ${fmtInt(s.llama65)} bytes per token in BF16, ${times(s.llama65Ratio, 1)} ${M.name}'s. ${LL70.name} (${LL70.layers} layers, ${LL70.kvHeads} KV heads) needs ${fmtInt(s.llama70)}. Number of KV heads is fixed when the model is made, so you choose it when you choose the model.</p>`,
     ],

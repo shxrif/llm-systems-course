@@ -98,7 +98,7 @@ const steps = [
     body: [
       `<p>Nobody can try ten mixes at full size. Llama 3's authors: "${say('llamaScale')}" They also cut what the web has too much of: "${say('llamaDown')}"</p>`,
       `<p>Ye et al. go one step further: "${say('mixLaw')}" That means a formula fitted on small mixes that predicts the loss of unseen ones.</p>`,
-      `<p>Our reading: in all three cases the weights come from measured small runs, not from taste. The cost is those runs; the gain is that the large run is not the experiment.</p>`,
+      `<p>Our reading: in these cases the weights come from measured small runs, not from taste. The cost is those runs; the gain is that the large run is not the experiment.</p>`,
     ],
     callout: { kind: 'insight', text: 'Try mixes small, fit or compare, then spend the large run once.' },
     changes: [['+', 'weights from small runs']], metrics: chips('before the big run', 'several small runs', 'one chosen mix'),
@@ -112,9 +112,9 @@ const steps = [
   {
     short: 'DoReMi', chapter: 'concept', title: 'DoReMi: let a small model pick the weights',
     body: [
-      `<p>DoReMi automates the choice. Step one: "${say('doremiRef')}" Step two trains a small <b>proxy</b> model that keeps raising the weight of the domains where it still lags the reference, "${say('doremiWorst')}". The paper's definition: "${say('doremiExcess')}"</p>`,
+      `<p>DoReMi automates the choice. Step one: "${say('doremiRef')}" Step two trains a small <b>proxy</b> model that keeps raising the weight of the domains (kinds of text, such as web or code) where it still lags the reference, "${say('doremiWorst')}". The paper's definition: "${say('doremiExcess')}"</p>`,
       `<p>Step three trains the big model on the resulting weights. The authors used the proxy "${say('doremiProxy')}"</p>`,
-      `<p>Their result, on the Pile and their setup: "${say('doremiResult')}" We have not repeated it, and the Pile is not a modern mix; read it as one tested method.</p>`,
+      `<p>Their result, on the Pile (the dataset they tested on) and their setup: "${say('doremiResult')}" (Few-shot means the model sees a few worked examples in its prompt.) We have not repeated it, and the Pile is not a modern mix; read it as one tested method.</p>`,
     ],
     callout: { kind: 'tip', text: 'DoReMi weights domains by how much headroom a small model still has, then reuses them at scale.' },
     changes: [['+', 'weights from a proxy model']], metrics: chips('proxy run', `${DOREMI.proxyM}M proxy model`, `${DOREMI.faster}x fewer steps`),
@@ -128,8 +128,8 @@ const steps = [
     short: 'Stages', chapter: 'concept', title: 'The mix changes during the run',
     body: [
       `<p>SmolLM2 did not keep one mix. The first stage: "${say('smolWeb')}" for web, code at ${S.s1.code}%, and "${say('smolNoMath')}" After it, "${say('smolPoor')}"</p>`,
-      `<p>So the second stage: "${say('smolStage2')}" In the last stage: "${say('smolMath4')}" For the code, the paper expanded its Stack-Edu set and says it "${say('smolStack')}" and "${say('smolRest')}"</p>`,
-      `<p>The paper's table shows the effect on average scores, first stage to last: ${EVAL.map((e) => `${e.name} ${f2(e.v[0])} to ${f2(e.v[3])}`).join('; ')}. Our arithmetic: maths scores rose ${times(s.mathLast)}. The last stage also cut the learning rate, so the mix is not the only change (lesson 2.20 takes this on).</p>`,
+      `<p>So the second stage: "${say('smolStage2')}" In the last stage: "${say('smolMath4')}" For the code, the paper expanded its Stack-Edu code set and says it "${say('smolStack')}" and "${say('smolRest')}"</p>`,
+      `<p>The paper's table shows the effect on average scores, first stage to last: ${EVAL.map((e) => `${e.name} ${f2(e.v[0])} to ${f2(e.v[3])}`).join('; ')}. Our arithmetic: maths scores rose ${times(s.mathLast)}. The last stage also cut the learning rate (the size of each update step), so the mix is not the only change (lesson 2.20 takes this on).</p>`,
     ],
     callout: { kind: 'warn', text: 'The gain in the last stage mixes two changes, a new mix and a falling learning rate. Do not credit only the mix.' },
     changes: [['~', 'weights move toward maths and code']], metrics: chips('later stages', `maths ${times(s.mathLast)} higher`, 'with the mix and decay'),

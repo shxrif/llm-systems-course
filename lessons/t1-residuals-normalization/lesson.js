@@ -89,7 +89,7 @@ const steps = [
   {
     short: 'What a norm does', chapter: 'concept', title: 'A norm puts a vector back at a fixed size',
     body: [
-      `<p>Layer normalization works on one vector at a time. The original paper: "${say('lnDef')}" In plain words, it takes the numbers of one token, shifts them to mean zero and scales them to a fixed spread: ${raw(FORMULA.ln)}.</p>`,
+      `<p>Layer normalization works on one vector at a time. The original paper: "${say('lnDef')}" In plain words, it takes the numbers of one token, shifts them to mean zero and scales them so their typical distance from the mean (the spread) is a fixed size: ${raw(FORMULA.ln)}.</p>`,
       `<p>RMSNorm drops the shifting. Its authors: "${say('rmsHyp')}". The rule is ${raw(FORMULA.rmsnorm)}, where eps is a tiny number (${QWEN.eps}) that avoids dividing by zero. Qwen3-8B uses it; the code reads "${say('qVar')}" then "${say('qRsqrt')}".</p>`,
       `<p>Try it on ${vec(XN)}. The mean of the squares is ${f4(w.ms)}, so the RMS is ${f4(w.rms)}, and the output is ${vec(w.y)} with an RMS of ${f4(w.yRms)}. LayerNorm on the same numbers first subtracts the mean (${f4(w.mean)}) and gives ${vec(w.ln)} (our arithmetic).</p>`,
     ],
@@ -149,7 +149,7 @@ const steps = [
   {
     short: 'The price', chapter: 'concept', title: 'The price of a clean skip path',
     body: [
-      `<p>The identity-mappings paper says: "${say('clean')}" is helpful for easing optimization. Pre-norm keeps that path clean. It has a cost, and we can see it in our toy.</p>`,
+      `<p>The identity-mappings paper says: "${say('clean')}" is helpful for easing optimization. Pre-norm keeps that path clean. The toy shows a side effect.</p>`,
       `<p>The pre-norm stream still grows (RMS ${f4(s.pre.rms1)} after block one, ${f4(s.pre.rmsEnd)} after block ${TOY.depth}), but each branch sees a norm-fixed input, so the branch input has the same size at every depth. The branch output size compared with the stream was ${f4(s.pre.shareFirst)} at block one and ${f4(s.pre.shareLast)} at block ${TOY.depth} (our arithmetic). Our reading: late blocks nudge a large stream, which is one reason for the final norm.</p>`,
       `<p>Nothing here says one layout wins everywhere. It says what each one buys: skips buy a road, a norm on the branch input buys steady inputs, and the final norm resets the stream before the output.</p>`,
     ],

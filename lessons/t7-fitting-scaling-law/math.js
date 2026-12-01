@@ -156,7 +156,7 @@ export function quiz() {
     { q: 'Why does a straight line through the logs of the losses, with no floor, go wrong when the losses level off?',
       a: `The line has no way to flatten. Through our ${s.count6} runs its slope is ${f3(s.plain.slope)}, and for a run ${s.farFactor} times bigger than our biggest it says ${f3(s.farFit.plain)}, below the floor ${f2(TRUTH.E)} that our toy can never go under (our simulation).` },
     { q: `In ${FORMULA.law}, what do E, A and alpha mean?`,
-      a: `E is the floor, the loss the curve levels off at; the Hoffmann et al. paper says this term "${say('floor')}" A sets the size of the part that shrinks, and alpha is how fast it shrinks as N grows.` },
+      a: `E is the floor, the loss the curve levels off at; the Hoffmann et al. paper describes it this way: "${say('floor')}" A sets the size of the part that shrinks, and alpha is how fast it shrinks as N grows.` },
     { q: 'If you knew the floor, how would you find the exponent?',
       a: `Subtract the floor from every loss, take logs, and fit a straight line against the log of N. With the true floor ${f2(TRUTH.E)} our line gives exponent ${f3(kn.alpha)}, against the true ${TRUTH.alpha} (our simulation).` },
     { q: 'You do not know the floor. How do you choose it?',

@@ -25,7 +25,7 @@ const steps = [
     short: 'Why not a small model', chapter: 'problem', title: 'A small model drafts from scratch',
     body: [
       `<p>Lesson 5.25's drafter, Qwen3-0.6B, is a whole model. To guess the next word it reads ${fmtGB(SMALL_READ)} of its own weights and its own KV cache, and it understands the text only from the tokens: everything the big model already worked out about the chat is thrown away. Each of its steps costs at least ${fmtMs(s.smallStep, 3)} on our floor, and a round of five guesses ${fmtMs(s.small.total)}: it must give more than ${(s.small.total / s.plain).toFixed(2)} words to beat plain decoding (the break-even of lesson 5.26).</p>`,
-      `<p>The EAGLE authors measured how much that matters. They used a 7B model as the drafter for the bigger Vicuna and LLaMA2-Chat models; "${say('e1Iter')}" The result: "${say('e1SmallLM')}" Explaining why distilling that drafter helped little, they add that "${say('e1Bottleneck')}"</p>`,
+      `<p>The EAGLE authors measured how much that matters. They used a 7B model as the drafter for the bigger Vicuna and LLaMA2-Chat models; "${say('e1Iter')}" The result: "${say('e1SmallLM')}" Training that drafter to agree more with the big model (distillation) helped only a little, and they say why: "${say('e1Bottleneck')}"</p>`,
       `<p>This lesson follows two answers: a drafter that starts from the big model's own hidden states (EAGLE, up to EAGLE-3), and a drafter trained inside the big model itself (multi-token prediction, MTP).</p>`,
     ],
     callout: { kind: 'warn', text: 'A separate small model pays to rebuild, from tokens alone, an understanding the big model already has.' },
@@ -54,7 +54,7 @@ const steps = [
     short: 'One step ahead', chapter: 'concept', title: 'Give the drafter the sampled word',
     body: [
       `<p>Features have one weakness. The big model samples a word, and the next feature depends on which word came out: "${say('e1Ambig')}" From the feature alone, the drafter cannot know which word was picked.</p>`,
-      `<p>EAGLE's fix: "${say('e1Ahead')}" The drafter sees the feature and the word that was actually chosen. "${say('e1Fig4b')}"</p>`,
+      `<p>EAGLE's fix: "${say('e1Ahead')}" The drafter sees the feature and the word that was actually chosen. In the same test, "${say('e1Fig4b')}"</p>`,
       `<p>This is what separates EAGLE from Medusa's heads (lesson 5.27): a head guesses several places ahead from one hidden state, blind to the words picked in between; an EAGLE drafter runs again for each guess, with each new word as input.</p>`,
     ],
     callout: { kind: 'tip', text: 'Feed the drafter the feature and the word that was really sampled; that removes the guesswork about which path the text took.' },

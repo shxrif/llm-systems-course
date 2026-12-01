@@ -94,7 +94,7 @@ export const WORK = {
     { want: 'Forecast a big run from small ones.', do: 'Train several small runs that differ in one thing only, such as size, plot their loss on log-log axes and extend the line a short way.', check: 'Hide your largest small run, fit the others and see how far the forecast is from the run you hid.' },
     { want: 'Spot a line that is about to bend.', do: 'Compare the slope between your smallest pair of runs with the slope between your largest pair.', check: 'If the slope shrinks as sizes grow, a floor or another bottleneck may be near, so shorten the extension.' },
     { want: 'Price the forecast.', do: 'Estimate the compute of each run with the six-per-parameter-per-token rule and add them up, and compare with the big run.', check: 'The small runs should cost a small share of the big one, or the forecast is not worth making.' },
-    { want: 'Read a published forecast.', do: 'Note what was predicted, from how much smaller runs, whether the fit had a floor term and whether it was made before the run finished.', check: 'Ask whether the same method would have been tested on runs you can already see.' },
+    { want: 'Read a published forecast.', do: 'Note what was predicted, from how much smaller runs, whether the fit had a floor term and whether it was made before the run finished.', check: 'Ask whether the report shows the method hitting runs that had already finished, not only the one it forecast.' },
   ],
 };
 

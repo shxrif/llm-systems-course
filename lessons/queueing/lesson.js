@@ -126,7 +126,7 @@ const steps = [
     body: [
       `<p>A server's dashboard shows it at half load, with requests finishing fast. Traffic grows to ${pct(busy.rho)} of what it can handle, and users start waiting seconds. Traffic grew ${f2(s.hookLoad)}×; the average time grew <b>${s.hookTimes.toFixed(0)}×</b>.</p>`,
       `<p>Our toy: one server that handles requests one at a time, ${MU} per second on average (${s.serviceMs} ms each). A request's <b>time in the system</b> is its time waiting in the queue plus its time being served. At half load a request spends <b>${fmtTime(calm.W)}</b> in the system on average; at ${pct(busy.rho)}, <b>${fmtTime(busy.W)}</b>, and the slowest one in ${TAIL} (the p99, lesson 5.4) takes ${fmtTime(busy.p99)} or more.</p>`,
-      `<p>Latency doesn't rise in a straight line with load: it stays low, bends, then shoots up near full load. This lesson shows why, how to predict it, and how to measure it.</p>`,
+      `<p>Latency doesn't rise in a straight line with load: it stays low, bends, then shoots up near full load. Below: why it happens, how to predict it, how to measure it.</p>`,
     ],
     callout: { kind: 'insight', text: `The vLLM paper saw a similar sharp rise on real LLM servers (its measure: each request's latency divided by its output length, averaged): "${QUOTES.explodes}".` },
     changes: [['+', `load ${pct(calm.rho)} → ${pct(busy.rho)}: time ×${s.hookTimes.toFixed(0)}`]], metrics: at(busy, 'bad'),
@@ -223,7 +223,7 @@ const steps = [
     short: 'Batching', chapter: 'tradeoff', title: 'A batching server is not one queue',
     body: [
       `<p>The M/M/1 server does one request at a time. An LLM engine runs a batch: many requests share each step (lessons 5.3 and 5.11), a step takes longer as the batch grows (lesson 5.3), and memory caps the batch (lessons 5.7 and 5.13). Its service rate isn't one fixed number.</p>`,
-      `<p>The vLLM paper's curves rise sharply too, and it explains the overload end of the picture: "${QUOTES.why}". The M/M/1 formulas describe the approach to that limit. The paper measured an average latency, not a p99, so its curves are not the M/M/1 curve. Use the formulas for intuition and a load test for your server's numbers.</p>`,
+      `<p>The vLLM paper's curves rise sharply too, and it says what happens past capacity: "${QUOTES.why}". The M/M/1 formulas describe the approach to that limit. The paper measured an average latency, not a p99, so its curves are not the M/M/1 curve. Use the formulas for intuition and a load test for your server's numbers.</p>`,
       `<p>Queueing isn't the only cause of a slow tail: a long prompt can hold up others' tokens (lesson 5.12), and a paused request recomputes its cache (lesson 5.13). Near full load these add to the queue wait.</p>`,
     ],
     callout: { kind: 'warn', text: `Rare big delays and the queue both land in the p99. Measure the tail on your own server and traffic; don't read it off a formula.` },

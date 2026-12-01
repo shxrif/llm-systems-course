@@ -91,9 +91,9 @@ const steps = [
   {
     short: 'vLLM', chapter: 'technique', title: 'vLLM: the general-purpose server',
     body: [
-      `<p>"${E.vllm.what}" ${clean(E.vllm.from)}. It lists "${E.vllm.known[0]} PagedAttention" and "${E.vllm.known[1]}". Prefix caching means requests that start with the same tokens reuse the cache already computed for that start (lesson 5.23).</p>`,
+      `<p>"${E.vllm.what}" It was ${clean(E.vllm.from).replace(/^Originally/, 'originally')}. It lists "${E.vllm.known[0]} PagedAttention" and "${E.vllm.known[1]}". Prefix caching means requests that start with the same tokens reuse the cache already computed for that start (lesson 5.23).</p>`,
       `<p>Hardware: "${SUPPORT.vllm.nvidia[1]}" More, including Apple silicon, Google TPUs and NPUs, come as hardware plugins (add-on packages). Its server is an "${SERVER.vllm[0]}". OpenAI-compatible means it accepts requests in the format of OpenAI's API, so client code written for that API can be pointed at it.</p>`,
-      `<p>Attention runs through swappable backends (pieces of code that do one job, here the attention maths), chosen automatically or by hand: <code>${QUOTES.vllmBackend}</code>.</p>`,
+      `<p>Attention runs through swappable backends (pieces of code that do one job, here the attention maths), chosen automatically or by hand: <code>${QUOTES.vllmBackend.replace('<', '&lt;').replace('>', '&gt;')}</code>.</p>`,
     ],
     callout: { kind: 'tip', text: 'This course uses vLLM because its source is open and the next lessons read it directly: lesson 5.18 starts an engine, lesson 5.19 follows a request through vLLM.' },
     changes: [['+', 'vLLM: many kinds of hardware, OpenAI API']], metrics: chips('vllm'),
@@ -113,7 +113,7 @@ const steps = [
   {
     short: 'TensorRT-LLM', chapter: 'technique', title: 'TensorRT-LLM: NVIDIA, tuned to the metal',
     body: [
-      `<p>"${E.trtllm.what}" From NVIDIA, it offers custom kernels for common operations such as attention and matrix multiplication, and runtime optimizations such as splitting prefill and decode (lesson 5.41) and speculative decoding (lesson 5.25).</p>`,
+      `<p>"${E.trtllm.what}" From NVIDIA, it offers custom kernels (small GPU programs hand-tuned for one operation) for common operations such as attention and matrix multiplication, and runtime optimizations such as splitting prefill and decode (lesson 5.41) and speculative decoding (lesson 5.25).</p>`,
       `<p>Its docs list NVIDIA GPU families: ${TRT_ARCH.join(', ')}, and no other hardware. It batches continuously and pages its cache, like vLLM (step two).</p>`,
       `<p>Its server, <code>${SERVER.trtllm[2]}</code>: "${SERVER.trtllm[0].replace(/``/g, '')}". It can run on more than one runtime backend (the code that runs the model); the default is built on PyTorch, and the docs note that the server's profiling ${QUOTES.trtServe.replace('**', '').replace('**', '')}.</p>`,
     ],
@@ -126,7 +126,7 @@ const steps = [
     body: [
       `<p>"${clean(E.llamacpp.what)}" It is "${E.llamacpp.known[0]}".</p>`,
       `<p>"${QUOTES.apple}"; "${QUOTES.metal}" Its backends, the code for each kind of chip, cover NVIDIA (CUDA), AMD (HIP), Intel (SYCL), Huawei Ascend (CANN) and Apple (Metal); the table in llama.cpp's README pairs each with its devices. On x86 CPUs it uses the AVX instruction sets.</p>`,
-      `<p>Two features target small machines: "${E.llamacpp.known[1]}" (quantization: fewer bits per weight, lessons 5.30 to 5.34), and "${E.llamacpp.known[2]}". It launches a server with <code>${SERVER.llamacpp[2]}</code> (${SERVER.llamacpp[0].replace('# ', '')}); the server's own README, which calls the program llama-server, lists "${SHARED.llamaMulti[0]}" and "${SHARED.llamaBatching[0]}".</p>`,
+      `<p>Two features target small machines: "${E.llamacpp.known[1]}" (quantization: fewer bits per weight, lessons 5.30 to 5.34), and "${E.llamacpp.known[2]}" (VRAM is the GPU's own memory). It launches a server with <code>${SERVER.llamacpp[2]}</code>, which its README labels "${SERVER.llamacpp[0].replace('# ', '')}"; the server's own README, which calls the program llama-server, lists "${SHARED.llamaMulti[0]}" and "${SHARED.llamaBatching[0]}".</p>`,
     ],
     callout: { kind: 'tip', text: 'Lesson 5.37 runs a quantized model on a laptop with llama.cpp and MLX.' },
     changes: [['+', 'llama.cpp: plain C/C++, quantized, CPU+GPU']], metrics: chips('llamacpp'),

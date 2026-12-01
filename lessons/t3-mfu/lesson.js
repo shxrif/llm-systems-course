@@ -110,7 +110,7 @@ const steps = [
     body: [
       `<p>Activation recompute (lesson 3.4) throws activations away and recomputes them in the backward pass. The chip then does extra FLOPs. The Playbook defines hardware utilization: "${say('upHfu')}" and argues "${say('upReward')}"</p>`,
       `<p>PaLM made the same choice: "${say('hfuBad')}" For its largest run PaLM says: "${say('palmRemat')}" It reports ${pct(PUB.palm.paperAttn)} MFU against ${pct(PUB.palm.hfu)} hardware, a ratio of ${times(s.r.hfuOverMfu)}. Its Table 22 gives FLOPs per token of ${PUB.palm.tFlopsModel} without recompute and ${PUB.palm.tFlopsRemat} with it (trillion FLOPs; ratio ${times(s.r.rematRatio)}), because "${say('palmFrac')}".</p>`,
-      `<p>Full recompute runs the whole forward pass again: ${EXPR.hw} = ${times(s.hardware)} the FLOPs in our arithmetic. The Playbook says full recompute "${say('upFullCost')}" A run that turns it on looks ${times(s.hardware)} better by hardware utilization and trains slower.</p>`,
+      `<p>Full recompute runs the whole forward pass again: ${EXPR.hw} = ${times(s.hardware)} the FLOPs in our arithmetic. The Playbook puts the cost of full recompute like this: "${say('upFullCost')}" A run that turns it on looks ${times(s.hardware)} better by hardware utilization and trains slower.</p>`,
     ],
     callout: { kind: 'warn', text: 'More recompute raises hardware utilization and lowers tokens per second. Report model FLOPs.' },
     changes: [['~', 'numerator = model FLOPs, no recompute']], metrics: chips('no recompute', '—', `hardware looks ${times(s.hardware)}`),
@@ -151,7 +151,7 @@ const steps = [
     body: [
       `<p>Take one fixed speed that is ${pct(care, 0)} MFU by the careful count (matrix parameters, attention in, dense peak, no recompute). Now change one rule at a time (our arithmetic):</p>`,
       `<p><b>Sparse peak.</b> Dividing by the starred number halves it: ${pct(s.rules[1].mfu)}. <b>Recompute counted.</b> Using hardware FLOPs with full recompute gives ${pct(s.rules[2].mfu)}, a better-looking number for a slower run. <b>All parameters.</b> Counting the lookup table raises the ${raw(FORMULA.six)} term by ${pct(s.embGap - 1)} and gives ${pct(s.rules[3].mfu)}. <b>No attention.</b> Leaving it out gives ${pct(s.rules[4].mfu)} here.</p>`,
-      `<p>The fifth slip is the time window (the last step): ${pct(s.l.all)} to ${pct(s.l.median)} for one log. Each slip moves the number, and the first two move it by many points, a gap as large as the one between some published runs (our reading).</p>`,
+      `<p>The fifth slip is the time window (step nine): ${pct(s.l.all)} to ${pct(s.l.median)} for one log. Each slip moves the number, and the first two move it by many points, a gap as large as the one between some published runs (our reading).</p>`,
     ],
     callout: { kind: 'warn', text: 'A difference of a few points between two reports may be a counting rule, not a better run.' },
     changes: [['+', 'five counting rules, one speed']], metrics: chips('rule by rule', 'dense peak', `${pct(s.rules[1].mfu, 0)} to ${pct(s.rules[2].mfu, 0)}`),

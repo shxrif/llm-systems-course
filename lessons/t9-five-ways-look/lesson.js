@@ -14,7 +14,7 @@ const steps = [
   {
     short: 'The sentence', chapter: 'problem', title: 'The model said Mary. How do you find out why?',
     body: [
-      `<p>Take one sentence: ${raw(CMD.sentence)}. A good completion is "Mary", the name that is not the subject of the last clause. The IOI paper (the paper's name for this task is indirect object identification) tested GPT-2 small on it: "${say('ioiNums')}"</p>`,
+      `<p>Take one sentence: ${raw(CMD.sentence)}. A good completion is "Mary", the name that is not the subject of the last clause. The IOI paper (the paper's name for this task is indirect object identification) tested GPT-2 small on it. A logit is the model's raw score for a word, before it becomes a probability: "${say('ioiNums')}"</p>`,
       `<p>That is a fact about <b>behaviour</b>: what the model outputs. It does not say how the model gets there. This lesson sets five ways of looking inside a model side by side. Each answers one question; only one of them can show what <i>causes</i> an output.</p>`,
       `<p>We try all five on one tiny network of our own, so you can see each one's answer and its blind spot. Nothing here ran on a GPU, and the toy is our own, not a real model.</p>`,
     ],
@@ -115,7 +115,7 @@ const steps = [
   {
     short: 'Patching', chapter: 'concept', title: 'Method five: change a value and rerun',
     body: [
-      `<p>An <b>intervention</b> changes one value inside the model and reruns the rest. The IOI paper does this at scale: "${say('patch')}" The recipe (our wording): ${raw(FORMULA.patch)}. The question: does the output depend on this part? (Activation patching is lesson 9.14.)</p>`,
+      `<p>An <b>intervention</b> changes one value inside the model and reruns the rest. The IOI paper does this at scale (a forward pass is one run of the model from input to output; a head is one attention unit inside it): "${say('patch')}" The recipe (our wording): ${raw(FORMULA.patch)}. The question: does the output depend on this part? (Activation patching is lesson 9.14.)</p>`,
       `<p>In our toy, copy a unit's value from the next pair into this pair's run, and compare the output with the clean run, for all ${fmtInt(t.n)} pairs. Patching h_diff changes the output ${fmtInt(t.chgDiff)} times. Patching h_sum changes it ${fmtInt(t.chgSum)} times (${pct(t.chgShare)}), as often as the two pairs fall on different sides of the threshold.</p>`,
       `<p>This is the only one of the five that tells the used unit from the decoy. The probe said h_diff holds information; the patch says the output does not read it.</p>`,
     ],

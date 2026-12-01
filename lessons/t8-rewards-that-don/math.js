@@ -159,7 +159,7 @@ export const CMD = {
 };
 export const FORMULA = {
   loose: 'the right number appears anywhere in the reply',
-  strict: 'exactly one line "ANSWER: n", and n is the right number',
+  strict: 'the reply has exactly one line "ANSWER: n", and n is the right number',
   rLength: 'length reward = 0 up to (max − cache); (max − cache − length) ÷ cache between that and max; −1 above max',
   rule: 'reward = +1 if the answer is equivalent to the right one, −1 otherwise',
   grpoW: 'each token of a reply gets weight 1 ÷ (that reply\'s length)',

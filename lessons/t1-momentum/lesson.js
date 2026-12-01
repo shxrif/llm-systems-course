@@ -104,7 +104,7 @@ const steps = [
     short: 'Blow-up', chapter: 'concept', title: 'When it blows up',
     body: [
       `<p>Learning rate ${f2(s.over[0].alpha)}: plain ${outcome(s.over[0].gd)}, but momentum ${VALLEY.beta} finishes in ${steps_(s.over[0].mom)}. It only just survives: the loss first climbs to ${times(s.over[0].mom.peak)} its start value before coming back. Learning rate ${f2(s.over[1].alpha)} is past the momentum limit too: ${outcome(s.over[1].mom)}.</p>`,
-      `<p>So the safe habit is the same as for plain steps: raise the learning rate in small steps and stop when the loss rises. Momentum adds a twist: the blow-up can arrive late, after many steps that looked fine. A loss that rises for many steps in a row is the warning sign; ripples that settle are not. Distill: "${say('alarm')}"</p>`,
+      `<p>So the safe habit is the same as for plain steps: raise the learning rate in small steps and stop when the loss rises. Momentum adds a twist: the blow-up can arrive late, after many steps that looked fine. A loss that rises for many steps in a row is the warning sign; ripples that settle are not. Distill says of the ripples: "${say('alarm')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'Momentum can hide a too-high learning rate for a while and then blow up; watch for a loss that keeps rising.' },
     changes: [['-', `a learning rate of ${f2(s.over[1].alpha)} diverges`]], metrics: chips('loss curve', `peak ${times(s.over[0].mom.peak)} of start`, `${outcome(s.over[1].mom)}`),
@@ -118,7 +118,7 @@ const steps = [
     short: 'Too much', chapter: 'concept', title: 'Too much memory rings',
     body: [
       `<p>Momentum has a sweet spot too. Keep the learning rate at ${VALLEY.alpha} and change only the momentum: ${s.sweep.map((x) => `${x.beta} took ${fmtInt(x.steps)}`).join(', ')} steps. The best of these is ${s.sweepBest.beta}.</p>`,
-      `<p>Why does a very high value get slow? The buffer remembers too much and keeps pushing after the point has passed the bottom, like a ball that overshoots. Across the valley the point crosses the floor line ${fmtInt(s.sweep[3].flips)} times at ${s.sweep[3].beta} and ${fmtInt(s.sweep[4].flips)} times at ${s.sweep[4].beta}, against ${fmtInt(s.mom.flips)} at ${VALLEY.beta} (and none with no momentum, at this learning rate). Distill's advice is to "${say('setBeta')}" and our reading is that it means tuning the two together, not picking a huge momentum first.</p>`,
+      `<p>Why does a very high value get slow? The buffer remembers too much and keeps pushing after the point has passed the bottom, like a ball that overshoots. Across the valley the point crosses the floor line ${fmtInt(s.sweep[3].flips)} times at ${s.sweep[3].beta} and ${fmtInt(s.sweep[4].flips)} times at ${s.sweep[4].beta}, against ${fmtInt(s.mom.flips)} at ${VALLEY.beta} (and none with no momentum, at this learning rate). Distill's advice (β is the momentum, α the learning rate) is to "${say('setBeta')}" and our reading is that it means tuning the two together, not picking a huge momentum first.</p>`,
     ],
     callout: { kind: 'warn', text: 'More memory is not always faster: past the sweet spot the run rings and slows.' },
     changes: [['~', `best momentum here is ${s.sweepBest.beta}`]], metrics: chips('momentum value', `best ${s.sweepBest.beta}`, `${steps_(s.sweepBest)}`),

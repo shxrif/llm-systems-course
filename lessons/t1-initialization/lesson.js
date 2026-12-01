@@ -23,7 +23,7 @@ const steps = [
     short: 'Same size', chapter: 'problem', title: 'The first forward pass can blow up or fade out',
     body: [
       `<p>Before training, a network's weights are random numbers. How big they are decides what the very first forward pass does. If they are too big, the numbers grow layer after layer until they overflow. If they are too small, the signal fades to nothing. Either way training starts badly.</p>`,
-      `<p>We test this on a stack of ${D} layers, each ${s.n} numbers wide, fed ${s.batch} random input vectors. We measure the <b>mean square</b> of the signal after each layer: the average of the squares of its numbers. For numbers centred on zero, this is the same as the variance (how spread out they are). The input starts at ${f2(R.he.m0)}. We changed only the starting weight size and the activation. Everything is our own arithmetic in plain code (no PyTorch, no GPU).</p>`,
+      `<p>We test this on a stack of ${D} layers, each ${s.n} numbers wide, fed ${s.batch} random input vectors. We measure the <b>mean square</b> of the signal after each layer: the average of the squares of its numbers. For numbers centred on zero, this is the same as the variance (how spread out they are). The input starts at ${f2(R.he.m0)}. We changed only the starting weight size and the activation (the function applied after each layer, such as ReLU, explained below). Everything is our own arithmetic in plain code (no PyTorch, no GPU).</p>`,
       `<p>After ${D} layers the mean square is ${sci(R.big.at(D))} for one choice of weights and ${sci(R.small.at(D))} for another. Only the weights' standard deviation (std) differs. The rest of this lesson explains where these numbers come from and the rules (Xavier and He) that keep them near one.</p>`,
     ],
     callout: { kind: 'insight', text: 'Weights that are only a little off compound into a signal that is far off.' },
@@ -80,7 +80,7 @@ const steps = [
     body: [
       `<p>The Xavier derivation assumes a linear network. He and co-authors point at the catch: "${say('heLinear')}" A ReLU (the activation that turns every negative number into zero) removes the negative half, so about half of the mean square goes with it.</p>`,
       `<p>So with a ReLU after each layer the factor per layer is half of n × Var(W): ${raw(FORMULA.relu)}. In our toy, Xavier with ReLU gives ${f2(R.xreLU.first)} × one half = ${f2(R.xreLU.g)} per layer. The prediction after ${D} layers is ${pr(R.xreLU, D)}; we measured ${at(R.xreLU, D)}.</p>`,
-      `<p>The signal fades by about half each layer, just as in the too-small case, even though the weights follow the Xavier rule. The measured number is lower than predicted; the next-but-one step looks at that gap.</p>`,
+      `<p>The signal fades by about half each layer, just as in the too-small case, even though the weights follow the Xavier rule. The measured number is lower than predicted; the step on run-to-run wobble looks at that gap.</p>`,
     ],
     callout: { kind: 'warn', text: 'Xavier assumed no ReLU. With one, it starts the signal fading.' },
     changes: [['-', 'Xavier loses half per ReLU layer']], metrics: chips('Xavier with ReLU', at(R.xreLU, D), `after ${D} layers`),
@@ -100,8 +100,8 @@ const steps = [
   {
     short: 'Wobble', chapter: 'concept', title: 'A single run wobbles around the prediction',
     body: [
-      `<p>The He run is steady for the first layers, then drifts: ${f2(R.he.at(D))} at layer ${D}, against ${f2(R.he.pred(D))} predicted. The same gap shows in Xavier with ReLU. Is the rule wrong? We reran the He case with ${sp.seeds} different seeds (seeds ${SEEDS[0]} to ${SEEDS[SEEDS.length - 1]}) and looked at measured over predicted at layer ${D}.</p>`,
-      `<p>The ratio ran from ${f2(sp.min)} to ${f2(sp.max)}, and was below one in ${sp.below} of ${sp.seeds} runs. So one run is a noisy copy of the prediction, and here it tends to land low, by as much as a factor of five here (our arithmetic, our toy).</p>`,
+      `<p>The He run is steady for the first layers, then drifts: ${f2(R.he.at(D))} at layer ${D}, against ${f2(R.he.pred(D))} predicted. The same gap shows in Xavier with ReLU. Is the rule wrong? We reran the He case with ${sp.seeds} different seeds (a seed fixes which random numbers get drawn; seeds ${SEEDS[0]} to ${SEEDS[SEEDS.length - 1]}) and looked at measured over predicted at layer ${D}.</p>`,
+      `<p>The ratio ran from ${f2(sp.min)} to ${f2(sp.max)}, and was below one in ${sp.below} of ${sp.seeds} runs. So one run is a noisy copy of the prediction, and here it tends to land low, by as much as a factor of five (our arithmetic, our toy).</p>`,
       `<p>Our reading: with only ${s.n} numbers per layer, each layer's true factor is a bit off one, and the errors multiply across layers. We did not test other widths, so we cannot say how fast the wobble shrinks. The rule sets the average size, not the exact size of one run.</p>`,
     ],
     callout: { kind: 'tip', text: 'Check the trend over depth, not one number at one layer.' },

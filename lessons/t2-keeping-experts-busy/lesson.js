@@ -51,7 +51,7 @@ const steps = [
     short: 'The cost', chapter: 'concept', title: 'What collapse costs',
     body: [
       `<p>Three things go wrong. First, memory: every expert is stored (lesson 2.15) whether it works or not. Second, quality: Shazeer et al. compared importance and load loss weights (in their comparison table, a language-model setup we do not repeat here) and report that all the settings with a loss gave similar quality, "${say('noLossWorse')}" Third, speed on several GPUs. When experts live on different GPUs (expert parallelism), one busy expert makes its GPU the slowest, and the others wait. Shazeer: "${say('deviceMemory')}"</p>`,
-      `<p>Mixtral's authors, studying which expert follows which token, note a related risk: "${say('oversub')}". DeepSeek-V3's report states the link plainly: "${say('v3Collapse')}".</p>`,
+      `<p>Mixtral's authors, studying which expert follows which token, note a related risk. Locality here means the same expert is picked for runs of neighbouring tokens. "${say('oversub')}". DeepSeek-V3's report states the link plainly: "${say('v3Collapse')}".</p>`,
       `<p>Our reading: balance is not decoration. It decides whether the extra stored experts are worth holding.</p>`,
     ],
     callout: { kind: 'warn', text: 'The slowest expert sets the step time on a multi-GPU MoE, not the average one.' },
@@ -74,7 +74,7 @@ const steps = [
     body: [
       `<p>The Switch Transformer paper joined the two ideas into one: "${say('swAux')}" For E experts, f the share of tokens an expert received and P its mean probability, the loss is ${FORMULA.loss}, where α is a small weight you choose. "${say('swUniform')}"</p>`,
       `<p>f is a count, so it has no gradient. The paper: "${say('swNotDiff')}" So training pushes down P for experts with a large f. That is the whole trick: f says who is over-used, P is the handle to pull.</p>`,
-      `<p>Our arithmetic: with fair shares, E times the sum of f times P equals ${f3(s.losses.uni1)} for one pick per token. If one expert takes everything it equals ${f3(s.losses.one)}, which is E. The Hugging Face code adds up all ${MIXTRAL.K} pick slots (${raw(say('hfSum'))}, then ${raw(say('hfScale'))}), so its fair value is ${f3(s.losses.uni2)}, the number of picks. Our collapsed toy scored ${f3(none.loss)}, the balanced one ${f3(bal.loss)}.</p>`,
+      `<p>Our arithmetic: with fair shares, E times the sum of f times P equals ${f3(s.losses.uni1)} for one pick per token. If one expert takes everything it equals ${f3(s.losses.one)}, which is E. The Hugging Face code counts every one of the ${MIXTRAL.K} picks per token (${raw(say('hfSum'))}, then ${raw(say('hfScale'))}), so its fair value is ${f3(s.losses.uni2)}, the number of picks. Our collapsed toy scored ${f3(none.loss)}, the balanced one ${f3(bal.loss)}.</p>`,
     ],
     callout: { kind: 'insight', text: 'Fair is the lowest point of the loss. Any tilt towards one expert raises it.' },
     changes: [['+', 'loss = E × sum of f × P']], metrics: chips('every MoE layer', 'one multiply and sum', 'a fair pull'),

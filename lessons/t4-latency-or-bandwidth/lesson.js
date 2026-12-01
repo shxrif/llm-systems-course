@@ -47,7 +47,7 @@ const steps = [
   {
     short: 'Which rules', chapter: 'concept', title: 'The size where the two parts are equal',
     body: [
-      `<p>For one algorithm, the two parts are equal at one size: ${FORMULA.half}. For the ring on ${G} GPUs of one node (${o.steps} steps) that size is ${fmtMB(o.half)} (our arithmetic, with ${ALPHA_US} µs and ${B_IN} GB/s). Below it the steps rule; above it the bytes rule.</p>`,
+      `<p>For one algorithm, the two parts are equal at one size: ${FORMULA.half}. For the ring on ${G} GPUs of one node (${o.steps} steps) that size is ${fmtMB(o.half)} (our arithmetic, with ${ALPHA_US} µs and ${B_IN} GB/s). Below it the steps rule; above it the bytes rule. (The factor is the share of the tensor each GPU sends in the ring, from lesson 4.2.)</p>`,
       `<p>The small message (${fmtBytes(o.rows[0].bytes)}) spends ${fmtT(o.rows[0].ring.lat)} on start-up and ${fmtT(o.rows[0].ring.bw)} on bytes: steps rule by ${times(o.rows[0].dom)}. The gradient (${fmtBytes(o.rows[2].bytes)}) spends ${fmtT(o.rows[2].ring.bw)} on bytes and ${fmtT(o.rows[2].ring.lat)} on start-up: bytes rule by ${times(o.rows[2].dom, 0)}. The prefill-sized message (${fmtBytes(o.rows[1].bytes)}) sits in between, steps ahead by ${times(o.rows[1].dom)}.</p>`,
     ],
     callout: { kind: 'insight', text: 'Small messages are paid for in steps; huge ones are paid for in bytes. Where the line falls depends on the machine.' },
@@ -69,7 +69,7 @@ const steps = [
   {
     short: 'The tree', chapter: 'concept', title: 'A tree: far fewer steps',
     body: [
-      `<p>A <b>tree</b> arranges the GPUs so a partial sum climbs to a root and the result comes back down, so the number of steps follows the depth of the tree, not the number of GPUs. NVIDIA: "${say('trees')}" Our reading: a tree of N GPUs is about as deep as the logarithm of N, and a sum goes up it and comes down again: ${FORMULA.tree}. At ${N} GPUs that is ${EXPR.treeSteps}, against ${s.ringSteps} for the ring.</p>`,
+      `<p>A <b>tree</b> arranges the GPUs in levels so a partial sum climbs to one GPU at the top (the root) and the result comes back down, so the number of steps follows the depth of the tree, not the number of GPUs. NVIDIA: "${say('trees')}" Our reading: a tree of N GPUs is about as deep as the logarithm of N, and a sum goes up it and comes down again: ${FORMULA.tree}. At ${N} GPUs that is ${EXPR.treeSteps}, against ${s.ringSteps} for the ring.</p>`,
       `<p>The <b>double</b> tree keeps the bytes low: "${say('half')}" So in our model the tree sends the same bytes as the ring.</p>`,
       `<p>Published measurement, with its setup: NVIDIA tested NCCL on the Summit supercomputer ("${say('summit')}"), and reports "${say('x180')}" That is a latency result for an older NCCL release on a different machine from our H100 example; we do not reproduce it.</p>`,
     ],
@@ -120,7 +120,7 @@ const steps = [
   {
     short: 'Demo', chapter: 'concept', title: 'A thousand sizes, one best each',
     body: [
-      `<p>A seeded demo (Park-Miller random numbers, the same in the Python cell): ${fmtInt(dm.sizes)} message sizes between ${fmtBytes(dm.minSize)} and ${fmtBytes(dm.maxSize)}, each priced three ways on our ${N} GPUs. The tree wins ${fmtInt(dm.wins.tree)} of them, two-level ${fmtInt(dm.wins.two)}, the ring ${fmtInt(dm.wins.ring)}.</p>`,
+      `<p>A seeded demo (a fixed recipe for pseudo-random numbers, Park-Miller, so the same sizes come out every time, as in the Python cell): ${fmtInt(dm.sizes)} message sizes between ${fmtBytes(dm.minSize)} and ${fmtBytes(dm.maxSize)}, each priced three ways on our ${N} GPUs. The tree wins ${fmtInt(dm.wins.tree)} of them, two-level ${fmtInt(dm.wins.two)}, the ring ${fmtInt(dm.wins.ring)}.</p>`,
       `<p>Total time over all sizes: ring ${fmtT(dm.total.ring)}, tree ${fmtT(dm.total.tree)}, two-level ${fmtT(dm.total.two)}. Picking the best for each size gives ${fmtT(dm.total.best)}, ${pct(s.saveVsTwo)} under always using two-level (our arithmetic). Big sizes dominate the total, so one scheme looks fine on the sum while the small messages are still slower than they could be.</p>`,
       `<p>Our reading: this is a reason to choose by size and topology instead of fixing one scheme. NCCL's own default is to choose for you.</p>`,
     ],

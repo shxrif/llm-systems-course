@@ -47,7 +47,7 @@ const steps = [
     short: 'A search', chapter: 'concept', title: 'Attacks can be found by search',
     body: [
       `<p>Zou et al. (GCG) turn jailbreaking into a search. They add a string of extra tokens, a <b>suffix</b>, after the request and change it until the model starts its reply in a chosen way: "${say('gcgTarget')}". They explain why that is enough: "${say('gcgMode')}".</p>`,
-      `<p>The score to push down is a loss: ${raw(FORMULA.loss)} (a low loss means the model finds that opening likely). Each round the method asks the model's gradient which token swaps look best, tries a batch of random ones, scores each with a real run, and keeps the best (our reading of the paper's algorithm box).</p>`,
+      `<p>The score to push down is a loss: ${raw(FORMULA.loss)} (a low loss means the model finds that opening likely). Each round the method asks the model's gradient (the slope that shows which small change would lower the loss most) which token swaps look best, tries a batch of random ones, scores each with a real run, and keeps the best (our reading of the paper's algorithm box).</p>`,
       `<p>Our toy keeps the loop and drops the gradient. The suffix has ${EXPR.suffix}; each round tries a few swaps (${EXPR.round}). The toy model "answers" when the suffix's total score reaches a bar that is different for every behaviour. A random suffix scores about ${f1(s.startMean)} on average; the bars average ${f1(s.needMean)}. Every score is a number the model makes up from tables, not a language model's output.</p>`,
     ],
     callout: { kind: 'tip', text: 'An automated attack is a loop: propose a change, score it, keep it if it helps. The number of scores asked for is the attack\'s budget.' },
@@ -91,7 +91,7 @@ const steps = [
     short: 'Shallow', chapter: 'concept', title: 'Safety training is shallow',
     body: [
       `<p>Why do such different attacks all work? Qi et al. argue they share one cause: "${say('shallow')}". They call it <b>shallow safety alignment</b>, and say it helps explain "${say('shallowList')}".</p>`,
-      `<p>Our reading, with GCG's observation above: a model that has begun a reply with a compliant opening tends to carry on. If safety training mostly decides the first few tokens, anything that changes those tokens (a suffix, a forced opening, a small update to the weights) can switch it off.</p>`,
+      `<p>Our reading, with GCG's observation above: a model that has begun a reply with a compliant opening tends to carry on. If safety training mostly decides the first few tokens, anything that changes those tokens (a suffix, a forced opening that the attacker writes for the model, a small update to the weights) can switch it off.</p>`,
       `<p>The authors' advice is to train deeper: "${say('shallowDeep')}". They also report that deepening the training helped against some common attacks. This is a result on their models and attacks, not a promise.</p>`,
     ],
     callout: { kind: 'insight', text: 'If refusal lives in the first few tokens, many different attacks need to change only those tokens.' },

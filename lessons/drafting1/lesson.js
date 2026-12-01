@@ -55,7 +55,7 @@ const steps = [
   {
     short: 'Lookup', chapter: 'concept', title: 'Lookup: copy what followed last time',
     body: [
-      `<p>Text often repeats itself: code mentions the same names, a summary quotes its source, a list repeats its pattern. Lookup uses that. Hugging Face's TGI docs: "${say('tgiIdea')}" "${say('tgiNp')}"</p>`,
+      `<p>Text often repeats itself: code mentions the same names, a summary quotes its source, a list repeats its pattern. Lookup uses that. the docs of TGI (Text Generation Inference, Hugging Face's model server): "${say('tgiIdea')}" "${say('tgiNp')}"</p>`,
       `<p>Take the text "${CAT}". Its last words "${s.catText.slice(-s.cat.match.n).join(' ')}" also appear earlier. The ${K} words that followed them there become the guess: "${s.cat.draft.join(' ')}". No model ran to make it.</p>`,
       `<p>The search runs over a window of key lengths (here ${TOY_WINDOW.min} to ${TOY_WINDOW.max} words): try a long key first, and if it is not found, a shorter one. The guess is only as good as the repeat: if the answer copies the text, many guesses are kept; if it says something new, almost none.</p>`,
     ],
@@ -126,7 +126,7 @@ const steps = [
     short: 'Medusa', chapter: 'concept', title: 'Medusa: extra heads on the big model',
     body: [
       `<p>Medusa (Cai et al.) keeps the big model and adds K extra output layers, called heads. The normal output layer predicts the next word; head k predicts the word k places after that one, all from the same last hidden state h of the big model. So one forward pass gives a guess for the next word and for K more after it.</p>`,
-      `<p>Let d be the model's hidden size and V its vocabulary size. Each head is one feed-forward layer, W1 (d × d) with the SiLU activation, plus the input h added back (a residual connection), then a projection W2 (d × V) to the whole vocabulary: ${raw(FORMULA.head)}. With W1 at zero, the inside gives h back. W2 starts as a copy of the model's own output layer and W1 as zeros, so a new head first predicts what the model would. The authors: "${say('medFive')}"</p>`,
+      `<p>Let d be the model's hidden size and V its vocabulary size. Each head is one feed-forward layer, W1 (d × d) with the SiLU activation (a smooth switch-on curve), plus the input h added back (a residual connection), then a projection W2 (d × V) to the whole vocabulary: ${raw(FORMULA.head)}. W2 starts as a copy of the model's own output layer and W1 as zeros, so the inside gives h back and a new head first predicts what the model would. The authors: "${say('medFive')}"</p>`,
       `<p>There is no second model and no second KV cache: the heads read the hidden state the big model already computed.</p>`,
     ],
     callout: { kind: 'insight', text: 'Medusa heads guess several places ahead from the big model\'s own last hidden state, in the same pass.' },

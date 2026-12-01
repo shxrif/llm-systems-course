@@ -53,7 +53,7 @@ const steps = [
     short: 'Batch chosen', chapter: 'problem', title: 'The batch is chosen. Then what?',
     body: [
       `<p>The scheduler (lesson 5.11) has picked this step's work on a server running ${M.name} on one ${G.name}: chat ${a.name} and chat ${b.name} each need ${a.query} new token, and a new prompt ${c.name} has ${fmtInt(c.query)} tokens to read. That is ${fmtInt(p.tokens)} tokens in one forward pass. Each token is one row of the batch, so the step has ${fmtInt(p.tokens)} rows.</p>`,
-      `<p>Between "batch chosen" and "tokens out", the worker builds the inputs, runs the model, scores each request's last row, samples, and copies the new tokens back. This lesson follows vLLM ${VERSION}'s GPU model runner through one step, the one the GPU worker builds (${code('runner')}). It is the only GPU runner left in ${VERSION}; the release notes say: "${say('onlyRunner')}"</p>`,
+      `<p>Between "batch chosen" and "tokens out", the worker builds the inputs, runs the model, scores each request's last row, samples, and copies the new tokens back. This lesson follows vLLM ${VERSION}'s GPU model runner through one step. In the code it is the class ${code('runner')}. It is the only GPU runner left in ${VERSION}; the release notes say: "${say('onlyRunner')}"</p>`,
       `<p>The step's floor is about <b>${fmtMs(p.floor.s)}</b>: the time to read the weights and the cache once at the GPU's peak bandwidth, with every weight counted as read (the floor of lessons 5.2 and 5.12), so about ${f0(p.stepsPerS)} steps per second by this counting. The forward-pass step shows why the true floor is a little lower. Everything the CPU does must fit around that.</p>`,
     ],
     callout: { kind: 'insight', text: `Every function and comment named here is quoted from the vLLM ${VERSION} files. Old tutorials describe vLLM's old engine; some of their names, such as a swapped queue, are not in this code.` },
@@ -175,10 +175,10 @@ const steps = [
     short: 'Next step', chapter: 'insight', title: 'The next step is already planned',
     body: [
       `<p>Async scheduling is on by default (${code('asyncOn')}): "${say('asyncWhy')}" The config explains how: ${code('twoBatches')}.</p>`,
-      `<p>So while the GPU runs this step, the engine core can schedule the next one. It does not know the new tokens yet; the scheduler counts them as placeholders, places held for tokens not yet sampled (${code('placeholders')}), and the next step's input kernel reads them from the GPU. The engine core waits only when it must: "${say('dontBlock').replace('# ', '')} ${say('dontBlockToo')}"</p>`,
+      `<p>So while the GPU runs this step, the engine core can schedule the next one. It does not know the new tokens yet; the scheduler counts them as placeholders, stand-in slots for tokens not yet sampled (${code('placeholders')}), and the next step's input kernel reads them from the GPU. The engine core waits only when it must: "${say('dontBlock').replace('# ', '')} ${say('dontBlockToo')}"</p>`,
       `<p>Async scheduling lets the CPU's work for the next step overlap the GPU's work on this one. Launching the GPU's many small kernels one by one also costs CPU time; lesson 5.21 shows how CUDA graphs cut it. All the times in this lesson are floors worked out from bytes and FLOPs, not measured steps; lesson 5.18 ran a real engine.</p>`,
     ],
-    callout: { kind: 'insight', text: 'One step: the CPU plans, the GPU computes, tokens flow back, and the next plan can already be waiting.' },
+    callout: { kind: 'insight', text: 'The CPU never has to wait for the tokens: the next step can be planned while this one runs.' },
     changes: [['+', 'two steps in flight']], metrics: where('across steps', 'CPU and GPU', null),
     scene: () => stageCard('', 'Two steps in flight', ['GPU: runs step N', 'CPU: schedules step N + 1', 'placeholders for tokens not yet sampled'], 'overlapping steps'),
   },

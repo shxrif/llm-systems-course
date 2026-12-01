@@ -25,7 +25,7 @@ const steps = [
     short: 'The ask', chapter: 'problem', title: 'Training is a loop that lowers one number',
     body: [
       `<p>Training a language model sounds like magic. It is a loop. Cut text into examples, ask the model to guess each next piece, score the guesses with one number (the <b>loss</b>), nudge every model number to make that score smaller, and repeat. When the loss falls on text the model has never seen, it has learned something.</p>`,
-      `<p>Our question: can you train a small language model end to end and watch the loss fall? We do it for real, with code you can run on this page. One honest limit first. Our model is a <b>table</b>, not a transformer: the last few letters pick a row of scores. We use a table because it trains in a blink in plain Python. Our reading: a GPT is the same loop with a bigger machine in the middle (lessons ${'2.4'} and ${'2.5'}); the loop itself does not change.</p>`,
+      `<p>Our question: can you train a small language model end to end and watch the loss fall? We do it for real, with code you can run on this page. One honest limit first. Our model is a <b>table</b>, not a transformer: the last few letters pick a row of scores, one score per possible next letter. We use a table because it trains in a blink in plain Python. Our reading: a GPT is the same loop with a bigger machine in the middle (lessons ${'2.4'} and ${'2.5'}); the loop itself does not change.</p>`,
       `<p>The Hugging Face course trains a GPT-2 style model the same way: "${say('hfDown')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'Data, guess, score, nudge, repeat. That is all of training.' },
@@ -56,7 +56,7 @@ const steps = [
     short: 'Examples', chapter: 'concept', title: 'Every position is a question with its answer',
     body: [
       `<p>Where do the right answers come from? From the text itself. For each position, the question is "what letter comes next?" and the answer is the next letter in the text. The course says: "${say('hfShift')}" Elsewhere it says: "${say('hfCollator')}" In the course the shift happens inside the model; in our table we build the shifted pairs ourselves.</p>`,
-      `<p>nanoGPT builds a batch by picking random start places and cutting two windows, one shifted by one letter: ${code('ngBatch')} and then ${code('ngY')}</p>`,
+      `<p>nanoGPT builds a batch by picking random start places and cutting two windows, one shifted by one letter. The first window is the input: ${code('ngBatch')} The second is the labels: ${code('ngY')}</p>`,
       `<p>We do the same on letters. The model may look back <b>c</b> letters. With ${raw('c = ' + r1.c)} the first questions are: ${ex1.map(([r, y]) => `${raw(rowName(r, r1.c))} then ${raw(lt(y))}`).join('; ')}. With ${raw('c = ' + r2.c)}: ${ex2.map(([r, y]) => `${raw(rowName(r, r2.c))} then ${raw(lt(y))}`).join('; ')}. No one wrote these labels by hand.</p>`,
     ],
     callout: { kind: 'insight', text: 'The text is its own answer sheet: each next letter is the label for the letters before it.' },
@@ -141,7 +141,7 @@ const steps = [
   {
     short: 'Held out', chapter: 'concept', title: 'The check text tells you if it learned or memorised',
     body: [
-      `<p>The training loss is the model grading its own homework. The honest score is on text it never trained on. The course sets it up the same way: "${say('hfValid')}". nanoGPT does it with a separate function: ${code('ngEst')} It switches the model with ${code('ngEval')}, averages over many batches, and reports both splits.</p>`,
+      `<p>The training loss is the model grading its own homework. The honest score is on text it never trained on. The course sets it up the same way: "${say('hfValid')}". nanoGPT does it with a separate function, and its own comment says what the function is for: ${code('ngEst')} It switches the model with ${code('ngEval')}, averages over many batches, and reports both splits.</p>`,
       `<p>Our check-text losses at the end: context ${fmtInt(r1.c)} ${f3(r1.val)}, context ${fmtInt(r2.c)} ${f3(r2.val)}, context ${fmtInt(r3.c)} ${f3(r3.val)}. Context ${fmtInt(r3.c)} has the lowest floor on the training text, yet is <i>worse</i> on the check text than context ${fmtInt(r2.c)}: it has more numbers to fill and fewer examples for each. Our reading: part of what it learned is chance, which is memorising. The best model here is context ${fmtInt(s.best.c)}, the one that matches how the text was made.</p>`,
       `<p>The course also reports perplexity from the loss (${code('hfPerp')} in its evaluate function). Ours for the best table: ${FORMULA.ppl} = ${f3(s.best.ppl)}, against ${f3(s.uniPpl)} for an even guess: it acts as if it has about ${s.best.ppl.toFixed(1)} equally likely letters to choose from.</p>`,
     ],

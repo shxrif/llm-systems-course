@@ -21,7 +21,7 @@ const steps = [
   {
     short: 'The ask', chapter: 'problem', title: 'How alike are two things?',
     body: [
-      `<p>A computer cannot ask whether "king" and "queen" mean something close. It can only do arithmetic. The word2vec paper describes the older habit: systems "${say('atomic')}"</p>`,
+      `<p>A computer cannot ask whether "king" and "queen" mean something close. It can only do arithmetic. The word2vec paper (Mikolov et al., a study of word vectors) describes the older habit: systems "${say('atomic')}"</p>`,
       `<p>The fix is to give each word a <b>vector</b> (a list of numbers) so that closeness can be computed. This lesson shows how one number, the <b>dot product</b>, says how alike two vectors are, and what an <b>embedding</b> (the vector a model learns for each token) is.</p>`,
       `<p>Our running example has two parts. A toy of ${s.words} made-up words with ${s.dims} made-up features each (${feat}); it is ours, for teaching, not data from any model. And the real embedding table of Qwen3-8B, whose size we take from its config.</p>`,
     ],
@@ -49,7 +49,7 @@ const steps = [
     body: [
       `<p>The <b>dot product</b> of two vectors of the same length: multiply the numbers that sit in the same place, then add the results. ${raw(FORMULA.dot)}.</p>`,
       `<p>King and queen: ${raw(`${EXPR.kq} = ${s.kq.dot}`)}. King and cat: ${raw(`${EXPR.kc} = ${s.kc.dot}`)}. The score is large where both vectors are large in the same place and small where one of them has a zero, because a zero kills that place's product. This is what makes it a measure of overlap.</p>`,
-      `<p>It is also cheap: one multiplication and one addition per place, which is why it is used so widely. The attention paper says "${say('dotFast')}"</p>`,
+      `<p>It is also cheap: one multiplication and one addition per place, which is why it is used so widely. The attention paper (Vaswani et al., the paper behind today's language models) says "${say('dotFast')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'A big dot product means the two lists are big in the same places.' },
     changes: [['+', `king and queen: ${s.kq.dot}`], ['+', `king and cat: ${s.kc.dot}`]], metrics: chips('place by place', `${s.dims} multiplies`, `${s.kq.dot} for king, queen`),
@@ -83,9 +83,9 @@ const steps = [
   {
     short: 'Embeddings', chapter: 'concept', title: 'An embedding is a learned row in a table',
     body: [
-      `<p>A model reads <b>tokens</b> (pieces of text, each with a number called its id). To work with them it keeps an <b>embedding table</b>: one row of numbers per token in its vocabulary. A token's embedding is just its row: ${raw(CMD.lookup)}. The same lookup can be written as a matrix product, ${raw(CMD.onehot)} (lesson 0.2: a vector with a single one picks one row). The attention paper: "${say('embed')}" and then names the width.</p>`,
+      `<p>A model reads <b>tokens</b> (pieces of text, each with a number called its id). To work with them it keeps an <b>embedding table</b>: one row of numbers per token in its vocabulary. A token's embedding is just its row: ${raw(CMD.lookup)}. The same lookup can be written as a matrix product, ${raw(CMD.onehot)} (lesson 0.2: a vector with a single one picks one row). The attention paper says "${say('embed')}" and then names the width.</p>`,
       `<p>The numbers start random and are changed by training (lesson 1.1: each step nudges every number to lower the error), so tokens used in similar ways end up with similar rows. The word2vec paper observed that "${say('close')}"</p>`,
-      `<p>Qwen3-8B's config gives the vocabulary (${fmtInt(QW.V)}) and the width, called hidden size (${fmtInt(QW.H)}). The table has ${raw(EXPR.table)} = ${fmtInt(s.params)} numbers; in BF16 (${BYTES_BF16} bytes per number) that is ${fmtInt(s.bytes)} bytes, ${gb(s.gb)}, and one row is ${raw(EXPR.row)} = ${fmtInt(s.rowBytes)} bytes (our arithmetic). The config also says ${raw('tie_word_embeddings')} is false, so our reading is that the output side has its own table of the same shape.</p>`,
+      `<p>Qwen3-8B's config gives the vocabulary (${fmtInt(QW.V)}) and the width, called hidden size (${fmtInt(QW.H)}). The table has ${raw(EXPR.table)} = ${fmtInt(s.params)} numbers; in BF16 (a number format that takes ${BYTES_BF16} bytes per number) that is ${fmtInt(s.bytes)} bytes, ${gb(s.gb)}, and one row is ${raw(EXPR.row)} = ${fmtInt(s.rowBytes)} bytes (our arithmetic). The config also says ${raw('tie_word_embeddings')} is false, so our reading is that the output side has its own table of the same shape.</p>`,
     ],
     callout: { kind: 'insight', text: `${FORMULA.table}: the table is vocabulary rows, each as wide as the model.` },
     changes: [['+', `${fmtInt(s.params)} numbers in the table`]], metrics: chips('first layer', gb(s.gb), `one row per token`),
@@ -97,7 +97,7 @@ const steps = [
     short: 'Neighbours', chapter: 'concept', title: 'Close vectors, and directions that mean something',
     body: [
       `<p>Once words are vectors, "most alike" becomes a search: score every row against a query by cosine and sort. In our toy, the words closest to king are ${near3}; food scores ${nearZero}.</p>`,
-      `<p>The word2vec paper found something stranger in its trained vectors: "${say('king')}" Our toy reproduces it, but only because we built it that way: ${raw(CMD.ana)} gives ${raw(vec(s.ana))}, exactly queen's row, cosine ${f2(s.nearAna[0].cos)}. This is our arithmetic on invented numbers; it shows what the claim means, not that it holds in any model.</p>`,
+      `<p>The word2vec paper found something stranger in its trained vectors. Its words: "${say('king')}" Our toy reproduces it, but only because we built it that way: ${raw(CMD.ana)} gives ${raw(vec(s.ana))}, exactly queen's row, cosine ${f2(s.nearAna[0].cos)}. This is our arithmetic on invented numbers; it shows what the claim means, not that it holds in any model.</p>`,
     ],
     callout: { kind: 'warn', text: 'The analogy is a pattern seen in some trained vectors, not a rule. Look at the whole top list.' },
     changes: [['+', 'search by cosine']], metrics: chips('a search', 'one score per row', `top: ${s.nearKing[0].w}`),
@@ -107,7 +107,7 @@ const steps = [
     short: 'Attention', chapter: 'concept', title: 'Dot products inside the model',
     body: [
       `<p>The same dot product scores how much one token should look at another. In the attention paper, the model takes the "${say('dotKeys')}", divides each by a square root, and applies a softmax (lesson 0.5: scores become shares that add to one). Written out: ${raw(FORMULA.attn)}, where q is the <b>query</b> (what this token looks for), k a <b>key</b> (what another token offers) and d the length of both. Attention in full is lesson 2.4.</p>`,
-      `<p>Why divide? The paper suspects "${say('grow')}" Qwen3-8B's config gives ${fmtInt(s.attn.head)} numbers per head (head size), and the square root is ${f2(s.attn.root)} (our arithmetic on the paper's rule; we did not read Qwen's code).</p>`,
+      `<p>Why divide? The paper suspects "${say('grow')}" Qwen3-8B's config gives ${fmtInt(s.attn.head)} numbers per attention head (one of the parallel units that each compute their own scores; this is the head size), and the square root is ${f2(s.attn.root)} (our arithmetic on the paper's rule; we did not read Qwen's code).</p>`,
     ],
     callout: { kind: 'insight', text: 'Attention is a dot product of a query with every key, scaled, then turned into shares.' },
     changes: [['+', 'dot product as attention score']], metrics: chips('every attention head', `${fmtInt(s.attn.head)} multiplies`, `÷ ${f2(s.attn.root)}`),

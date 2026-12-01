@@ -28,8 +28,8 @@ const steps = [
   {
     short: 'Soft targets', chapter: 'concept', title: 'Distillation: learn from the whole answer',
     body: [
-      `<p>Normal training shows the model the one token that came next in the text. Distillation shows it more. Gemma 2's report says the method "${say('gemmaRich')}". The loss is the cross-entropy between the teacher's distribution and the student's: "${say('gemmaKD')}".</p>`,
-      `<p>The idea is older (Hinton and colleagues). Their reason: "${say('hintonRel')}" They also soften the teacher's answer: "${say('hintonRaise')}". The rule: ${FORMULA.soft}, where <b>T</b> is the temperature. "${say('hintonSoft')}"</p>`,
+      `<p>Normal training shows the model the one token that came next in the text: a "one-hot" target, which puts all the weight on that token and none on the rest. Distillation shows it more. Gemma 2's report says the method "${say('gemmaRich')}". The loss (the number training tries to shrink) is the cross-entropy, a score of how far one set of odds is from another, between the teacher's distribution and the student's: "${say('gemmaKD')}".</p>`,
+      `<p>The idea is older (Hinton and colleagues). Their reason: "${say('hintonRel')}" They also soften the teacher's answer: "${say('hintonRaise')}". The rule: ${FORMULA.soft}, where the logits are the model's raw scores before they become odds, and <b>T</b> is the temperature. "${say('hintonSoft')}"</p>`,
       `<p>Our toy shows the effect (our arithmetic, one made-up teacher context with ${DEMO_A.V} possible next symbols). At the plain setting the top symbol gets ${pct(a.t1.top)} and the rest share ${pct(a.t1.rest)}. At T = ${DEMO_A.tempHigh} the top gets ${pct(a.t4.top)} and the rest ${pct(a.t4.rest)}: the wrong answers are easier to see and compare.</p>`,
     ],
     callout: { kind: 'insight', text: 'A student trained on soft targets sees how the teacher ranks every wrong answer, not only which answer was right.' },
@@ -68,7 +68,7 @@ const steps = [
     short: 'Gemma 2', chapter: 'concept', title: 'A real case: Gemma 2 distils for the whole run',
     body: [
       `<p>The Gemma 2 report: "${say('gemmaTok')}" The report says the two smaller models are trained with distillation instead of next-token prediction. Counting parameters from its Table 2 (embeddings included, our arithmetic), the smallest model sees ${fmtInt(Math.round(g.ratio2))} tokens per parameter: ${times(g.over2, 0)} the rule of ${RATIO} from lesson 7.5. Our reading: with a teacher, the long overtraining of lesson 7.13 is still the plan.</p>`,
-      `<p>Its own test, in its Table 6: "${say('gemmaT6')}" That is an average of three benchmarks: ${f1(GEMMA.t6.scratch)} from scratch against ${f1(GEMMA.t6.distilled)} distilled, ${f1(g.gain)} points more. The paper adds: "${say('gemma500')}"</p>`,
+      `<p>Its own test is its Table 6, quoted here as the paper prints it, caption included: "${say('gemmaT6')}" That is an average of three benchmarks: ${f1(GEMMA.t6.scratch)} from scratch against ${f1(GEMMA.t6.distilled)} distilled, ${f1(g.gain)} points more. The paper adds: "${say('gemma500')}"</p>`,
       `<p>Read it with care. This is one size (${bn(GEMMA.t6.size, 0)}), one teacher (${bn(GEMMA.t6.teacher, 0)}), one token budget, three benchmarks. It tells us distillation beat scratch there, at ${fmtInt(g.over500)} tokens per parameter. It does not tell us the gain at the rule of ${RATIO}, nor how long the from-scratch model would need to catch up.</p>`,
     ],
     callout: { kind: 'insight', text: 'In the Gemma 2 ablation the distilled small model beat the same model trained from scratch on the same tokens.' },
@@ -96,7 +96,7 @@ const steps = [
   {
     short: 'Retrain', chapter: 'concept', title: 'Retrain the pruned model with distillation',
     body: [
-      `<p>The pruned model is then retrained, and the retraining uses distillation with the original as the teacher: "${say('miniKld')}" (their list of best practices). The two routes meet here.</p>`,
+      `<p>The pruned model is then retrained, and the retraining uses distillation with the original as the teacher: "${say('miniKld')}" (their list of best practices; KLD is the KL divergence from the earlier toy). The two routes meet here.</p>`,
       `<p>Their Table 1 prunes the large Nemotron-4 model to the size of Nemotron-3 8B and retrains on about ${bn(MINI.retrain)} tokens. Language-model validation loss afterwards (lower is better): width pruning (cut neurons, heads and embedding channels) ${f3(MINI.t1.width)}, depth pruning (cut whole layers) ${f3(MINI.t1.depth)}, a model trained from a random start (the table's last row) ${f3(MINI.t1.scratch)}. The paper's caption: "${say('miniWidth')}" Judge a pruning choice by the retrained number. In the same table, pruning all four axes started with a lower distillation loss than width pruning (${f2(MINI.t1.allBefore)} against ${f2(MINI.t1.widthBefore)}) but finished behind it (${f3(MINI.t1.all)} against ${f3(MINI.t1.width)} validation loss).</p>`,
       `<p>Our reading: the pruned model keeps what the big model learned, so ${fmtInt(Math.round(MINI.retrain / 1e6))} million tokens bring it far past that random-start model. That is the case for pruning. The case against: you need a big model first, and you inherit its shape.</p>`,
     ],
@@ -113,7 +113,7 @@ const steps = [
     body: [
       `<p>The Minitron paper makes two smaller models from one big one. It reports that the method "${say('miniFew')}", and for the three-model family: "${say('miniFam')}". Their per-step training FLOPs for the big, middle and small models (batch size as the paper states) are ${MINI.family.map(sci1).join(', ')}, and they assume each model gets the same token count, steps and batch size.</p>`,
       `<p>Our arithmetic: ${FORMULA.saving} gives ${times(fam.saving, 2)}, matching their ${times(MINI.saving)}. And it cannot pass ${times(fam.bound, 2)}, because the big model is still trained in full. If a family is the plan, the first model is paid for in full and the others are cheap. If you only want one small model, no such saving applies: you still need the big one.</p>`,
-      `<p>The shape change (their Table 5): hidden size ${arch.teacher.hidden} to ${arch.m8.hidden} to ${arch.m4.hidden}, feed-forward width ${arch.teacher.mlp} to ${arch.m8.mlp} to ${arch.m4.mlp}, while the layer count stays the same. Their Table 3 lists the training tokens of other small models next to the ${MINI.tokens4b[MINI.tokens4b.length - 1][1] / 1e9} billion used for the small Minitron model. Each is shown with how many times more it is: ${mi.tokenRatios.map((r) => `${r.name} ${tn(r.d)} (${times(r.ratio, 0)})`).join(', ')}. This counts tokens, not quality, and each model used its own data and recipe.</p>`,
+      `<p>The shape change (their Table 5): hidden size ${arch.teacher.hidden} to ${arch.m8.hidden} to ${arch.m4.hidden}, feed-forward width ${arch.teacher.mlp} to ${arch.m8.mlp} to ${arch.m4.mlp}, while the layer count stays the same. Their Table 3 lists the training tokens of other small models next to the ${MINI.tokens4b[MINI.tokens4b.length - 1][1] / 1e9} billion used for the small Minitron model. Next to each, in brackets, is how many times more tokens it used than the small Minitron model: ${mi.tokenRatios.map((r) => `${r.name} ${tn(r.d)} (${times(r.ratio, 0)})`).join(', ')}. This counts tokens, not quality, and each model used its own data and recipe.</p>`,
     ],
     callout: { kind: 'tip', text: 'Pruning pays most when you want several sizes from one big model.' },
     changes: [['+', 'a family from one big model']], metrics: chips('one big model', `${times(fam.saving, 2)} family saving`, `bound ${times(fam.bound, 2)}`),
@@ -126,7 +126,7 @@ const steps = [
   {
     short: 'Qwen3', chapter: 'concept', title: 'Distillation after pretraining: Qwen3',
     body: [
-      `<p>Our running model for Track 5, Qwen3-8B, is itself a student. The Qwen3 report: its distillation pipeline covers "${say('qwenWho')}". The recipe has two phases. First the student learns from answers the teacher wrote (off-policy). Then the student writes its own answers (on-policy), and: "${say('qwenOn')}"</p>`,
+      `<p>Our running model for Track 5, Qwen3-8B, is itself a student. The Qwen3 report: its distillation pipeline covers "${say('qwenWho')}". MoE means mixture of experts, a model that uses only part of its weights for each token. The recipe has two phases. First the student learns from answers the teacher wrote (off-policy). Then the student writes its own answers (on-policy), and: "${say('qwenOn')}"</p>`,
       `<p>Why bother? The report compares two ways to go on from the same off-policy distilled checkpoint of that model: "${say('qwenT21')}" Reinforcement learning: ${QWEN.aime24.rl} on its first math exam, ${fmtInt(QWEN.gpuRl)} GPU hours. On-policy distillation: ${QWEN.aime24.kd}, ${fmtInt(QWEN.gpuKd)} GPU hours (about ${times(q.ratio, 1)} fewer, our arithmetic). The text: "${say('qwenTenth')}". The report restricts that comparison to math and code queries.</p>`,
       `<p>This is post-training, so it is the idea of soft targets used later in the pipeline. Our reading: the cheapness comes from the teacher already having done the hard exploring; the student copies a result. The paper's gain is for one student and one task family, as reported by its authors.</p>`,
     ],

@@ -42,7 +42,7 @@ const steps = [
   {
     short: 'Pilots', chapter: 'concept', title: `Our toy: ${s.nPilots} pilots with noise`,
     body: [
-      `<p>We need a world where we know the right answer, so we build one (ours, for teaching). Its true loss is Kaplan et al.'s fitted line, ${raw(FORMULA.kaplan)} with exponent ${f3(KAPLAN.alphaN)} and Nc = ${raw(EXPR.nc)} parameters, for their models (lesson 0.8). Real runs are noisy, so we wiggle each pilot's loss by up to ${f1(s.noisePct)} percent either way, with seeded random numbers (${raw(CMD.seed)}).</p>`,
+      `<p>We need a world where we know the right answer, so we build one (ours, for teaching). Its true loss is Kaplan et al.'s fitted line, ${raw(FORMULA.kaplan)} with exponent ${f3(KAPLAN.alphaN)} and Nc = ${raw(EXPR.nc)} parameters, for their models (lesson 0.8). Real runs are noisy, so we wiggle each pilot's loss by up to ${f1(s.noisePct)} percent either way, with seeded random numbers (a fixed start, so anyone can repeat the run: ${raw(CMD.seed)}).</p>`,
       `<p>The ${s.nPilots} pilots, from ${fmtInt(lo)} to ${fmtInt(hi)} parameters: ${pilotList(c)} (our simulation). Their compute is ${EXPR.fl0}, ${EXPR.fl1} and ${EXPR.fl2} FLOPs, together ${f3(s.pilotShare)} percent of the big run if each sees the same tokens (our arithmetic).</p>`,
     ],
     callout: { kind: 'warn', text: 'The toy line is Kaplan et al.\'s fit evaluated by us, at the big size, which is past the range they tested. It is a classroom world, not a measurement.' },
@@ -86,7 +86,7 @@ const steps = [
     short: 'GPT-4', chapter: 'concept', title: `A real forecast: the GPT-4 report`,
     body: [
       `<p>OpenAI's GPT-4 technical report describes this method at scale. Its claim: "${say('reliably')}" The setup for the numbers it shows: "${say('codebase')}" The authors say they predicted the final loss "${say('floorTerm')}", that the "${say('early')}", and that "${say('accurate')}"</p>`,
-      `<p>Three things to notice, in our reading. The forecast came from runs with far less compute, a gap of a similar order to ours (our pilots together use ${f3(s.pilotShare)} percent of the big run; the report states its gap as the quote above does, and its fit is against compute, ours against size). The fit had a floor term, which our next steps show matters. And the check it shows here is on a loss; the report's test-score forecast comes in the last-but-one step. We did not reproduce this: the report shows a plot and we cite its sentences only.</p>`,
+      `<p>Three things to notice, in our reading. The forecast came from runs with far less compute, a gap of a similar order to ours (our pilots together use ${f3(s.pilotShare)} percent of the big run; the report states its gap as the quote above does, and its fit is against compute, ours against size). The fit had a floor term (a loss level the model cannot go below), which our next steps show matters. And the check it shows here is on a loss; the report's test-score forecast comes in the last-but-one step. We did not reproduce this: the report shows a plot and we cite its sentences only.</p>`,
     ],
     callout: { kind: 'tip', text: 'Read a forecast claim by its parts: what was predicted, from how much less compute, with what fit, and when.' },
     changes: [['+', 'published example: loss forecast from small runs']], metrics: chips('GPT-4 report', 'much less compute', 'final loss forecast'),
@@ -116,7 +116,7 @@ const steps = [
   {
     short: 'Not skills', chapter: 'concept', title: `Loss is not the same as ability`,
     body: [
-      `<p>Everything above forecasts <b>loss</b>, one number averaged over text. Whether a model passes a test is a different measurement. The GPT-4 report says plainly: "${say('hard')}" The same report also says: "${say('humaneval')}" So pass rates can sometimes be forecast, with care, but the report itself says certain ones cannot.</p>`,
+      `<p>Everything above forecasts <b>loss</b>, one number averaged over text. Whether a model passes a test is a different measurement. The GPT-4 report says plainly: "${say('hard')}" The same report also says: "${say('humaneval')}" HumanEval is a set of coding problems, and the pass rate is the share a model solves. So pass rates can sometimes be forecast, with care, but the report itself says certain ones cannot.</p>`,
       `<p>Our reading: a smooth loss can sit beside abilities that look sudden, because many tests score all-or-nothing. Lesson 7.15 takes that apart. For now, when you read a forecast, ask which quantity it predicts.</p>`,
     ],
     callout: { kind: 'warn', text: 'A good loss forecast is not a promise about any particular skill.' },

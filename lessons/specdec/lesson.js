@@ -47,9 +47,9 @@ const steps = [
   {
     short: 'One word', chapter: 'problem', title: 'One word per trip through the weights',
     body: [
-      `<p>A chat runs alone on one H100 with Qwen3-8B. In this lesson a word means one token. Its prompt is ${tokens(CHAT.prompt)} and the answer will be ${tokens(CHAT.answer)}. The paper that named this lesson's method puts the problem plainly: "${say('levSerial')}"</p>`,
+      `<p>A chat runs alone on one H100 with Qwen3-8B. In this lesson a word means one token. Its prompt is ${tokens(CHAT.prompt)} and the answer will be ${tokens(CHAT.answer)}. One of the two papers that introduced the method puts the problem plainly: "${say('levSerial')}"</p>`,
       `<p>Each step must read all ${s.weightsGB.toFixed(1)} GB of weights from memory to produce one word. By lesson 5.12's floor that takes at least ${fmtMs(s.one.s)}, so the answer takes at least ${(s.answerPlain).toFixed(2)} s. The maths for one token is tiny next to that: it would take ${pct(s.mathShare, 1)} of the step's time. The GPU's arithmetic units mostly wait (lessons 5.3 and 5.12).</p>`,
-      `<p>Speculative decoding uses that idle arithmetic. A small model guesses several words ahead, and the big model checks all the guesses in one step; a guess and its check together we call a round. The paper's claim: "${say('levNoChange')}". This lesson shows how the check works, and why every word still comes with exactly the big model's probabilities (with greedy decoding, the very same text).</p>`,
+      `<p>Speculative decoding uses that idle arithmetic. A small model guesses several words ahead, and the big model checks all the guesses in one step; a guess and its check together we call a round. That paper's claim: "${say('levNoChange')}". This lesson shows how the check works, and why every word still comes with exactly the big model's probabilities (with greedy decoding, where the model always takes its top word, the very same text).</p>`,
     ],
     callout: { kind: 'warn', text: 'Alone on a GPU, writing one word means reading every weight once: the memory, not the maths, sets the pace.' },
     changes: [['+', `${fmtMs(s.one.s)} per word`]], metrics: plainChips,

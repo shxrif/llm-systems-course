@@ -173,7 +173,7 @@ export function quiz() {
   const s = story();
   return [
     { q: 'Why do many recipes start the learning rate near zero and not at the peak?',
-      a: `Early steps are the least reliable. The Adam paper analysis says: "${say('radamVar')}" In our toy, the first Adam update moves each weight by exactly the learning rate (size ${f3(s.first)} in lr units), and by step ${s.noise[s.noise.length - 1].t} the typical size is ${f3(s.later)} (our arithmetic, pure noise).` },
+      a: `Early steps are the least reliable. Liu et al. say: "${say('radamVar')}" In our toy, the first Adam update moves each weight by exactly the learning rate (size ${f3(s.first)} in lr units), and by step ${s.noise[s.noise.length - 1].t} the typical size is ${f3(s.later)} (our arithmetic, pure noise).` },
     { q: 'What does a cosine schedule need to know before the run starts?',
       a: `The total number of steps. The Smol playbook: "${say('smolCosine')}" In our toy, a cosine run planned for ${s.T} steps and stopped at step ${s.cut} ended at ${f6(s.part.cosCut)}, ${times(s.cutOverOwn, 1)} the loss of a run planned for ${s.cut} (our arithmetic).` },
     { q: 'What are the three phases of WSD?',

@@ -49,7 +49,7 @@ const steps = [
     body: [
       `<p>The rule is two lines. ${raw(FORMULA.scale)}. ${raw(FORMULA.store)}. The largest absolute value of the group is called its <b>amax</b>. After the scale, the group's biggest value lands exactly on the format's top.</p>`,
       `<p>The FP8 paper puts it this way: "${say('f8Scale')}" It adds that "${say('f8PerTensor')}". Our reading: so the scale is chosen per tensor and not once for the whole network.</p>`,
-      `<p>Our toy: ${fmtInt(s.d.n)} made-up values of size about ${fmtDec(DEMO.sigma)}, plus ${DEMO.outliers} outliers at least ${fmtInt(DEMO.outMult)} times bigger. We report the <b>error</b> of the ordinary values only: the size of the rounding mistakes divided by the size of the values (our measure). With no scale FP8 gives ${f3(r.f8none.err)}, and ${pct(r.f8none.zero, 0)} of the ordinary values are zeroed. One scale for the tensor lowers the error to ${f3(r.f8tensor.err)}. Better, and not good.</p>`,
+      `<p>Our toy: ${fmtInt(s.d.n)} made-up values of size about ${fmtDec(DEMO.sigma)}, plus ${DEMO.outliers} outliers at least ${fmtInt(DEMO.outMult)} times bigger. We report the <b>error</b> of the ordinary values only: the size of the rounding mistakes divided by the size of the values (our measure). With no scale FP8 gives ${f3(r.f8none.err)}, and ${pct(r.f8none.zero, 0)} of the ordinary values are zeroed. One scale for the tensor lowers the error to ${f3(r.f8tensor.err)}. Better, but still far from exact.</p>`,
     ],
     callout: { kind: 'insight', text: 'A scale is the cheapest fix: one extra number per group, and the data fits the window.' },
     changes: [['+', 'scale = amax ÷ top of the format']], metrics: chips('FP8, no scale', f3(r.f8none.err), `with a scale ${f3(r.f8tensor.err)}`),
@@ -59,7 +59,7 @@ const steps = [
     short: 'One outlier', chapter: 'concept', title: 'A few huge values set the scale for everyone',
     body: [
       `<p>The scale comes from the amax, and the amax comes from the biggest value. In our toy the ${DEMO.outliers} outliers push the tensor amax to ${f3(s.d.amax)}. For FP4 the tensor scale is then ${f3(s.d.amax)} ÷ ${GRID.e2m1[GRID.e2m1.length - 1]} = ${f1(s.scale4)}. An ordinary value of ${fmtDec(DEMO.sigma)} becomes ${fmtDec(s.scaled4)}, far below the smallest FP4 step.</p>`,
-      `<p>Result: ${pct(r.f4tensor.zero, 0)} of the ordinary values round to zero, and the error is ${f3(r.f4tensor.err)}, which means the tensor carries no information about them. FP8 with one tensor scale suffers less (${f3(r.f8tensor.err)}) because its window is far wider, but it also pays.</p>`,
+      `<p>Result: ${pct(r.f4tensor.zero, 0)} of the ordinary values round to zero, and the error is ${f3(r.f4tensor.err)}, which means the tensor carries no information about them. FP8 with one tensor scale suffers less (${f3(r.f8tensor.err)}) because its window is far wider, but it still loses accuracy.</p>`,
       `<p>DeepSeek-V3 names the cause: "${say('dsOutliers')}" DeepSeek treats that as a real risk, so its answer is not a bigger window. It is a smaller group (our reading).</p>`,
     ],
     callout: { kind: 'warn', text: 'One scale per tensor lets the largest value decide how every other value is rounded.' },
@@ -84,7 +84,7 @@ const steps = [
   {
     short: 'MX and NVFP4', chapter: 'concept', title: 'FP4 needs blocks: MXFP4 and NVFP4',
     body: [
-      `<p>An <b>MX</b> format (microscaling) gives each block of values its own scale. In the NVFP4 paper: "${say('nvMx')}". The scale is a power of two, so a block amax can only be matched to the top of FP4 roughly, rounding the scale up so nothing overflows (appendix B of that paper).</p>`,
+      `<p>An <b>MX</b> format (microscaling) gives each block of values its own scale. In the NVFP4 paper: "${say('nvMx')}". The MX scale (called UE8M0 in the paper) holds only powers of two, so a block amax can only be matched to the top of FP4 roughly, rounding the scale up so nothing overflows (appendix B of that paper).</p>`,
       `<p>NVFP4 changes three things: "${say('nvBlock')}", and "${say('nvScaleType')}", and a third scale for the whole tensor stays in FP32. Two levels: ${raw(FORMULA.enc)}; then ${raw(FORMULA.blockScale)}. The paper: "${say('nvTwo')}".</p>`,
       `<p>On our toy the FP4 error is ${f3(r.f4tensor.err)} with one tensor scale, ${f3(r.f4mx.err)} with a power-of-two scale per ${DEMO.mx} values, and ${f3(r.f4nv.err)} with the two-level scale per ${DEMO.nv}. The price is bits: ${raw(EXPR.mxBits)} = ${s.bits.mx} bits per value for MX, ${raw(EXPR.nvBits)} = ${s.bits.nv} for NVFP4 (our arithmetic). The paper's own side-by-side run: "${say('nvBetter')}". Its setup: "${say('nvSetup')}". It is the paper's run, not ours.</p>`,
     ],

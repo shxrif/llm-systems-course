@@ -19,7 +19,7 @@ const steps = [
     short: 'The hardware', chapter: 'problem', title: 'The GPUs come first, the reason comes later',
     body: [
       `<p>The Hugging Face playbook describes how a training project goes wrong. Someone gets a GPU cluster, and the thinking runs: "${say('gpus')}" The model size is picked arbitrarily and the data is whatever is available. Six months later, the playbook says, the model "${say('nobody')}"</p>`,
-      `<p>This is the first lesson of Track 10, running machine learning in production. Its question is the one that project skipped: can a model that already exists do the job, and can you tell whether it does before you spend? The job we follow through the track is made up. A model must sort support tickets, and we call the job done at ${raw(CMD.bar)}. We picked that bar. No real tickets and no GPU run stand behind it.</p>`,
+      `<p>This is the first lesson of Track 10, running machine learning in production. Its question is the one that project skipped: can a model that already exists do the job, and can you tell whether it does before you spend? The job we follow through the track is made up. A model must sort support tickets, and we call the job done at ${raw(CMD.bar)}, meaning that share of tickets get the correct label. We picked that bar. No real tickets and no GPU run stand behind it.</p>`,
     ],
     callout: { kind: 'insight', text: 'A cluster is a means. The first question is what the model must do that no existing model does.' },
     changes: [['+', 'a question before the first run']], metrics: chips('before any run', 'a few days of work', 'a yes or a no'),
@@ -123,7 +123,7 @@ const steps = [
   {
     short: 'Noisy score', chapter: 'concept', title: 'One score is a noisy number',
     body: [
-      `<p>A score is the share of questions answered right. Pick a different set of the same size and it moves. Miller (Anthropic) measures that spread with the <b>standard error</b>, and for right or wrong marks the formula is ${raw(FORMULA.se)}. His table suggests two reporting practices: "${say('reportN')}" The ${pct(EV.conf)} <b>interval</b> is ${raw(FORMULA.ci)}.</p>`,
+      `<p>A score is the share of questions answered right. Pick a different set of the same size and it moves. Miller (Anthropic) measures that spread with the <b>standard error</b> (the typical size of that wobble), and for right or wrong marks the formula is ${raw(FORMULA.se)}. His table suggests two reporting practices: "${say('reportN')}" The ${pct(EV.conf)} <b>interval</b> is ${raw(FORMULA.ci)}.</p>`,
       `<p>Our arithmetic, a score of ${f2(EV.p)} on ${EV.n} questions: standard error ${pts(s.ev.se)}, so the interval is ${pts(s.ev.half)} either way. To pin the same score down to ${pts(EV.half2)} either way, solve the interval for the number of questions: ${raw(EXPR.need)} = ${fmtInt(s.ev.nFor2)}. This treats questions as independent. The paper adds a correction for questions that come in related groups, such as many questions about one passage.</p>`,
     ],
     callout: { kind: 'insight', text: 'A score on a hundred questions is a range, not a point. Report the number of questions with it.' },

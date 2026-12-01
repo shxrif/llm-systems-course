@@ -58,7 +58,7 @@ const steps = [
       `<p>Read the table. With equal scores the chance is ${pct(s.rows[2].p, 0)}: a coin flip. As the gap grows the chance climbs toward certain, but slowly: a gap of ${s.rows[4].gap} gives ${pct(s.rows[4].p)} and a gap of ${s.rows[5].gap} gives ${pct(s.rows[5].p)}. Negative gaps mirror this. The Stiennon authors describe the model's job the same way: ${qt('stOdds')}</p>`,
       `<p>Our arithmetic: the table values are the sigmoid at each gap. The score has no unit; it only has a scale that the data sets.</p>`,
     ],
-    callout: { kind: 'insight', text: 'A score gap is a log-odds: it says how likely the vote is to go the winner\'s way.' },
+    callout: { kind: 'insight', text: 'A score gap is a log-odds (the logarithm of win chance divided by lose chance): it says how likely the vote is to go the winner\'s way.' },
     changes: [['+', 'chance of winning from a score gap']], metrics: chips('two scores', `${pct(s.rows[3].p)} at gap ${s.rows[3].gap}`, 'sigmoid of the gap'),
     scene: () => tableCard('Chance the higher score wins', [['gap (A minus B)', 14, 'start'], ['chance A wins', 406, 'end']], s.rows.map((r) => [sg(r.gap), pct(r.p)]), 'score gap to chance', 2),
   },
@@ -78,7 +78,7 @@ const steps = [
     body: [
       `<p>The slope of the loss is easy to write: ${raw(EXPR.push)}. Training moves the winner's score up by that amount and the loser's down by the same amount (before the learning rate scales it). Our arithmetic from the loss above.</p>`,
       `<p>So a vote that the model already predicts well (a gap of ${GAPS[5]}) pushes by only ${f3(s.rightPush)}. A vote the model got backwards (a gap of ${GAPS[0]}) pushes by ${f3(s.wrongPush)}. The model spends its effort where it is wrong. At equal scores the push is ${f2(s.rows[2].push)} each way.</p>`,
-      `<p>In a real reward model the scores are the output of a network, so the push goes back through its layers as a gradient on every weight. Here we first see the idea on five scores alone.</p>`,
+      `<p>In a real reward model the scores are the output of a network, so the push goes back through its layers as a gradient (a small nudge for each weight, telling it which way to move) on every weight. Here we first see the idea on five scores alone.</p>`,
     ],
     callout: { kind: 'insight', text: 'Wrong votes push hard, solved votes barely move anything.' },
     changes: [['+', 'winner up, loser down, by the same push']], metrics: chips('a vote', `${f3(s.wrongPush)} if wrong`, `${f3(s.rightPush)} if solved`),
@@ -99,7 +99,7 @@ const steps = [
     short: 'How many votes', chapter: 'concept', title: 'Few votes give shaky scores, and a ceiling stays',
     body: [
       `<p>Same toy, fewer votes. With ${fmtInt(r1.n)} votes the fit already puts the answers roughly in order, but it gets ${r1.right} of ${r1.pairs} pairs right and is off by up to ${f2(r1.err)}: it ranks ${B} above ${A}, which the true scores do not. With ${fmtInt(r2.n)} votes all ${r2.pairs} pairs are right and the error is ${f2(r2.err)}; with ${fmtInt(r3.n)} it is ${f2(r3.err)}.</p>`,
-      `<p>Now the ceiling. Even the best possible scorer (the true scores) agrees with only ${pct(s.ceiling)} of votes on random pairs, because voters are noisy by construction here. Our fit agrees with ${pct(r3.agree)} of its own votes; that is a little above the ceiling because we score it on the same votes it was fitted to. Accuracy below one hundred percent is therefore expected, and a gap to a ceiling like this is the thing to read, not the raw number (lesson 8.10).</p>`,
+      `<p>Now the ceiling. Even the best possible scorer (the true scores) agrees with only ${pct(s.ceiling)} of votes on random pairs, because voters are noisy by construction here. Our fit agrees with ${pct(r3.agree)} of its own votes; that is a little above the ceiling because we score it on the same votes it was fitted to. Accuracy below one hundred percent is therefore expected, so read the distance to the ceiling, not the raw number (lesson 8.10).</p>`,
       `<p>These are made-up rates for one toy. Real preference data is noisier in other ways: voters disagree, and some pairs are close to a tie. We do not claim a real accuracy here.</p>`,
     ],
     callout: { kind: 'warn', text: 'Noisy votes put a ceiling on accuracy. Compare with the ceiling, not with one hundred percent.' },
@@ -140,8 +140,8 @@ const steps = [
   {
     short: 'Many answers', chapter: 'concept', title: 'Ranking many answers at once, and the margin',
     body: [
-      `<p>InstructGPT's labelers did not compare only two: ${qt('kRange')} Ranking K answers gives ${raw(FORMULA.pairs)} pairs: ${REWARD.K.map((K, i) => `${s.Ks[i].pairs} pairs for K of ${K}`).join(', ')}. The authors warn: ${qt('overfit')} Their fix was to put all pairs of one prompt in a single batch element, and say this is efficient because ${qt('onePass')}</p>`,
-      `<p>Our arithmetic: for K of ${s.Ks[1].K}, that is ${s.Ks[1].passesOnce} forward passes instead of ${s.Ks[1].passesAsPairs} if each pair were run alone, about ${times(s.saveFactor, 0)} fewer.</p>`,
+      `<p>InstructGPT's labelers did not compare only two: ${qt('kRange')} Ranking K answers gives ${raw(FORMULA.pairs)} pairs: ${REWARD.K.map((K, i) => `${s.Ks[i].pairs} pairs for K of ${K}`).join(', ')}. The authors warn: ${qt('overfit')} Their fix was to put all pairs of one prompt in a single batch element (one group the model handles together), and say this is efficient because ${qt('onePass')}</p>`,
+      `<p>Our arithmetic: for K of ${s.Ks[1].K}, that is ${s.Ks[1].passesOnce} forward passes (one run of the model over one answer) instead of ${s.Ks[1].passesAsPairs} if each pair were run alone, about ${times(s.saveFactor, 0)} fewer.</p>`,
       `<p>Second refinement, from Llama 2: ${qt('margin')} TRL's loss subtracts a margin from the gap: ${code('trlMargin')} They say: ${qt('bigMargin')} Our arithmetic: a gap of ${s.margin.gap} costs ${f3(s.margin.plain)} without a margin and ${f3(s.margin.withMargin)} with a margin of ${s.margin.m}: the model must separate strongly preferred answers more.</p>`,
     ],
     callout: { kind: 'tip', text: 'Rank many answers per prompt in one batch element, and use a margin when you know how strong the preference was.' },

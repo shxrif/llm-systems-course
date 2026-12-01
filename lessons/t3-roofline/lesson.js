@@ -75,7 +75,7 @@ const steps = [
   {
     short: 'Batch grows', chapter: 'concept', title: 'More tokens per read: the matrix crosses the ridge',
     body: [
-      `<p>Read the matrix once and use it for B tokens at the same time, as an engine does when it batches chats (lesson 5.12). The FLOPs grow with B; the bytes of the matrix do not. Only the small input and output rows grow. At ${raw(FORMULA.matmul)} the intensity climbs until it flattens out at ${fmtInt(s.limit)} FLOPs per byte for this matrix.</p>`,
+      `<p>Read the matrix once and use it for B tokens at the same time, as an engine does when it batches chats (lesson 5.12). The FLOPs grow with B; the bytes of the matrix do not. Only the small input and output rows grow. With ${raw(FORMULA.matmul)}, the intensity climbs until it flattens out at ${fmtInt(s.limit)} FLOPs per byte for this matrix.</p>`,
       `<p>Our arithmetic for the ${raw(EXPR.upShape)} matrix: the maths starts to take longer than the read at ${fmtInt(s.crossUp)} tokens. A narrower matrix reaches the ridge later: the key projection (${DIMS.hidden} by ${DIMS.kvHeads * DIMS.headDim}) needs ${fmtInt(s.crossK)}. Narrow matrices have fewer FLOPs for each byte of input and output.</p>`,
       `<p>NVIDIA's own table shows the same jump on a V100 with FP16 numbers, for a smaller layer: batch one is "${say('linearOne')}" and batch five hundred and twelve is "${say('linearBig')}". The table's other numbers are for another card and other sizes, so we only borrow the shape of the story.</p>`,
     ],
@@ -101,7 +101,7 @@ const steps = [
     body: [
       `<p>Between the big matrices sit small operations: adding the residual, scaling, an activation, a normalisation. Take a residual add: one FLOP, and three values moved (two read, one written), two bytes each. Our arithmetic: ${f2(s.resI)} FLOPs per byte, about ${fmtInt(Math.round(s.resBelow))} times under the ridge.</p>`,
       `<p>Batching does not help here: every element is read and written for its own FLOP, so the intensity stays the same at any batch. NVIDIA's table agrees in kind: "${say('relu')}" and "${esc(say('layerNorm'))}" (V100, FP16). FlashAttention's authors list the same family: "${say('faMem')}"</p>`,
-      `<p>The fix is to move fewer bytes. "${say('fusion')}" Our arithmetic: a chain of ${FUSE_OPS} elementwise operations that each read and write the tensor makes ${s.fusePassesUnfused} passes over it; fused, it makes ${s.fusePassesFused}. For an operation limited by memory, passes are time.</p>`,
+      `<p>The fix is to move fewer bytes. FlashAttention's authors put it this way (HBM is the GPU's main memory): "${say('fusion')}" Our arithmetic: a chain of ${FUSE_OPS} elementwise operations that each read and write the tensor makes ${s.fusePassesUnfused} passes over it; fused, it makes ${s.fusePassesFused}. For an operation limited by memory, passes are time.</p>`,
     ],
     callout: { kind: 'tip', text: 'For a memory-bound operation, count passes over the data. Fusing removes passes.' },
     changes: [['~', `${s.fusePassesUnfused} passes become ${s.fusePassesFused}`]], metrics: chips(`${f2(s.resI)} FLOPs/byte`, 'passes over data', 'fuse to cut them'),

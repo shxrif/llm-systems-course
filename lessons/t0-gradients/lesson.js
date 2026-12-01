@@ -60,7 +60,7 @@ const steps = [
   {
     short: 'Downhill', chapter: 'concept', title: 'Against the gradient is downhill',
     body: [
-      `<p>The survey of automatic differentiation says it plainly: "${say('steep')}". So to lower the loss, go the other way: "${say('opposite')}", as the gradient descent overview puts it.</p>`,
+      `<p>A survey of automatic differentiation (how a computer gets gradients) says it plainly: "${say('steep')}". So to lower the loss, go the other way: "${say('opposite')}", as an overview of gradient descent methods puts it.</p>`,
       `<p>Our test of that claim (our simulation, seeded with ${raw(CMD.seed)}): from the start, take a tiny step of length ${EPS} in each of ${RAND.dirs} random directions. ${s.rnd.down} of them go downhill, about half, because half of all directions point up and half down. The best random one drops the loss by ${f4(s.rnd.best)}. The step against the gradient drops it by ${f4(s.rnd.gdrop)}, more than the best of the ${RAND.dirs} random tries.</p>`,
     ],
     callout: { kind: 'warn', text: 'The gradient points uphill. Training steps go the opposite way.' },
@@ -135,7 +135,7 @@ const steps = [
   {
     short: 'Limits', chapter: 'concept', title: 'Downhill is not always the bottom',
     body: [
-      `<p>Our bowl has one low point, so going downhill always ends there. Real losses are not bowls. The overview: "${say('convex')}"</p>`,
+      `<p>Our bowl has one low point, so going downhill always ends there. Real losses are not bowls. An overview of gradient descent says: "${say('convex')}" (A convex surface is a bowl with one low point; a global minimum is the lowest point of all; a local minimum is defined next.)</p>`,
       `<p>A <b>local minimum</b> is a low point that is not the lowest. The toy has no bumps, so it cannot show what happens on a real loss, and we make no claim about that here. Also, real training uses the gradient of a small batch of data, not of all data at once, which makes each step noisy (lesson 1.5).</p>`,
     ],
     callout: { kind: 'warn', text: 'Gradient descent promises a low point, not the lowest point, unless the surface is a bowl.' },
@@ -151,7 +151,7 @@ const steps = [
     short: 'Summary', chapter: 'result', title: 'What to carry forward',
     body: [
       `<p>The gradient is one slope per knob; it points uphill, so training steps against it: ${raw(FORMULA.step)}. The learning rate sets the step, and the steepest direction caps how big it can safely be: in our toy ${s.limit}. Backward passes give every slope in one go, so Qwen3-8B's ${fmtInt(s.n)} slopes cost a small constant factor more than the forward computation, not ${fmtInt(s.evalsQwen)} of them.</p>`,
-      `<p>What we did not show: any run on a real model, or what batches and optimisers add. Next: how a model turns raw scores into probabilities (lesson 0.5).</p>`,
+      `<p>What we did not show: any run on a real model, or what batches and optimisers (the rules real training uses to turn gradients into steps) add. Next: how a model turns raw scores into probabilities (lesson 0.5).</p>`,
     ],
     callout: { kind: 'tip', text: 'Gradient: one slope per knob. Step against it, with a learning rate that is not too big.' },
     changes: [['+', 'gradient, step, learning rate']], metrics: chips('all', 'one backward pass', 'a way downhill'),

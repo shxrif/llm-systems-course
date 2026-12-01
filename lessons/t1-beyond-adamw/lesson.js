@@ -45,11 +45,11 @@ const steps = [
     ], 'two optimizers'),
   },
   {
-    short: 'Few directions', chapter: 'concept', title: 'Gradient updates are nearly flat: a few directions win',
+    short: 'Few directions', chapter: 'concept', title: 'Gradient updates are lopsided: a few directions win',
     body: [
       `<p>Every matrix stretches inputs more along some directions than others. The <b>singular values</b> are those stretch sizes, one per direction. The post reports what it saw in transformers: "${say('jLowRank')}"</p>`,
       `<p>Our toy makes that visible. It is a ${TOY.rows} by ${TOY.cols} matrix whose stretches we set to ${TOY.sv.join(', ')} (it is built in the Python cell below, from a seeded generator). After dividing by its overall size, the largest stretch is ${f4(Math.max(...s.first.sv))} and the smallest ${f4(Math.min(...s.first.sv))}: a spread of ${f2(s.spread(s.first))} to one (our arithmetic).</p>`,
-      `<p>With such a spread, the step moves almost only along the first direction. The post's guess (it says "speculate"): "${say('jRare')}" the other directions, which are small but may matter.</p>`,
+      `<p>With such a spread, the step moves almost only along the first direction. The post's guess (it says "speculate"): "${say('jRare')}" ...and the sentence goes on to name "rare directions": small in the update, but important for learning.</p>`,
     ],
     callout: { kind: 'insight', text: 'Our reading: a lopsided update wastes most of its directions.' },
     changes: [['~', `spread ${f2(s.spread(s.first))} to one in the toy`]], metrics: chips('update stretches', f2(s.spread(s.first)), 'largest over smallest'),

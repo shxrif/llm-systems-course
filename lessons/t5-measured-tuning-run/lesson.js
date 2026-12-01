@@ -20,7 +20,7 @@ const steps = [
   {
     short: 'The question', chapter: 'problem', title: 'Did the change help? Start from a run you can repeat',
     body: [
-      `<p>A tuning run answers one question: did this change make my number better, and by how much? We cannot answer it from a story or from a floor. We have to measure, change one thing, and measure again.</p>`,
+      `<p>A tuning run answers one question: did this change make my number better, and by how much? A guess or a calculated best case cannot answer it. We have to measure, change one thing, and measure again.</p>`,
       `<p>The run in this lesson is ours, made on ${RUN_DATE} for lesson 5.18 and saved in the course folder. Setup: ${SETUP}; script ${raw(CMD.script)}. It is not the H100 of the earlier lessons: we have no GPU run, and none is claimed here. Where the H100 appears, it is a floor from our model (lesson 5.12).</p>`,
       `<p>Five moves, one per step below: take a baseline and keep its spread; look for the bottleneck; change one knob; check that your model of the step predicts a new point; say what you could not tell.</p>`,
     ],
@@ -39,7 +39,7 @@ const steps = [
     body: [
       `<p>The server: ${raw(say('runC'))}. Each request asks for the same ${REQ.tokens} tokens, and the request tells the engine to ignore its end token so every round has the same length: ${code('ask')}</p>`,
       `<p>The script does one warm-up pass (${code('warm')}) and then ${REQ.rounds} timed rounds (${code('rounds')}). The number we track is total tokens per second for all requests together. With one request, the ${REQ.rounds} rounds gave ${C.total[1].map(f1).join(', ')}. The median is ${tps(s.one.med)}; the lowest round is ${f1(s.one.lo)} and the highest ${f1(s.one.hi)}.</p>`,
-      `<p>Why keep all of them? One round could have told us ${f1(s.one.lo)} or ${f1(s.one.hi)}, and both are real. Some of the spread is ours: "${say('otherApps')}" llama.cpp's own benchmark tool also repeats each test, five times by default: "${say('reps')}"</p>`,
+      `<p>Why keep all of them? One round could have told us ${f1(s.one.lo)} or ${f1(s.one.hi)}, and both are real. Some of the spread is ours. Our run note says: "${say('otherApps')}" llama.cpp's own benchmark tool also repeats each test, five times by default: "${say('reps')}"</p>`,
     ],
     callout: { kind: 'tip', text: 'Report the median and the lowest and highest round, not one run.' },
     changes: [['+', `median ${tps(s.one.med)}`]], metrics: chips('nothing', `${f1(s.one.lo)} to ${f1(s.one.hi)} tok/s`, `baseline ${tps(s.one.med)}`),
@@ -49,7 +49,7 @@ const steps = [
     short: 'Bottleneck', chapter: 'concept', title: 'Find the bottleneck: the step against its floor',
     body: [
       `<p>A decode <b>step</b> is one pass of the engine that gives each running request one token. The server counts them: "${say('decode')}" With one request, the median round took ${f2(s.one.wall)} s for ${fmtInt(s.one.calls)} steps, so a step took ${ms1(s.one.stepMs)} (our arithmetic: ${EXPR.step}, which includes the short prompt read).</p>`,
-      `<p>The floor for a memory-bound step is ${FORMULA.floor}: ${EXPR.floor} = ${ms2(s.floorMs)} (our arithmetic). The file size is from the download notes ("${say('weights')}"), and Apple says: "${say('apple')}" That is a peak a program may not reach, so the real floor is higher.</p>`,
+      `<p>The floor for a memory-bound step (one limited by how fast the chip reads memory) is ${FORMULA.floor}: ${EXPR.floor} = ${ms2(s.floorMs)} (our arithmetic). The file size is from the download notes ("${say('weights')}"), and Apple says: "${say('apple')}" That is a peak a program may not reach, so the real floor is higher.</p>`,
       `<p>The measured step is ${times(s.overFloor, 1)} the floor. Our reading: reading the weights is not what fills this step. We did not profile, so we do not know what does. Two guesses to test, not findings: many small pieces of GPU work per step, and the CPU preparing each step. A profiler trace is the next measurement.</p>`,
     ],
     callout: { kind: 'warn', text: 'A step far above its floor means a knob that only saves weight reads will not help much.' },
@@ -62,7 +62,7 @@ const steps = [
   {
     short: 'One knob', chapter: 'concept', title: `Change one knob: ${SLOTS} requests at once instead of one`,
     body: [
-      `<p>The knob: how many requests are in flight together. The server has ${SLOTS} slots (${code('slots')}), so up to ${SLOTS} requests share each step. Nothing else changes: same server, same prompt, same ${REQ.tokens} tokens, same ${REQ.rounds} rounds.</p>`,
+      `<p>The knob: how many requests are in flight together. The server has ${SLOTS} slots (${code('slots')}), so up to ${SLOTS} requests share each step (a slot is one place in the server where a request can run). Nothing else changes: same server, same prompt, same ${REQ.tokens} tokens, same ${REQ.rounds} rounds.</p>`,
       `<p>Guess first, so the result can surprise us. If a step cost the same for any number of requests, ${SLOTS} requests would give ${times(SLOTS, 0)}. If a step cost in proportion to the requests, we would get no gain. The truth is between.</p>`,
       `<p>Measured, total tokens per second: one request ${tps(s.one.med)} (${range(s.one)}); two ${tps(s.two.med)}; ${SLOTS} requests ${tps(s.four.med)} (${range(s.four)}). The gain is ${times(s.gain4)}, ${pct(s.linearShare)} of the ${times(SLOTS, 0)} ceiling. The ranges do not touch: the lowest ${SLOTS}-request round (${f1(s.four.lo)}) is above the highest one-request round (${f1(s.one.hi)}), so even the worst pairing is a gain of ${times(s.worstGain)}. Same server, same prompt, same rounds, and the ranges do not touch, so we believe the gain.</p>`,
     ],
@@ -112,7 +112,7 @@ const steps = [
     short: 'How many rounds', chapter: 'concept', title: 'How big must a change be to show?',
     body: [
       `<p>No difference seen is not no difference. With the spread we saw (about plus or minus ${pct(NOISE)} around the middle at one request) we can ask how often two sets of ${SIM.rounds} rounds look apart (the lowest round of one set above the highest of the other) when we know the truth.</p>`,
-      `<p>Our simulation (Park-Miller random numbers, ${fmtInt(SIM.trials)} repeats each, noise ${pct(NOISE)} assumed from the spread, not measured): when nothing changed, the sets looked apart ${pct(s.sim[0].share, 1)} of the time. When the true gain was ${times(s.sim[1].ratio, 1)}, ${pct(s.sim[1].share, 0)}. When it was our ${times(s.sim[2].ratio)}, ${pct(s.sim[2].share, 0)}.</p>`,
+      `<p>Our simulation (a computer test with fixed pseudo-random numbers, Park-Miller, ${fmtInt(SIM.trials)} repeats each, noise ${pct(NOISE)} assumed from the spread, not measured): when nothing changed, the sets looked apart ${pct(s.sim[0].share, 1)} of the time. When the true gain was ${times(s.sim[1].ratio, 1)}, ${pct(s.sim[1].share, 0)}. When it was our ${times(s.sim[2].ratio)}, ${pct(s.sim[2].share, 0)}.</p>`,
       `<p>So ${SIM.rounds} rounds can only show a big gain; a small one hides in the noise. In the context-size test a small real effect of the context size could hide. More rounds, or a quieter machine, would narrow the spread. Lesson 5.48 has the benchmarking rules for a serving test.</p>`,
     ],
     callout: { kind: 'insight', text: 'A small gain needs many rounds or a quiet machine; five noisy rounds only show big ones.' },

@@ -188,7 +188,7 @@ export function quiz() {
   const s = story();
   return [
     { q: 'What does Newton-Schulz do to the update matrix?',
-      a: `It pushes every singular value toward the same size (the stretch of the matrix along each of its directions). In our toy the spread between the largest and smallest fell from ${f2(s.spread(s.first))} to ${f2(s.spread(s.last))} after ${NS.steps} steps (our arithmetic, 64-bit). The post says it "${say('jOrtho')}".` },
+      a: `It pushes every singular value toward the same size (the stretch of the matrix along each of its directions). In our toy the spread between the largest and smallest fell from ${f2(s.spread(s.first))} to ${f2(s.spread(s.last))} after ${NS.steps} steps (our arithmetic, 64-bit). The post puts it this way: "${say('jOrtho')}".` },
     { q: 'Why is the final toy matrix not exactly orthogonal?',
       a: `The three numbers a, b, c are tuned for speed, not for landing exactly on one. In our toy the leftover error ${f4(s.last.err)} is not zero, and the singular values sit between ${f4(Math.min(...s.last.sv))} and ${f4(Math.max(...s.last.sv))}. The post runs it in ${CMD.bf16}, where this is good enough (our reading).` },
     { q: `For Qwen3-8B, how much optimizer memory does Muon save over AdamW with 32-bit states, and why not half?`,

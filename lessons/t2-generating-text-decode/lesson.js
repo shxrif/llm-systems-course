@@ -35,7 +35,7 @@ const steps = [
   {
     short: 'The loop', chapter: 'concept', title: 'The loop in real code',
     body: [
-      `<p>Hugging Face Transformers ${TF} has the loop in <code>generate</code>. Its core, in order: the loop runs "${say('loop')}" until every sequence is finished; the model runs; the code keeps the scores of the last position only, "${say('logits')}"; then it chooses the token, either the highest-scoring one, "${say('argmax')}", or a random draw from the odds, "${say('multinomial')}"; it appends the choice to the text, "${say('append')}"; and it checks the stop rules, "${say('stopping')}"</p>`,
+      `<p>Hugging Face Transformers ${TF} has the loop in <code>generate</code>. Its core is below, in order; each quote is one line of its code, and a line may be cut short. The loop runs "${say('loop')}" until every sequence is finished. The model runs. The code keeps the scores of the last position only, "${say('logits')}". Then it chooses the token, either the highest-scoring one, "${say('argmax')}", or a random draw from the odds, "${say('multinomial')}". It appends the choice to the text, "${say('append')}". And it checks the stop rules, "${say('stopping')}"</p>`,
       `<p>Taking the highest score each time is called <b>greedy</b> decoding; drawing at random from the odds is <b>sampling</b> (lesson 5.5 shows what a serving engine adds on top). Either way the loop is the same, and only the choosing line changes.</p>`,
       `<p>That is all of text generation. Everything else in this lesson is about doing this loop fast.</p>`,
     ],
@@ -69,7 +69,7 @@ const steps = [
     body: [
       `<p>The simplest loop gives the model the whole text again at every step. In Hugging Face's table, without a cache: "${say('withoutCache')}" Each step then pushes the prompt and everything written so far through the whole network, to use one position of the result.</p>`,
       `<p>Count the work in <b>token-forwards</b> (one token passing through the network once; our unit). In our toy below, a prompt of ${fmtInt(TOY.prompt.length)} tokens and ${fmtInt(TOY.newTokens)} new ones cost ${fmtInt(t.forwardsNo)} token-forwards this way.</p>`,
-      `<p>The chat of our story has a prompt of ${fmtInt(s.p)} tokens and an answer of ${fmtInt(s.n)} tokens. Step number <i>i</i> pushes the prompt plus the <i>i</i> tokens written so far. Over ${fmtInt(s.n)} steps: ${EXPR.naive} token-forwards (formula: ${FORMULA.naive}, our arithmetic). The number grows with the square of the answer length.</p>`,
+      `<p>The chat of our story has a prompt of ${fmtInt(s.p)} tokens and an answer of ${fmtInt(s.n)} tokens. Step number <i>i</i> pushes the prompt plus the <i>i</i> tokens written so far. Over ${fmtInt(s.n)} steps: ${EXPR.naive} token-forwards (formula: ${FORMULA.naive}, where p is the prompt length and n the answer length; our arithmetic). The number grows with the square of the answer length.</p>`,
     ],
     callout: { kind: 'warn', text: 'Starting over every step makes the work grow with the square of the length.' },
     changes: [['-', `${fmtInt(s.noCache)} token-forwards for one chat`]], metrics: chips('every step', `${fmtInt(s.noCache)} token-forwards`, 'the same keys, again'),

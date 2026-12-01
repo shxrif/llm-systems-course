@@ -33,7 +33,7 @@ const steps = [
   {
     short: 'A fair test', chapter: 'concept', title: 'What a fair test looks like',
     body: [
-      `<p>A fair test changes only the data. The FineWeb authors describe theirs: "${say('fwSetup')}"</p>`,
+      `<p>A fair test changes only the data. Such a test is called an ablation: you swap one thing and see what changes. The FineWeb authors describe theirs: "${say('fwSetup')}"</p>`,
       `<p>Their larger run: "${say('fwLarge')}". The compute of that run is ${raw(FORMULA.flops)} = ${raw(EXPR.abl)} = ${sci(s.ablC)} floating-point operations (FLOPs; our arithmetic with our shorthand for compute). It is the same number whichever pool the tokens came from.</p>`,
       `<p>That is why this kind of test is the one to look for: both sides pay the same bill, so a difference in score is a difference in data. A test where the clean side also trained on fewer tokens, or fewer GPU hours, proves something else.</p>`,
     ],
@@ -82,7 +82,7 @@ const steps = [
   {
     short: 'What it drops', chapter: 'concept', title: 'Cleaner can mean narrower',
     body: [
-      `<p>A filter keeps what its scorer likes. The authors found the threshold has a price: they chose "${say('fwThr')}". The cut-off is a score from zero to five that the classifier gives each page; higher keeps less.</p>`,
+      `<p>A filter keeps what its scorer likes. The authors found the threshold has a price: they chose "${say('fwThr')}". HellaSwag is a common-sense multiple-choice test. The cut-off is a score from zero to five that the classifier gives each page; higher keeps less.</p>`,
       `<p>The domain check shows the same trade: "${say('fwDomain')}" (perplexity is how surprised a model is by text; lower means less surprise.) Our reading: a pool can be better for exams and worse for broad web text.</p>`,
       `<p>Not every cleaning step helped either. On global deduplication the authors report: "${say('fwDedup')}" Our reading: more cleaning is a set of separate bets, each to be tested, not one dial to turn up.</p>`,
     ],
@@ -100,7 +100,7 @@ const steps = [
     short: 'Duplicates', chapter: 'concept', title: 'Duplicates: cheap to remove',
     body: [
       `<p>The cheapest kind of cleaning is removing text that appears many times. Lee et al. measured it: "${say('leeShare')}". So between ${LEED.c4}% and ${LEED.news}% of the examples were near copies of another, and removing them leaves the rest.</p>`,
-      `<p>Their claim: "${say('leeAbs')}" Note what is claimed: less memorised text and fewer steps to reach the same accuracy, not a lower loss on every test.</p>`,
+      `<p>The paper's claim: "${say('leeAbs')}" Note what is claimed: less memorised text and fewer steps to reach the same accuracy, not a lower loss on every test.</p>`,
       `<p>And a caveat in the same paper: "${say('leePpl')}" Our reading: a validation example that also sits in the training set is easier for a model that trained on it, so the model trained on the original data scores better there. Dropping the copies removes that advantage; that is partly the point, since it was not skill.</p>`,
     ],
     callout: { kind: 'insight', text: 'Removing copies throws away little and removes a shortcut.' },
@@ -142,7 +142,7 @@ const steps = [
   {
     short: 'phi-1', chapter: 'concept', title: 'phi-1: a small clean pool taken far',
     body: [
-      `<p>Gunasekar et al. trained a small code model: "${say('phiAbs')}". Its pool came from a classifier trained on labels from a large model ("${say('phiFilter')}") plus text written by a large model. Their comparison holds the model size fixed: "${say('phiCmp')}" Our division: the clean run used ${f2(s.tokRatio)} of the tokens and ${f2(s.hourRatio)} of the GPU hours of the plain-data run. The paper shows the plain-data score in a bar chart; we did not read it off.</p>`,
+      `<p>Gunasekar et al. trained a small code model: "${say('phiAbs')}". Its pool came from a classifier trained on labels from a large model ("${say('phiFilter')}") plus text written by a large model. Their comparison holds the model size fixed (The Stack+ is the plain code data the other model trained on): "${say('phiCmp')}" Our division: the clean run used ${f2(s.tokRatio)} of the tokens and ${f2(s.hourRatio)} of the GPU hours of the plain-data run. The paper shows the plain-data score in a bar chart; we did not read it off.</p>`,
       `<p>The paper says its base model "${say('phiBase')}". It also repeated its pool heavily: "${say('phiEpochs')}", with ${PHID.epochs} passes, ${f1(s.phiOver)} times the ${MUED.cap}-pass limit above. We did not find a test of what those repeats cost it in the text we saved.</p>`,
       `<p>Three limits on the story. The paper says "${say('phiNarrow')}": writing short Python functions from their descriptions, scored on coding benchmarks. The paper's comparison table lists dataset sizes, not training tokens, so we do not compute a compute ratio against larger models (our division of dataset sizes is ${f1(s.poolRatio)} times, the paper says "${say('phiSmall')}"). And the cost of the large model that wrote and labelled the data is not counted.</p>`,
     ],
@@ -159,7 +159,7 @@ const steps = [
     short: 'Which to keep', chapter: 'concept', title: 'Which examples to keep',
     body: [
       `<p>Sorscher et al. ask which training examples to keep when you can only keep some. Their theory predicts: "${say('sorHard')}" The reason in one line: with little data you need the typical cases first; with plenty, the typical ones are already covered and the hard ones teach more (our reading).</p>`,
-      `<p>Their motivation for caring, citing another paper's language-model scaling curve rather than a run of their own: "${say('sorPower')}" Pruning well might beat that. They report that "${say('sorWhere')}".</p>`,
+      `<p>Their motivation for caring, citing another paper's language-model scaling curve rather than a run of their own (loss in nats is the model's average surprise per token; lower is better): "${say('sorPower')}" Pruning well might beat that. They report that "${say('sorWhere')}".</p>`,
       `<p>Two limits. These are image classifiers, not language models, so the rule is a hint for text, not a result. And choosing what is hard needs a scorer. In their test of ten pruning metrics on ImageNet, the authors found that "${say('sorMetric')}". Our reading: for web text, a cheap classifier like FineWeb-Edu's is the practical version, and you test it on your own model.</p>`,
     ],
     callout: { kind: 'tip', text: 'How much data you start with changes which examples are worth keeping.' },

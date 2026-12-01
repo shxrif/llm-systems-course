@@ -33,7 +33,7 @@ const steps = [
     short: 'Price per token', chapter: 'concept', title: 'A served token costs a third of a trained one',
     body: [
       `<p>The paper uses the standard rule: "${say('flops')}". A <b>FLOP</b> is one step of arithmetic; <b>N</b> is the number of parameters (the learned numbers in the model). Training runs the model forward and then backward, so a trained token costs ${SIX} per parameter. Serving only runs forward, so a served token costs ${INF}.</p>`,
-      `<p>So one served token costs ${f2(s.oneThird)} of a trained token, our arithmetic: ${EXPR.even}. A model that is served has no discount, though: it serves far more tokens than it trained on.</p>`,
+      `<p>So one served token costs ${f2(s.oneThird)} of a trained token, our arithmetic: ${EXPR.even}. That discount does not make serving cheap, though: a model people use serves far more tokens than it trained on.</p>`,
     ],
     callout: { kind: 'tip', text: `Rule of thumb: ${FORMULA.train}; ${FORMULA.serve}.` },
     changes: [['+', 'two prices per token']], metrics: chips('one token', `${SIX} train, ${INF} serve`, 'cheaper each'),
@@ -55,8 +55,8 @@ const steps = [
   {
     short: 'Not dollars', chapter: 'concept', title: 'FLOPs are not dollars: utilization differs',
     body: [
-      `<p><b>Utilization</b> (MFU) is the share of a GPU's peak arithmetic that you really use (lesson 7.9). The paper: "${say('mfuInf')}" in serving, "${say('mfuTr')}" (the paper cites other studies for both). Its reason: "${say('smallBatch')}". Llama 3's paper reports ${say('l3Mfu')} for training, on Llama 3 405B with H100 GPUs.</p>`,
-      `<p>If a served FLOP costs more than a trained FLOP, serving passes training sooner. The paper's own check, in its setup (an inference demand of two trillion tokens, A100 GPUs, serving after eight-bit quantization, Lambda Labs prices), on a Chinchilla-70B model: "${say('extra')}", and "${say('fifty')}".</p>`,
+      `<p><b>Utilization</b> (MFU) is the share of a GPU's peak arithmetic that you really use (lesson 7.9). The paper: "${say('mfuInf')}" in serving, "${say('mfuTr')}" (the paper cites other studies for both). Its reason: "${say('smallBatch')}". For comparison, Llama 3's paper says of its own training (Llama 3 405B, H100 GPUs): ${say('l3Mfu')}.</p>`,
+      `<p>If a served FLOP costs more than a trained FLOP, serving passes training sooner. The paper's own check, in its setup (an inference demand of two trillion tokens, A100 GPUs, serving after eight-bit quantization (storing the model's numbers in fewer bits), Lambda Labs prices), on a Chinchilla-70B model: "${say('extra')}", and "${say('fifty')}".</p>`,
       `<p>Our assumption, not a measurement: training at ${f2(A.trainMfu)} (lesson 7.9's middle value) and serving at ${A.serveMfu.map(f2).join(', ')}, with the same price per GPU-hour for both. The break-even for the Chinchilla run then falls from ${tn(s.evenMfu[0].tokens)} to ${tn(s.evenMfu[1].tokens)} and ${tn(s.evenMfu[2].tokens)} served tokens. The paper also notes serving can be cheaper if you quantize: "${say('quant')}" (lesson 7.14).</p>`,
     ],
     callout: { kind: 'warn', text: 'Never borrow a serving utilization from another setup: measure yours, with your batch, engine and hardware.' },
@@ -95,7 +95,7 @@ const steps = [
     short: 'Tokens per parameter', chapter: 'concept', title: 'How far past the rule of twenty?',
     body: [
       `<p>The rule of thumb is ${RATIO} tokens per parameter (lesson 7.5). The Chinchilla run sits on it. Our arithmetic for two real models, using the paper's token counts: Llama 2 7B has ${fmtInt(Math.round(s.real[1].ratio))} tokens per parameter (${times(s.real[1].over, 1)} the rule); Llama 3 8B has ${fmtInt(Math.round(s.real[2].ratio))} (${times(s.real[2].over, 1)}).</p>`,
-      `<p>Our solver's models (same loss, FLOPs only): ${s.flops.map((r) => `${fmtInt(Math.round(r.ratio))} at ${tn(r.demand, 0)} served`).join(', ')}. So real models are in the same range as the answers for large serving demand. Our sources do not say how Llama's makers chose their sizes, so this is a comparison, not an explanation.</p>`,
+      `<p>Tokens per parameter for our solver's models (same loss, FLOPs only): ${s.flops.map((r) => `${fmtInt(Math.round(r.ratio))} at ${tn(r.demand, 0)} served`).join(', ')}. So real models are in the same range as the answers for large serving demand. Our sources do not say how Llama's makers chose their sizes, so this is a comparison, not an explanation.</p>`,
     ],
     callout: { kind: 'tip', text: `Tokens per parameter = tokens trained ÷ parameters. The rule of thumb is ${RATIO}; serving-heavy plans go far beyond.` },
     changes: [['~', 'far above twenty tokens per parameter']], metrics: chips('tokens ÷ parameters', `${RATIO} is the rule`, `up to ${fmtInt(Math.round(s.real[2].ratio))}`),

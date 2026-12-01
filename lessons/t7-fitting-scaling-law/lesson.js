@@ -21,7 +21,7 @@ const steps = [
     short: 'Six runs', chapter: 'problem', title: 'Six runs and one question',
     body: [
       `<p>You trained ${s.count6} small language models, each twice the size of the one before, and wrote down the final <b>loss</b> of each (how wrong the next-word guesses are, lower is better, lesson 0.6). A <b>parameter</b> is one learned number, and the size of a model is how many it has.</p>`,
-      `<p>Our running example for this track is a made-up family of models. We made the losses with a seeded simulation (${raw(CMD.seed)}) from a curve whose floor we know, so every fit can be checked against the truth. The sizes run from ${fmtInt(first.n)} to ${fmtInt(last.n)} parameters. Nothing here is a GPU run. The question: what loss will a model ${s.farFactor} times bigger than the biggest get, before you pay to train it?</p>`,
+      `<p>Our running example for this track is a made-up family of models. We made the losses with a seeded simulation (a number-scrambling rule: ${raw(CMD.seed)}, where mod means the remainder after dividing) from a curve whose floor we know, so every fit can be checked against the truth. The sizes run from ${fmtInt(first.n)} to ${fmtInt(last.n)} parameters. Nothing here is a GPU run. The question: what loss will a model ${s.farFactor} times bigger than the biggest get, before you pay to train it?</p>`,
     ],
     callout: { kind: 'insight', text: 'A fit is a curve through a few points, built so that you can extend it. The hard part is choosing the shape.' },
     changes: [['+', `${s.count6} runs, sizes ${fmtInt(first.n)} to ${fmtInt(last.n)}`]], metrics: chips('final losses', 'none yet', `${s.farFactor} times bigger?`),
@@ -40,7 +40,7 @@ const steps = [
   {
     short: 'A floor', chapter: 'concept', title: 'Add a floor to the curve',
     body: [
-      `<p>The fix is to give the curve a floor: ${raw(FORMULA.law)}. Three numbers. <b>E</b> is the floor, the loss the curve levels off at. <b>A</b> sets how big the shrinking part is. <b>alpha</b> (the exponent) says how fast that part shrinks as N, the number of parameters, grows. Hoffmann et al. describe the floor as a term that "${say('floor')}" Kaplan et al. fit a plain power law and write that "${say('flatten')}"</p>`,
+      `<p>The fix is to give the curve a floor: ${raw(FORMULA.law)}. Three numbers. <b>E</b> is the floor, the loss the curve levels off at. <b>A</b> sets how big the shrinking part is. <b>alpha</b> (the exponent) says how fast that part shrinks as N, the number of parameters, grows. Hoffmann et al. describe the floor in these words: "${say('floor')}" Kaplan et al. fit a plain power law and write that "${say('flatten')}"</p>`,
       `<p>For our toy we use ${raw(EXPR.truth)}, so the floor is ${f2(TRUTH.E)} and the exponent ${TRUTH.alpha}. We rounded these near the values Hoffmann et al. report for their own fitted loss (floor ${f2(REPORTED.hoffmannBody.E)}, A ${f1(REPORTED.hoffmannBody.A)}, exponent ${f2(REPORTED.hoffmannBody.alpha)}), but the toy is ours, not their model. We also treat the loss as a function of N alone, as if each run had enough data. The full form with a second term for data (${raw(FORMULA.full)}) comes in lesson 7.5.</p>`,
     ],
     callout: { kind: 'insight', text: 'Floor plus power law: E is where the curve ends up, A and alpha say how it gets there.' },
@@ -83,7 +83,7 @@ const steps = [
   {
     short: 'In papers', chapter: 'concept', title: 'What the papers do instead',
     body: [
-      `<p>Hoffmann et al. do not loop over floors. They fit every number at once, by minimising the gap "${say('method')}" <b>L-BFGS</b> is a standard routine that walks downhill on the error. It can get stuck in a shallow dip, so they write: "${say('inits')}" They also use the <b>Huber loss</b>, which counts a small gap as a square but a large gap less harshly, so one odd run does not drag the curve (our reading). They say it "${say('robust')}"</p>`,
+      `<p>Hoffmann et al. do not loop over floors. They fit every number at once, by minimising the gap "${say('method')}". <b>L-BFGS</b> is a standard routine that walks downhill on the error. It can get stuck in a shallow dip, so they write: "${say('inits')}" They also use the <b>Huber loss</b>, which counts a small gap as a square but a large gap less harshly, so one odd run does not drag the curve (our reading). They say the Huber loss "${say('robust')}"</p>`,
       `<p>Our reading: our floor loop is the same idea with one dial instead of five. Both ask which numbers leave the smallest gap, and both can only be trusted if the search really finished. The next steps are the checks that matter more than the method.</p>`,
     ],
     callout: { kind: 'insight', text: 'Fit everything at once, from many starting points, with a loss that ignores a stray run.' },

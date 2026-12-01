@@ -21,7 +21,7 @@ const steps = [
     body: [
       `<p>Temperature zero means greedy decoding: at each step the model takes its single most likely token (lesson 5.5). With the same weights and the same prompt you would expect the same text every time.</p>`,
       `<p>Thinking Machines Lab tested this. Setup: "${q('tmlSetup')}", with one prompt and ${fmtInt(TML.tokens)} tokens each. Result: "${q('tmlUnique')}" The completions were identical for the first ${fmtInt(TML.identical)} tokens. "${q('tmlDiverge')}" At that token, "${q('tmlSplit')}" one continuation "${q('tmlSplit2')}" another. The part of the post we saved does not name the GPU.</p>`,
-      `<p>The cause is not the sampler. With their batch-invariant kernels: "${q('tmlAllSame')}" We follow the question on our running example, Qwen3-8B on one H100 with vLLM ${VERSION}: why does the answer depend on the neighbours, what does the fix cost, and how do you catch it?</p>`,
+      `<p>The sampler is not the cause. Their report on switching to batch-invariant kernels: "${q('tmlAllSame')}" Three questions follow, on our running example (Qwen3-8B on one H100 with vLLM ${VERSION}): why does the answer depend on the neighbours, what does the fix cost, and how do you catch it?</p>`,
     ],
     callout: { kind: 'insight', text: 'Temperature zero fixes the sampler. It does not fix the arithmetic under it.' },
     changes: [['+', `${fmtInt(TML.unique)} different texts from one prompt`]], metrics: chips(`${fmtInt(TML.completions)} completions`, 'not the sampler', `${fmtInt(TML.unique)} unique texts`),
@@ -173,7 +173,7 @@ const steps = [
     short: 'Checklist', chapter: 'result', title: 'What to remember',
     body: [
       `<p>Why: floating-point sums depend on the order of additions, and GPU kernels choose the order from the number of rows, which depends on the load. Where: matmul (split along the sum, smaller instructions) and decode attention (split-KV). What it looks like: the last digits change for almost every number and the text changes only when two top candidates nearly tie, rarely per token but often over a long answer.</p>`,
-      `<p>The fix is real but not free: ${code('envDef')} turned on in vLLM ${VERSION}, in beta, with a speed price that Thinking Machines measured at ${times(s.tml.slowBetter)} to ${times(s.tml.slowDet)} on Qwen3-8B (their kernels, not vLLM's). Other numeric faults, like approximate top-k or FP8 accumulation, need tests that vary batch size and context length.</p>`,
+      `<p>The fix is real but not free. In vLLM ${VERSION} it is a switch (${code('envDef')} by default) that is in beta, with a speed price that Thinking Machines measured at ${times(s.tml.slowBetter)} to ${times(s.tml.slowDet)} on Qwen3-8B (their kernels, not vLLM's). Other numeric faults, like approximate top-k or FP8 accumulation, need tests that vary batch size and context length.</p>`,
       `<p>Next: long prompts without stalls (lesson 5.12).</p>`,
     ],
     callout: { kind: 'tip', text: 'Decide if you need the same bits at any load. If you do, switch it on and test; if not, watch quality.' },

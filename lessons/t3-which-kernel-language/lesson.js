@@ -53,7 +53,7 @@ const steps = [
     short: 'Tile count', chapter: 'concept', title: 'The tile you pick sets how many programs there are',
     body: [
       `<p>Take the gate projection of one Qwen3-8B layer: the output has ${fmtInt(QWEN.ffn)} columns, one row per token. ${FORMULA.programs}. A <b>streaming multiprocessor</b> (SM) is one of the GPU's compute blocks. NVIDIA says: "${say('sms')}"</p>`,
-      `<p>One token, a ${tile(TILES[1])} tile (one of the tiles in the autotune list of Triton's matmul tutorial): ${EXPR.programs} programs. That is fewer than ${SMS}, so at least ${s.rows[1].idle} SMs have nothing to run. A narrower tile gives more programs: ${s.rows[2].programs} at ${tile(TILES[2])} and ${s.rows[3].programs} at ${tile(TILES[3])} (our what-ifs). The two tiles in the tutorial's list read ${code('mmCfgB')} and ${code('mmCfgA')}.</p>`,
+      `<p>One token, a ${tile(TILES[1])} tile (one of the tiles in the autotune list of Triton's matmul tutorial): ${EXPR.programs} programs. That is fewer than ${SMS}, so at least ${s.rows[1].idle} SMs have nothing to run. A narrower tile gives more programs: ${s.rows[2].programs} at ${tile(TILES[2])} and ${s.rows[3].programs} at ${tile(TILES[3])} (our what-ifs). Two entries from that list, as the tutorial writes them:${code('mmCfgB')} and ${code('mmCfgA')}.</p>`,
       `<p>With ${fmtInt(PREFILL)} tokens at once, ${EXPR.prefill} programs, about ${s.prefill.rounds} rounds on ${SMS} SMs, ${pct(s.prefill.fill)} of the slots used. Both are our arithmetic, counting one program per SM at a time; a real SM can hold several, but the idle count for one token does not depend on it. We have not timed anything. The point: tile size is a parameter every one of these languages asks you to choose or search for, and it can matter before any clever instruction does.</p>`,
     ],
     callout: { kind: 'tip', text: 'Count the programs against the SMs before you blame the language.' },
@@ -65,7 +65,7 @@ const steps = [
     body: [
       `<p>Three things happen inside a tile. <b>Layout</b>: where each number sits across threads, registers and shared memory. <b>Data movement</b>: how tiles get from main memory (HBM) to the chip, for example with the TMA, a copy engine on Hopper. <b>Scheduling</b>: which copies and maths overlap. A <b>warp</b> is a group of threads that run together; fast Hopper kernels give warps different jobs.</p>`,
       `<p>Triton, in the words of Triton's own Gluon tutorial: "${say('gluonDefers')}" Gluon is the same stack with the opposite deal: "${say('gluonExposed')}" CuTe and ThunderKittens sit on the same side as Gluon. TileLang's news list reads "${say('tlWarp')}" so it sits near Triton. Helion goes one step further and searches the settings for you.</p>`,
-      `<p>Our reading, from the sources of the next steps: more control gives you the chance to reach the hardware's limit, and the duty to get every detail right. It is a ladder, not a ranking. The table is our summary of the README lines we quote later.</p>`,
+      `<p>Our reading, from the sources quoted in the next steps: more control gives you the chance to reach the hardware's limit, and the duty to get every detail right. It is a ladder, not a ranking. The table is our summary of the README lines we quote later.</p>`,
     ],
     callout: { kind: 'insight', text: 'Pick how many of layout, copies and scheduling you want to own.' },
     changes: [['+', 'a ladder from compiler to you']], metrics: chips('layout, copies, timing', 'who owns each', 'control vs. effort'),

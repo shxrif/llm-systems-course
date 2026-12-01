@@ -70,7 +70,7 @@ const steps = [
   {
     short: 'A layer', chapter: 'concept', title: 'What the GPU lane holds for one layer',
     body: [
-      `<p>Hugging Face's Qwen3 code builds each layer from linear layers, which are weight matrices applied to the hidden vector: ${code('qProj')} and, in the same way, the key, value and output matrices (the output one starts ${code('oProj')}). Then the MLP: ${code('mlpLine')} The model ends with ${code('lmHead')}</p>`,
+      `<p>Hugging Face's Qwen3 code builds each layer from linear layers, which are weight matrices applied to the hidden vector. The query matrix is ${code('qProj')} The key, value and output matrices are built the same way (the output one starts ${code('oProj')}). Then comes the MLP, the layer's feed-forward block, written as ${code('mlpLine')} The model ends with ${code('lmHead')}</p>`,
       `<p>Our reading: in a decode step with one chat, each of these matrices is read once, so each is one kernel that moves its weights from memory. Our arithmetic from the config (hidden size ${fmtInt(DIMS.hidden)}, MLP width ${fmtInt(DIMS.inter)}): ${LAYER.map(([n]) => `${n.replace('_proj', '')} ${fmtMB(byName(n).bytes)}`).join(', ')}. At ${EXPR.bw} the floor of each is ${FORMULA.floor}: from ${fmtUs(s.minK)} (key and value) to ${fmtUs(s.maxK)} (gate, up, down).</p>`,
       `<p>That is seven kernels per layer. A real trace has more: normalisation, rotary position, attention, the cache write, the activation, the residual adds. We do not list them, because we have not seen a real trace for this setup and will not invent their count or length.</p>`,
     ],
@@ -131,7 +131,7 @@ const steps = [
     body: [
       `<p>Now the whole exercise in one run. The Python cell builds the trace as a list of events (lane, name, start, duration), writes it as JSON, then reads it back the way you would read a trace file: sum the GPU lane, look for gaps, rank the kernels. The CPU needs ${JIT.base} to ${JIT.base + JIT.spread - 1} microseconds per launch, drawn by a seeded generator (Park-Miller, as in earlier lessons). That is our what-if, not a measurement; its mean is ${fmtUs(jit.mean, 2)}.</p>`,
       `<p>Reading it: the step is ${fmtUsMs(jit.wall)} against ${fmtUsMs(jit.busy)} of kernel time, so the GPU is busy ${pct(jit.busyShare)} (${FORMULA.share}). It waited ${fmtInt(jit.waits)} times; the longest wait was ${fmtUs(jit.longest)}. The kernel table is unchanged by the CPU: the same kernels lead it.</p>`,
-      `<p>The lesson of the example: the kernel table looks the same in the fast and slow runs. Only the gaps differ. A profile read from the table alone would miss them.</p>`,
+      `<p>The kernel table looks the same in the fast and slow runs. Only the gaps differ, so a profile read from the table alone would miss them.</p>`,
     ],
     callout: { kind: 'tip', text: 'Same kernels, different step time: the difference is in the gaps, not in the table.' },
     changes: [['+', `${fmtInt(jit.waits)} waits, ${fmtUsMs(jit.idle)} idle`]], metrics: chips('GPU lane', `${pct(jit.busyShare)} busy`, `${fmtInt(jit.waits)} waits`),
@@ -144,7 +144,7 @@ const steps = [
   {
     short: 'A clean trace', chapter: 'concept', title: 'Recording a trace that is not lying',
     body: [
-      `<p>A profile changes the thing it measures, and the first steps are not typical. PyTorch's example says: "${say('warmRun')}" The profiler's schedule does the same job: ${code('schedule')} (written as ${raw(CMD.sched)}). Its code warns when warmup is zero: "${say('noWarmup')}"</p>`,
+      `<p>A profile changes the thing it measures, and the first steps are not typical. PyTorch's example says: "${say('warmRun')}" The profiler's schedule does the same job. Its docs say: ${code('schedule')} (written as ${raw(CMD.sched)}). Its code warns when warmup is zero: "${say('noWarmup')}"</p>`,
       `<p>Options cost something: "${say('shapesCost')}" Turn on shapes and stacks only when you need them. Compiled programs are a special case: "${say('distort')}" Our reading: unless compile time is what you study, profile a compiled model after the compile has finished. And size matters: "${say('bigTrace')}" Our reading: record a few steps, not a whole run.</p>`,
       `<p>For detail inside one kernel the docs point elsewhere: "${say('otherTools')}", such as NVIDIA's Nsight Compute. A trace tells you which kernel to look at; those tools tell you why it is slow inside.</p>`,
     ],

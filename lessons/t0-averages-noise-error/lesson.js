@@ -81,7 +81,7 @@ const steps = [
     short: 'Pairing', chapter: 'concept', title: 'Pair the questions, and watch for groups',
     body: [
       `<p>Both models usually see the same questions. Some are easy and some hard for both. Comparing the models question by question (a <b>paired</b> comparison) cancels that shared difficulty, so the gap has a smaller error. The paper: "${say('paired')}"</p>`,
-      `<p>The other trap is groups. Questions that come in related sets are not independent, so the plain error is too small. The paper: "${say('cluster')}". Its fix is a clustered standard error. Our toy draws every question independently, so it does not show either effect; we state this rather than simulate it.</p>`,
+      `<p>The other trap is groups. Questions that come in related sets are not independent, so the plain error is too small. The paper: "${say('cluster')}". Its fix is a clustered standard error, which counts errors per group of related questions, not per question. A bootstrap, named in the quote, is a way to estimate the error by redrawing the data many times. Our toy draws every question independently, so it does not show either effect; we state this rather than simulate it.</p>`,
     ],
     callout: { kind: 'tip', text: 'Same questions for both models: compare per question, not just the two averages.' },
     changes: [['+', 'paired differences'], ['~', 'grouped questions need care']], metrics: chips('paired runs', 'per-question scores', 'a smaller error'),
@@ -95,8 +95,8 @@ const steps = [
   {
     short: 'Power', chapter: 'concept', title: 'How many questions? Power',
     body: [
-      `<p>The handbook is blunt: "${say('noAnswer')}". Two risks go in. The first is a false alarm: calling a gap real when it is not; the usual limit is ${risk} %. The second, in the handbook's words: "${say('beta')}". <b>Power</b> is the chance of finding a real gap, the usual target is ${powr} %.</p>`,
-      `<p>The handbook gives a sample-size rule for one average. Our reading: for two models it takes this shape, ${raw(FORMULA.need)}, where the first z value is ${f3(Z.alpha)} (for the ${risk} % limit) and the second is ${f3(Z.power)} (for ${powr} % power). Our arithmetic with the toy's rates: variance ${pw.variance}, gap ${pc(s.delta)}, so about ${fmtInt(pw.need)} questions per model, ${f1(s.needVsHundred)} times our ${s.n}.</p>`,
+      `<p>The handbook is blunt: "${say('noAnswer')}". Two risks go in. The first is a false alarm: calling a gap real when it is not; the usual limit is ${risk} %. The second is a miss: calling a real gap not real. In the handbook's words (a null hypothesis is the claim that there is no gap): "${say('beta')}". <b>Power</b> is the chance of finding a real gap, the usual target is ${powr} %.</p>`,
+      `<p>The handbook gives a sample-size rule for one average. Our reading: for two models it takes this shape, ${raw(FORMULA.need)}, where a z value is a standard number from the normal curve's table, the first is ${f3(Z.alpha)} (for the ${risk} % limit) and the second is ${f3(Z.power)} (for ${powr} % power). Our arithmetic with the toy's rates: variance ${pw.variance} (the spread of one difference, squared), gap ${pc(s.delta)}, so about ${fmtInt(pw.need)} questions per model, ${f1(s.needVsHundred)} times our ${s.n}.</p>`,
       `<p>The paper turns the same rule around: "${say('fixed')}" where the Minimum Detectable Effect is "${say('mde')}". With ${s.n} questions ours is ${pc(pw.sims[0].mde)}: ${raw(FORMULA.mde)}.</p>`,
     ],
     callout: { kind: 'insight', text: 'Pick the smallest gap you care about first; the number of questions follows.' },
@@ -110,7 +110,7 @@ const steps = [
     body: [
       `<p>Does the rule work? We ran our toy: for each test size, ${fmtInt(POWER.trials)} fake experiments where B truly beats A by ${pc(s.delta)}, and counted how often the gap was called real (our simulation).</p>`,
       `<p>With ${pw.sims[0].n} questions per model the gap was found ${pc(pw.sims[0].power)} of the time. With ${fmtInt(pw.sims[1].n)}, ${pc(pw.sims[1].power)}. With ${fmtInt(pw.sims[2].n)} it was ${pc(pw.sims[2].power)}, close to the ${powr} % target (the count of ${fmtInt(POWER.trials)} trials makes this figure itself a little noisy).</p>`,
-      `<p>As a check on the rule, the handbook's own one-sided example (a different case) gives ${raw(`(${NIST.z1} + ${NIST.z2})² = ${NIST.example}`)}, about ${Math.ceil(NIST.example)}, while its table for our case (a ${risk} % false-alarm limit and a miss risk of ${f2(NIST.table.beta)}, a shift of one standard deviation) lists ${NIST.table.d1}. Our z values give ${f2(s.zsq)}, rounded up to ${s.nistN1}, the same.</p>`,
+      `<p>As a check on the rule, the handbook's own one-sided example (a different case) gives ${raw(`(${NIST.z1} + ${NIST.z2})² = ${NIST.example}`)}, about ${Math.ceil(NIST.example)}, while its table for our case (a ${risk} % false-alarm limit and a ${f2(NIST.table.beta)} risk of missing a real gap, a shift of one standard deviation) lists ${NIST.table.d1}. Our z values give ${f2(s.zsq)}, rounded up to ${s.nistN1}, the same.</p>`,
     ],
     callout: { kind: 'tip', text: 'A rule of thumb is cheap to test: simulate the experiment and count.' },
     changes: [['+', `power ${pc(pw.sims[2].power)} at ${fmtInt(pw.sims[2].n)}`]], metrics: chips('planning a test', `${fmtInt(POWER.trials)} fake trials`, `${pc(pw.sims[2].power)} found`),
@@ -121,7 +121,7 @@ const steps = [
     short: 'Tails', chapter: 'concept', title: 'Averages hide the tail: percentiles',
     body: [
       `<p>Not every number is a yes or no. Take the time a server takes to answer. Our made-up server answers in ${raw(CMD.lat)} milliseconds (u is a random number between zero and one), so most answers are quick and a few are slow. We simulated ${fmtInt(LAT.n)} requests. Nothing was timed on a real server.</p>`,
-      `<p>A <b>percentile</b> is the value below which that share of requests fall. Our rule: ${raw(FORMULA.nearest)}. Python's standard library offers it too: "${say('pct')}" Results: mean ${ms(st.mean)}, median (p50) ${ms(st.p50)}, p95 ${ms(st.p95)}, p99 ${ms(st.p99)}, the slowest ${ms(st.max)}.</p>`,
+      `<p>A <b>percentile</b> is the value below which that share of requests fall. Our rule: ${raw(FORMULA.nearest)}. Python's standard library offers it too; its documentation says: "${say('pct')}" Results: mean ${ms(st.mean)}, median (p50) ${ms(st.p50)}, p95 ${ms(st.p95)}, p99 ${ms(st.p99)}, the slowest ${ms(st.max)}.</p>`,
       `<p>The mean looks fine. One request in a hundred takes more than ${ms(st.p99)}, which the mean does not show (lesson 5.4 defines p50 and p99 for a real engine).</p>`,
     ],
     callout: { kind: 'insight', text: 'Report the middle and the tail: the mean alone hides the slow requests.' },

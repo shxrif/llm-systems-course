@@ -47,7 +47,7 @@ const steps = [
   {
     short: 'Underflow', chapter: 'concept', title: 'Gradients below the floor become exact zeros',
     body: [
-      `<p>Real gradients are mostly tiny. A histogram of the activation gradients of one detector network (Multibox SSD, collected across all layers in FP32 training) had this in its caption: "${say('mpZeros')}" (Micikevicius et al.). The paper also says why it matters: "${say('mpSmall')}"</p>`,
+      `<p>Many real gradients are tiny. A histogram of the activation gradients of one detector network (Multibox SSD, collected across all layers in FP32 training) had this in its caption: "${say('mpZeros')}" (Micikevicius et al.). The paper also says why it matters: "${say('mpSmall')}"</p>`,
       `<p>To feel the size of it, we made ${fmtInt(GRAD.n)} gradients with sizes spread evenly over powers of two from ${p2(GRAD.lo)} to ${p2(GRAD.hi)}, using a seeded random generator. This is our made-up spread, not a measurement of any model. We rounded each one to FP16 the way the hardware does. At scale one, ${pct(r0.lost)} of them became exactly zero (our arithmetic).</p>`,
       `<p>PyTorch's documentation says the same in one line: "${say('ampFlush')}" The zero is not an error. The optimizer just sees no gradient and the weight never moves.</p>`,
     ],
@@ -71,7 +71,7 @@ const steps = [
   {
     short: 'Overflow', chapter: 'concept', title: 'Too much scale pushes numbers past the ceiling',
     body: [
-      `<p>Why not scale by a huge number? The ceiling. The paper gives the rule for a fixed scale: pick it "${say('mpMax')}" Past that, values become infinity. The paper warns: "${say('mpOver')}"</p>`,
+      `<p>Why not scale by a huge number? The ceiling. The paper gives the rule for a fixed scale: pick it "${say('mpMax')}" Past that, values become infinity (inf). NaN means "not a number", the result of a sum like infinity minus infinity. The paper warns: "${say('mpOver')}"</p>`,
       `<p>Our made-up gradients show the edge (our arithmetic). At ${p2(r14.k)} and at ${p2(r15.k)} nothing overflowed (${pct(r15.over, 2)}). At ${p2(r16.k)} (${fmtInt(r16.S)}), the usual PyTorch starting scale, ${pct(r16.over, 2)} of values overflowed, because our largest gradients are just under two.</p>`,
       `<p>The paper sees the other side too: "${say('mpNoDown')}" So the best scale is the biggest one that does not overflow. It depends on the model, and it moves during training.</p>`,
     ],
@@ -98,7 +98,7 @@ const steps = [
     body: [
       `<p>The second loss happens when the gradient survives. The step is ${raw(FORMULA.step)}. If w is far larger than the update u, the sum falls between two neighbours in the format and rounds back to w. The paper: "${say('mpRatio')}" It explains: "${say('mpShift')}"</p>`,
       `<p>Our rule from the bit counts (our arithmetic): ${raw(FORMULA.absorb)}, where m is the mantissa bits. For a weight of one that is ${fmtInt(s.ratio.fp16)} times the update in FP16, but only ${fmtInt(s.ratio.bf16)} in BF16. For FP32 it is ${fmtInt(s.ratio.fp32)}.</p>`,
-      `<p>We tested it: a weight of ${f1(UPD.w0)} receives the same update ${fmtInt(UPD.steps)} times. With ${u1.u} each time, the weight should reach ${f1(u1.ideal)}. FP16 ends at ${f1(u1.fp16)} and BF16 at ${f1(u1.bf16)}: never moved. FP32 reaches ${f4(u1.fp32)} (our arithmetic).</p>`,
+      `<p>We tested it: a weight of ${f1(UPD.w0)} receives the same update ${fmtInt(UPD.steps)} times. With ${u1.u} each time, the weight should reach ${f1(u1.ideal)}. FP16 ends at ${f1(u1.fp16)} and BF16 ends at ${f1(u1.bf16)}: neither ever moved. FP32 reaches ${f4(u1.fp32)} (our arithmetic).</p>`,
     ],
     callout: { kind: 'insight', text: 'The weight does not need to be large. It only needs to be much larger than the update.' },
     changes: [['-', `update ${u1.u}: weight stuck at ${f1(u1.fp16)}`]], metrics: chips('lost updates', `${fmtInt(s.ratio.fp16)} to one`, 'weight over update, FP16'),

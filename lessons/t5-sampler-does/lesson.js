@@ -54,7 +54,7 @@ const steps = [
   {
     short: 'The order', chapter: 'concept', title: 'The stages run in a fixed order',
     body: [
-      `<p>In vLLM ${VERSION}'s GPU sampler the scores are first copied to a fresh tensor: "${say('fp32')}" (FP32 is ordinary full-size decimal numbers; the model itself computes in BF16). Then the processors run, in a list whose order matters. The code comment: "${say('order')}" so the first two cannot swap places. Next come temperature, min_p, and top_k and top_p, and last the pick. The code comments say it plainly: "${say('applyPen')}" "${say('tempIn')}" "${say('minpIn')}" "${say('topIn')}"</p>`,
+      `<p>In vLLM ${VERSION}'s GPU sampler the scores are first copied to a fresh tensor (a block of numbers held in GPU memory): "${say('fp32')}" (FP32 is ordinary full-size decimal numbers; the model itself computes in BF16). Then the processors run, in a list whose order matters. The code comment: "${say('order')}" so the first two cannot swap places. Next come temperature, min_p, and top_k and top_p, and last the pick. The code comments say it plainly: "${say('applyPen')}" "${say('tempIn')}" "${say('minpIn')}" "${say('topIn')}"</p>`,
       `<p>Order matters because each stage sees what the last one left. A penalty changes which word is on top; temperature changes how far apart the chances are; a filter then cuts using those chances. Swap two stages and the same settings can keep different words. The next four steps take them one by one, on three requests of our toy batch: ${REQS.map((r) => `${r.id}, ${r.label}`).join('; ')}.</p>`,
     ],
     callout: { kind: 'insight', text: 'Penalties, then temperature, then min_p, then top_k and top_p, then the pick.' },
@@ -73,7 +73,7 @@ const steps = [
       `<p>Three penalties work on the scores. Repetition: "${say('repDoc')}" Frequency: "${say('freqDoc')}" Presence: "${say('presDoc')}"</p>`,
       `<p>In code, the repetition rule is "${say('repRule')}" (${FORMULA.rep}); frequency is ${code('freqRule')} (${FORMULA.freq}); presence is ${code('presRule')} (${FORMULA.pres}).</p>`,
       `<p>Toy: the chat so far used "${the}" ${W0} times and "${cat}" once, and the prompt held "${HISTORY.prompt[0]}". Request ${REQS[1].id} sets frequency ${f2(REQS[1].freq)} and presence ${f2(REQS[1].pres)}. "${the}" drops from ${f2(LOGITS[0])} to ${f2(B.stages[1][0])} (${f2(LOGITS[0])} − ${f2(REQS[1].freq)} × ${W0} − ${f2(REQS[1].pres)}); "${a}", never used, stays at ${f2(LOGITS[1])}. The top word changes from "${the}" to "${a}" (our arithmetic). Request ${REQS[0].id} has no penalties and keeps "${the}".</p>`,
-      `<p>Penalties need a count of every token per request. The saved code keeps one whole-vocabulary row for that: ${code('counts')}, so the count row alone is ${fmtInt(s.countsRow)} bytes per request slot at Qwen3-8B's vocabulary (our reading of the shape and the integer type; the file keeps a prompt mask too). If no request in the batch uses a penalty the kernel is skipped: "${say('skipPen')}"</p>`,
+      `<p>Penalties need a count of every token per request. The saved code keeps one whole-vocabulary row for that: ${code('counts')}, so the count row alone is ${fmtInt(s.countsRow)} bytes per request slot at Qwen3-8B's vocabulary (our reading of the shape and the integer type; the file keeps a prompt mask too). If no request in the batch uses a penalty the kernel (the small GPU program that does that work) is skipped: "${say('skipPen')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'Penalties change scores, not just chances, so their strength depends on how big your scores are. Test them on your own prompts.' },
     changes: [['~', `${the}: ${f2(LOGITS[0])} to ${f2(B.stages[1][0])}`]], metrics: chips('scores, per request', `${fmtInt(s.countsRow)} B per slot`, `top word becomes ${a}`),
@@ -128,7 +128,7 @@ const steps = [
     body: [
       `<p>"${say('nDoc')}" In vLLM's current engine the parent request is split into children: ${code('childN')}, and when a seed is set "${say('childSeed')}" (the comment says each child gets a clone with its own seed). Our reading: each child is an ordinary request with its own row of scores, its own draws and its own cache.</p>`,
       `<p>So n answers cost n rows in every step. On our floor model (every sequence's cache read, one H100, the course chat's half-way context): ${s.floorN.map((f) => `n = ${f.n}: ${fmtMs(f.s)}`).join('; ')}. At the widest that is ${times(s.floorN[2].over)} the one-answer step (our arithmetic; the floor counts every sequence's cache read separately). Storing the shared prompt once is lesson 5.9.</p>`,
-      `<p>A seed makes the set repeatable: ${raw(CMD.seed)}. Without temperature above zero the children would be identical, since greedy has nothing to draw.</p>`,
+      `<p>A seed makes the set repeatable: ${raw(CMD.seed)}. At temperature zero the children would be identical, since greedy has nothing to draw.</p>`,
     ],
     callout: { kind: 'tip', text: 'n is not free: each extra answer is another row in every step, even when the prompt is shared.' },
     changes: [['+', 'each answer is its own request']], metrics: chips('engine, per child', `${times(s.floorN[2].over)} step at n = ${s.floorN[2].n}`, 'n different answers'),
@@ -137,7 +137,7 @@ const steps = [
   {
     short: 'Beam search', chapter: 'concept', title: 'Beam search keeps several paths',
     body: [
-      `<p>Hugging Face: "${say('hfBeam')}" In its docs, after some steps it selects the sequence with the highest overall probability. vLLM's SamplingParams doc says: "${say('noOpenAI')}" It is its own call, ${raw(CMD.beam)}, not a sampling option.</p>`,
+      `<p>Hugging Face: "${say('hfBeam')}" The docs add that after some steps it picks the sequence with the highest overall probability. vLLM's SamplingParams doc says: "${say('noOpenAI')}" It is its own call, ${raw(CMD.beam)}, not a sampling option.</p>`,
       `<p>Our reading of the saved loop: every beam goes back to the engine as a one-token request, asking for twice the width in logprobs ("${say('twoW')}"). The loop then ranks all candidates and keeps the best few: ${code('beamKeep')}. Ranking uses ${code('beamScore')} (${FORMULA.beam}); the length-penalty doc: "${say('beamLen')}"</p>`,
       `<p>Toy: first word "${Object.keys(BEAM.first)[0]}" has chance ${f2(Object.values(BEAM.first)[0])}, "${Object.keys(BEAM.first)[1]}" ${f2(Object.values(BEAM.first)[1])}. Greedy takes "${s.beams.greedy.text}" with ${f2(s.beams.greedy.p)}. Beam search of width ${BEAM.width} keeps both first words, tries every second word, and finds "${s.beams.best.text}" with ${f2(s.beams.best.p)}: a better whole, from a first word that looked worse.</p>`,
       `<p>The price: a width-${BEAM.width} beam is ${BEAM.width} rows per step and is sent to the engine as new requests every round (our reading). Whether a repeated prompt is reused from the prefix cache depends on that cache (lesson 5.23); we did not check it for beams.</p>`,

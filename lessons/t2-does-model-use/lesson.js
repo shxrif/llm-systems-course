@@ -61,7 +61,7 @@ const steps = [
   {
     short: 'Toy', chapter: 'concept', title: 'A toy sink: one query, twelve keys',
     body: [
-      `<p>Our toy (seeded; the code cell below runs it): one query looks at ${SINK.keys} keys. Key one is a sink with score ${SINK.sinkScore} and a value of zero. The other ${sk.others} keys have small drawn scores and values.</p>`,
+      `<p>Our toy (seeded; the code cell below runs it): one query looks at ${SINK.keys} keys. Key one is a sink with score ${SINK.sinkScore} and a value of zero. The other ${sk.others} keys have small drawn scores and values. A key's value is the content it hands to the output when it gets weight.</p>`,
       `<p>The sink takes ${pct1(sk.sink)} of the weight and the other ${sk.others} keys share ${pct1(sk.rest)}. The output is ${f3(sk.outWith)}. Now remove the sink and the other keys must share all the weight: each weight grows ${times(sk.scale)} and the output jumps to ${f3(sk.outWithout)}.</p>`,
       `<p>This is our toy, not a measurement of a real model. It shows only the mechanism: take away the parking place and the same query is forced to read the others much harder.</p>`,
     ],
@@ -72,8 +72,8 @@ const steps = [
   {
     short: 'Window', chapter: 'concept', title: 'Why dropping the first tokens breaks the model',
     body: [
-      `<p>An engine can save cache by keeping only the most recent tokens: a sliding <b>window</b>. The paper tested this on Llama-2-13B and reports: "${say('windowFails')}" That is the point where the first tokens are thrown out.</p>`,
-      `<p>The fix was small: "${say('sinkFind')}" And: "${say('fourSinks')}" The paper reports, for Llama-2-13B on one book: "${say('restored')}"</p>`,
+      `<p>An engine can save cache by keeping only the most recent tokens: a sliding <b>window</b> (the paper calls it window attention). The paper tested this on Llama-2-13B and reports: "${say('windowFails')}" That is the point where the first tokens are thrown out.</p>`,
+      `<p>The fix was small: "${say('sinkFind')}" And: "${say('fourSinks')}" The paper reports, for Llama-2-13B on one book: "${say('restored')}" Perplexity is a score of how surprised the model is by the text; lower is better.</p>`,
       `<p>The method, StreamingLLM, keeps ${EXPR.keep} tokens: ${KEEP.sinks} sinks and ${fmtInt(KEEP.recent)} recent ones. That is ${fmtInt(s.tokens)} tokens, ${fmtMB(s.kept)} of Qwen3-8B cache by our arithmetic (${EXPR.cache} bytes per token), against ${fmtGB(s.full)} for all ${fmtInt(s.ctx)} positions: ${times(s.smaller, 0)} less.</p>`,
     ],
     callout: { kind: 'warn', text: 'If you evict old cache, never evict the first few tokens. Test it on your engine; the paper tested its own code.' },

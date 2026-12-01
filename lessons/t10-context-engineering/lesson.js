@@ -50,8 +50,8 @@ const steps = [
   {
     short: 'Re-reading', chapter: 'concept', title: 'Each call sends everything again',
     body: [
-      `<p>The model has no memory between calls. To continue, you send the whole history again. So the work per call grows with the length of the run, even though each turn adds little. Manus reports for its agent: "${say('manusRatio')}" That is about ${CMD.ratio}: the agent reads far more than it writes.</p>`,
-      `<p>An engine can avoid recomputing the unchanged start. vLLM's docs: "${say('apc')}" (lesson 5.23). Hosted APIs do the same: Anthropic's docs describe a cache entry as "${say('hash')}". Only a prefix that is identical from the first token is reused.</p>`,
+      `<p>The model has no memory between calls. To continue, you send the whole history again. So the work per call grows with the length of the run, even though each turn adds little. Manus reports for its agent: "${say('manusRatio')}" So the agent reads far more than it writes.</p>`,
+      `<p>An engine can avoid recomputing the unchanged start. vLLM's docs: "${say('apc')}" (lesson 5.23). Hosted APIs do the same: Anthropic's docs describe a cache entry as "${say('hash')}". Only a prefix (the start of the prompt) that is identical from the first token is reused.</p>`,
       `<p>Our toy, with an ideal cache that serves every unchanged token from the start, the model's own earlier text included: over ${s.a.turns} calls the loop sent ${fmtInt(s.a.sent)} tokens, and only ${fmtInt(s.a.fresh)} were fresh, new since the last call. ${FORMULA.reread} = ${times(s.reread)}. A cached token is cheaper. For Claude Sonnet, Manus's post gives "${say('manusPrice')}" (${EXPR.ratio}). We count cost as ${FORMULA.cost}, which is our arithmetic on their price ratio. The toy ignores three things in a real provider's cache: it expires (lesson 5.23), it has minimum lengths, and on Anthropic's API writing a cache entry costs more than a fresh token (see the prompt-caching docs in Sources). Hit prices also differ by model, so treat the ratio as a round figure from one post.</p>`,
     ],
     callout: { kind: 'insight', text: 'A long history is paid for again on every call, except the part a cache can reuse.' },
@@ -94,7 +94,7 @@ const steps = [
     short: 'Stable start', chapter: 'concept', title: 'First lever: keep the start of the prompt fixed',
     body: [
       `<p>Manus argues: "${say('manusCache')}." The cache reuses only a prefix that is identical, so its rules are about not touching the front of the context. Their list: "${say('stable')}" ("${say('timestamp')}"); "${say('appendOnly')}"; and on serialization, "${say('jsonOrder')}" They add: "${say('tools')}", because tool definitions sit near the front.</p>`,
-      `<p>In our toy, append only never edits earlier text: ${s.a.breaks} cache breaks in ${s.a.turns} calls. If the first line changed on every call, nothing could be reused, and the same run would cost ${fmtInt(s.a.sent)} units instead of ${fmtInt(Math.round(s.a.cost))}: ${times(s.cacheGain)} more (${FORMULA.cost}; our arithmetic on the vendor's price ratio).</p>`,
+      `<p>In our toy, append only never edits earlier text: ${s.a.breaks} cache breaks (a cache break is a call where earlier text changed, so the cache cannot reuse what follows the change) in ${s.a.turns} calls. If the first line changed on every call, nothing could be reused, and the same run would cost ${fmtInt(s.a.sent)} units instead of ${fmtInt(Math.round(s.a.cost))}: ${times(s.cacheGain)} more (${FORMULA.cost}; our arithmetic on the vendor's price ratio).</p>`,
       `<p>This lever removes no content from the context. It is the first one to check, and it is a rule on how you build the prompt, not a feature to switch on.</p>`,
     ],
     callout: { kind: 'tip', text: 'Static things first, new things last, and never edit what is already sent.' },

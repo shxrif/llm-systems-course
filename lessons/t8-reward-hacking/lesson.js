@@ -82,7 +82,7 @@ const steps = [
     body: [
       `<p>Second run: the reward model also adds ${POOL.bonus} to padded replies. At small n nothing is wrong: best-of-n mostly picks good replies, and the human score rises to ${f2(blind.peak.human)} at n ${blind.peak.n}. Then padded replies start winning. At n ${blind.last.n}, ${pct(blind.last.gamed)} of the winners are padded. The reward-model score keeps rising, to ${f2(blind.last.proxy)}, and the human score falls to ${f2(blind.last.human)}, below where we began (${f2(blind.first.human)}). Our arithmetic.</p>`,
       `<p>Gao et al. name this <b>extremal</b> Goodhart: ${qt('extremal')} They give an example that fits our toy: ${qt('extLength')} They expect it to be mostly responsible for the turn in their curves.</p>`,
-      `<p>The best-of-n KL is ${FORMULA.bonKl}, which Gao et al. compute analytically. Their plots use the square root of it as the horizontal axis. In our toy the peak sits at ${f2(blind.peak.kl)} nats, early, and the fall is steep after it.</p>`,
+      `<p>KL (lesson 8.14) measures how far the policy has moved from where it started; nats is its unit. The best-of-n KL is ${FORMULA.bonKl}, which Gao et al. compute analytically. Their plots use the square root of it as the horizontal axis. In our toy the peak sits at ${f2(blind.peak.kl)} nats, early, and the fall is steep after it.</p>`,
     ],
     callout: { kind: 'warn', text: 'The reward kept rising the whole time. Only a check the policy does not train on shows the turn.' },
     changes: [['~', 'the reward model now overrates padded replies']], metrics: chips(`${f2(blind.last.proxy)} at the end`, `peak ${f2(blind.peak.human)}`, `ends ${f2(blind.last.human)}`),
@@ -91,7 +91,7 @@ const steps = [
   {
     short: 'Length', chapter: 'concept', title: 'What it looks like in real runs: length',
     body: [
-      `<p>In our toy, padded replies are long, so the mean length of the winners climbs from ${len0} to ${len1} tokens as n grows. Length is one real example, and the one Singhal et al. studied. Singhal et al. trained reward models and ran PPO on three preference datasets. Their setup: ${qt('siSetup')} as the base for all experiments, with LoRA to make PPO fit. Their findings: ${qt('lenCorr')} And ${qt('lenPpo')}</p>`,
+      `<p>In our toy, padded replies are long, so the mean length of the winners climbs from ${len0} to ${len1} tokens as n grows. Length is one real example, and the one Singhal et al. studied. Singhal et al. trained reward models and ran PPO (the reinforcement-learning method from lesson 8.13) on three preference datasets. Their setup: ${qt('siSetup')} as the base for all experiments, with LoRA (a way to train only a small added part of the model, so it fits in memory) to make PPO fit. Their findings: ${qt('lenCorr')} And ${qt('lenPpo')}</p>`,
       `<p>How much of the gain was only length? ${qt('lenShare')} (their measure; the other setting in their study, Stack, behaved differently). A reward based on length alone, with no learned reward model: ${qt('lenOnly')} They place the main cause with the reward model: ${qt('lenSource')}</p>`,
       `<p>So when the policy's replies get longer while the reward rises, ask whether the reward model is paying for length. Our reading: this is the cheapest of the checks to run, and the first to try.</p>`,
     ],

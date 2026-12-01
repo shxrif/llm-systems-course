@@ -42,7 +42,7 @@ const steps = [
   {
     short: 'All tokens', chapter: 'concept', title: 'An answer needs every token',
     body: [
-      `<p>Exact match needs "${say('allTokens')}". If each token is right with chance p, and the tokens are independent (our simplification), the whole answer is right with chance p multiplied by itself once per token: ${raw(EXPR.all)}. For ${tokens(s.L)}, that is p to the fifth power.</p>`,
+      `<p>Schaeffer et al. describe exact match as a score "${say('allTokens')}". If each token is right with chance p, and the tokens are independent (our simplification), the whole answer is right with chance p multiplied by itself once per token: ${raw(EXPR.all)}. For ${tokens(s.L)}, that is p to the fifth power.</p>`,
       `<p>Schaeffer et al. find the same pattern in real outputs: "${say('geometric')}". Geometric means each extra token multiplies the score by about p, so it falls fast.</p>`,
       `<p>Here are both columns for our family. At ${s.beforeLabel} one token is right ${pct(s.pBefore, 0)} of the time, yet the five-token answer only ${pct(s.emBefore, 0)} of the time. At ${s.passLabel} the first column is ${pct(s.pAfter, 0)} and the second ${pct(s.emAfter, 0)} (our arithmetic).</p>`,
     ],
@@ -69,7 +69,7 @@ const steps = [
   {
     short: 'Pass line', chapter: 'concept', title: 'The pass line moves with the answer length',
     body: [
-      `<p>Calling a skill "present" needs a pass line. Take one half. The size where the whole answer passes it follows ${raw(EXPR.pass)} (our arithmetic, for our family).</p>`,
+      `<p>Calling a skill "present" needs a pass line. Take one half. The size where the whole answer passes it comes from this formula: ${raw(EXPR.pass)} (our arithmetic, for our family).</p>`,
       `<p>For ${tokens(one.len)} the pass size is ${one.label}. For ${tokens(five.len)} it is ${five.label}, and for ${tokens(s.lens.at(-1).len)} it is ${s.lens.at(-1).label}. The same family, the same pass line, the same smooth curve: the "emergence" size moves as the answer gets longer, because a longer answer is a stricter ruler.</p>`,
       `<p>Schaeffer et al. predict that a longer target string lowers accuracy "approximately geometrically", which is what pushes the pass size up (our reading). Their test on real outputs comes in a later step.</p>`,
     ],
@@ -104,7 +104,7 @@ const steps = [
     short: 'Real data', chapter: 'case', title: 'What the real data showed',
     body: [
       `<p>Our toy only shows what the maths can do. Schaeffer et al. tested it on real outputs. Setup: the InstructGPT/GPT-3 model family, on "${say('tasks')}". Their finding with more test data: "${say('aboveChance')}", and accuracy falls with answer length as predicted.</p>`,
-      `<p>They also counted over a public benchmark, BIG-Bench: "${say('bigbench')}". Hand-annotated task cases gave "${say('hand')}". More than ${BIG.sharePct} percent of the emergent cases they examined (on hand-annotated BIG-Bench tasks) came from two metrics, ${say('twoNames')} and ${say('twoNames2')}.</p>`,
+      `<p>They also counted metrics across a public benchmark of tasks, BIG-Bench: "${say('bigbench')}". Hand-annotated task cases gave "${say('hand')}". More than ${BIG.sharePct} percent of the emergent cases they examined (on hand-annotated BIG-Bench tasks) came from two metrics, ${say('twoNames')} and ${say('twoNames2')}.</p>`,
       `<p>These are the authors' counts, not ours, and they come from published model outputs, not a run we made. Our reading: the pattern fits the maths above: all-or-nothing rulers are where the jumps live.</p>`,
     ],
     callout: { kind: 'insight', text: 'In their count most metrics showed no emergence at all. The jumps sat with two all-or-nothing scores.' },

@@ -132,7 +132,7 @@ const steps = [
   {
     short: 'Check the harness', chapter: 'concept', title: 'Check your harness and subsets before you trust them',
     body: [
-      `<p>A <b>harness</b> is the code that formats prompts, runs the model and scores the answers. Small choices in it move scores a lot. OLMES says formatting choices matter a lot, quoting "${say('olmesFormat')}". For cloze scoring it also warns: "${say('olmesNorm')}" (so length-normalise the scores).</p>`,
+      `<p>A <b>harness</b> is the code that formats prompts, runs the model and scores the answers. Small choices in it move scores a lot. OLMES (a standard for evals) says formatting choices matter a lot, quoting "${say('olmesFormat')}". For cloze scoring it also warns: "${say('olmesNorm')}" A token is a word piece, so a long answer has more of them and a lower total probability. The fix is to divide by length (length-normalise the scores).</p>`,
       `<p>The playbook's rule: "${say('pbReproduce')}" Run a model whose published score you know and see whether you get it. Its advice on speed: "${say('pbSmallSubsets')}" It used a subset itself: "${say('pbSubset')}"</p>`,
       `<p>A subset has a price, and you can price it. The Miller paper: "${say('milPower')}" Its formula serves "${say('milSubsample')}" (the Minimum Detectable Effect is the smallest true gap the eval can reliably detect). What we compute below is simpler, only the gap that clears the error bar (our arithmetic): with ${fmtInt(s.seRows[2].n)} questions the gap to call real is ${pts(s.seRows[2].gap)} points at a score of one half; with ${fmtInt(s.seRows[0].n)} it is ${pts(s.seRows[0].gap)}. Before you shrink an eval, ask whether the gap you want to see is bigger than that.</p>`,
     ],

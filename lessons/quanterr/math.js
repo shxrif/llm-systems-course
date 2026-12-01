@@ -324,7 +324,7 @@ export const WORK = {
     { want: 'Predict the file size.', do: 'Count the weights that are quantized and the ones that stay sixteen-bit (our reading: embedding, output layer, norms), then add the scales, the zero points and the index.', check: 'Compare with the file sizes on the Hub page. Our estimate matched one real file almost exactly only after we also counted the zero points and the index; counting scales alone left it a little low.' },
     { want: 'Predict the best case for decode speed.', do: 'Divide the bytes read per step (weights plus KV cache) by the GPU bandwidth, as in the floor lesson. Say what the count includes: our floor counts every stored weight, embedding table too.', check: 'Treat the result as a floor by our model, not a speed. Measure the engine on your GPU before you promise a speed-up.' },
     { want: 'Judge a quality complaint.', do: 'Ask first whether only the weights are quantized (weights only) or the activations too (weights and activations). Activation outliers matter for the second kind.', check: 'Run your own prompts against the sixteen-bit model and the quantized one, side by side.' },
-    { want: 'Choose a group size.', do: `Smaller groups contain outliers better and cost more bits. Try the default in the GPTQ docs first.`, check: 'Compare on your task, not only on a perplexity number.' },
+    { want: 'Choose a group size.', do: `Smaller groups contain outliers better and cost more bits. Try the default in the GPTQ docs first.`, check: 'Compare on your task, not only on perplexity (a score of how well the model predicts test text).' },
   ],
 };
 

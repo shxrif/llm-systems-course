@@ -51,8 +51,8 @@ const steps = [
     short: 'Alive or ready', chapter: 'concept', title: 'Alive is not the same as ready',
     body: [
       `<p>Kubernetes asks two different questions. <b>Liveness</b>: should this container be restarted? "${q('k8sLive')}" <b>Readiness</b>: should it get traffic? A failed readiness probe takes the copy out of the Service's list of addresses but leaves it running.</p>`,
-      `<p>vLLM ${VERSION} answers ${raw(CMD.health)} with ${HTTP.unavailable} when the engine is dead: "${q('healthDead')}" Its Kubernetes guide points both the liveness and the readiness probe at ${raw(CMD.health)} (${raw(say('guideProbe'))}). llm-d warns that "${q('llmdHealth')}" and uses ${raw(CMD.models)} for readiness instead.</p>`,
-      `<p>Our reading of the code, not a run: vLLM binds the port first ("${q('bindFirst')}") but builds the web app from an engine that is already created ("${q('buildServe')}"), so before the model is loaded the probe finds no working answer and fails. Once up, ${raw(CMD.health)} says the engine is not dead. It does not say the engine is quick. For a paused or sleeping engine, vLLM's gRPC mode splits the two questions "${q('grpcSplit')}"</p>`,
+      `<p>vLLM ${VERSION} answers ${raw(CMD.health)} with ${HTTP.unavailable} when the engine is dead. The code reads: "${q('healthDead')}" Its Kubernetes guide points both the liveness and the readiness probe at ${raw(CMD.health)} (${raw(say('guideProbe'))}). llm-d warns: "${q('llmdHealth')}" and uses ${raw(CMD.models)} for readiness instead.</p>`,
+      `<p>Our reading of the code, not a run: vLLM binds the port first ("${q('bindFirst')}") but builds the web app from an engine that is already created ("${q('buildServe')}"), so before the model is loaded the probe finds no working answer and fails. Once up, ${raw(CMD.health)} says the engine is not dead. It does not say the engine is quick. For a paused or sleeping engine, vLLM's gRPC mode (a second way to talk to the server, besides HTTP) splits the two questions. Its guide says the split is made "${q('grpcSplit')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'Ready means "send me traffic". Alive means "do not restart me". A draining or paused copy should be alive and not ready.' },
     changes: [['+', 'two questions, two probes']], metrics: chips('Kubernetes probes', 'a restart if wrong', 'right copy, right action'),
@@ -82,7 +82,7 @@ const steps = [
     body: [
       `<p>SGLang's router, for each copy: "${q('sglBreaker')}" It also says a ${HTTP.fault} (an error for that one request) and a ${HTTP.unavailable} or ${HTTP.tooMany} (the copy is busy) "mean the worker answered", so they never open the breaker.</p>`,
       `<p>llm-d's health filter: "${q('ejectDoc')}" The defaults: ${BREAKER.llmd.fails} failures in a row, counting only statuses ${HTTP.badGateway} and ${HTTP.unavailable}, a first ejection of ${sec(BREAKER.llmd.firstS, 0)} and a longest of ${s.ejectMaxS} s. So repeat ejections last ${s.ejectSteps.join(', ')} s and so on, one ejection duration longer each time, until the longest. Our reading: after an ejection ends the failure count starts again at zero; the page does not say.</p>`,
-      `<p>Both routers also refuse to leave nobody: "${q('failOpenLlmd')}" SGLang "${q('sglFailOpen')}" A router that ejected every copy would serve no one, so when all look bad it keeps them all.</p>`,
+      `<p>Both routers also refuse to leave nobody: "${q('failOpenLlmd')}" SGLang's reference says: "${q('sglFailOpen')}" A router that ejected every copy would serve no one, so when all look bad it keeps them all.</p>`,
     ],
     callout: { kind: 'insight', text: 'Routers eject on a run of failures, bring the copy back after a pause, and keep everyone if all look bad.' },
     changes: [['+', 'eject after a run of failures']], metrics: chips('router', `${BREAKER.sglang.fails} or ${BREAKER.llmd.fails} failures to act`, 'bad copy skipped'),
@@ -111,7 +111,7 @@ const steps = [
   {
     short: 'Pod stops', chapter: 'concept', title: 'Leaving on purpose: the order Kubernetes uses',
     body: [
-      `<p>A copy also leaves when you scale in, roll out a new version or drain a node. Kubernetes then goes in order. The pod is marked <b>Terminating</b>. "${q('k8sSameTime')}" Removal is not instant: "${q('k8sNotInstant')}" A <b>preStop hook</b> (a command run just before the stop signal) runs first: "${q('k8sHookFirst')}" Then ${raw(CMD.sigterm)} reaches the engine. If the container is still there when the grace period ends, ${raw(CMD.sigkill)} ends it.</p>`,
+      `<p>A copy also leaves when you scale in, roll out a new version or drain a node. Kubernetes then goes in order. The pod is marked <b>Terminating</b>. Kubernetes says: "${q('k8sSameTime')}" Removal is not instant: "${q('k8sNotInstant')}" A <b>preStop hook</b> (a command run just before the stop signal) runs first: "${q('k8sHookFirst')}" Then ${raw(CMD.sigterm)} (the polite "please stop" signal) reaches the engine. If the container is still there when the grace period ends, ${raw(CMD.sigkill)} ends it.</p>`,
       `<p>Our reading: that gap is a race, because the router may still send a request in the moment before it sees the endpoint go, and a short wait in the hook gives it time. llm-d lists the endpoint update as the step before the hook runs. The wait we use below, ${sec(DRAIN.preStopS, 0)}, is our assumption, not a documented value.</p>`,
       `<p>The budget is shared: "${q('k8sShared')}" Kubernetes' own example: "${q('k8sExample')}" That is ${EXPR.shared}, which is ${sec(s.grace.over, 0)} too much for ${sec(K8S.example.graceS, 0)}. The default grace period is ${sec(K8S.graceS, 0)}: "${q('k8sGrace')}"</p>`,
     ],

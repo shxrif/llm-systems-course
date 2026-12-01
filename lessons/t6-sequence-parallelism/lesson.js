@@ -60,7 +60,7 @@ const steps = [
     short: 'The idea', chapter: 'concept', title: 'Those pieces treat each token alone, so split them by token',
     body: [
       `<p>Look at what the replicated pieces do. A layer norm uses only the numbers of one token. Dropout works on each number alone. The paper's observation: "${say('indep')}"</p>`,
-      `<p>That opens a second way to share the work: "${say('part')}" With SP, each GPU keeps only its own tokens through the norm and the dropout, ${s.seq / s.t} of the ${s.seq} in our example. Attention is different, because tokens look at each other there, and the matrix multiplies are already split by TP. So the layout has to change twice per block.</p>`,
+      `<p>That opens a second way to share the work. The paper: "${say('part')}". With SP, each GPU keeps only its own tokens through the norm and the dropout, ${s.seq / s.t} of the ${s.seq} in our example. Attention is different, because tokens look at each other there, and the matrix multiplies are already split by TP. So the layout has to change twice per block.</p>`,
     ],
     callout: { kind: 'insight', text: 'Where the work is per token, split the tokens; where it is a big matrix multiply, split the matrix.' },
     changes: [['+', 'edges split by token, insides by matrix']], metrics: chips('edges, by token', 'a layout change', `${s.t}× less at the edges`),
@@ -91,7 +91,7 @@ const steps = [
     short: 'Free traffic', chapter: 'concept', title: 'Why the traffic does not grow',
     body: [
       `<p>Count the collectives in one forward and backward pass of a layer. The paper: "${say('counts')}" That looks like more. But "${say('ring')}" (lesson 4.2). So ${FORMULA.allreduce}, and the pair moves the same bytes as the one it replaces.</p>`,
-      `<p>In bytes (our arithmetic): one activation tensor is ${FORMULA.tensor} = ${mb(c.tensor)} MB. A ring all-reduce over ${s.t} GPUs sends ${mb(c.arEach)} MB per GPU; an all-gather or a reduce-scatter sends half of that, ${mb(c.halfEach)} MB. So ${c.tpColl} all-reduces send ${mb(c.tpBytes)} MB, and ${c.spAg} plus ${c.spRs} half-size collectives send ${mb(c.spBytes)} MB. At the round ${LINK_GBPS} GB/s of lesson 4.1 (our teaching number, not a hardware figure), with nothing hidden behind compute, both are ${fmtMs(c.tpSecs)} per layer (floor by our model).</p>`,
+      `<p>In bytes (our arithmetic): one activation tensor (${FORMULA.tensor}) is ${mb(c.tensor)} MB. A ring all-reduce over ${s.t} GPUs sends ${mb(c.arEach)} MB per GPU; an all-gather or a reduce-scatter sends half of that, ${mb(c.halfEach)} MB. So ${c.tpColl} all-reduces send ${mb(c.tpBytes)} MB, and ${c.spAg} plus ${c.spRs} half-size collectives send ${mb(c.spBytes)} MB. At the round ${LINK_GBPS} GB/s of lesson 4.1 (our teaching number, not a hardware figure), with nothing hidden behind compute, both are ${fmtMs(c.tpSecs)} per layer (floor by our model).</p>`,
       `<p>The paper's conclusion: "${say('noOverhead')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'An all-reduce is a reduce-scatter plus an all-gather, so splitting it in two moves the same bytes.' },
@@ -106,7 +106,7 @@ const steps = [
   {
     short: 'The toy', chapter: 'concept', title: 'A toy to run: same result, a quarter of the work per GPU',
     body: [
-      `<p>The toy has ${d.t} GPUs. Each holds a partial result for ${d.s} tokens of ${d.h} numbers (as after the row-split matrix multiply), made from seeded random numbers. The per-token step is a stand-in for a layer norm: subtract the row's whole-number average. The code really moves the pieces, round the ring, as in lesson 4.2.</p>`,
+      `<p>The toy has ${d.t} GPUs. Each holds a partial result for ${d.s} tokens of ${d.h} numbers (as after the row-split matrix multiply), made from seeded random numbers. The per-token step is a stand-in for a layer norm: subtract the row's average, rounded down to a whole number. The code really moves the pieces, round the ring, as in lesson 4.2.</p>`,
       `<p>Two ways: TP only (all-reduce, then every GPU handles all ${d.tp.rows} token rows) and SP (reduce-scatter, each GPU handles its own ${d.sp.rows} rows, all-gather). Both end with the same numbers on every GPU as adding first and normalizing after. Each GPU holds ${d.tp.held} numbers for the per-token step in the first way and ${d.sp.held} in the second, and sends ${d.tp.sent} and ${d.sp.sent} numbers. The Python cell below prints this.</p>`,
     ],
     callout: { kind: 'insight', text: 'Splitting by token changes where the work and memory sit, not the result or the bytes sent.' },
@@ -119,7 +119,7 @@ const steps = [
     short: 'Memory', chapter: 'concept', title: 'What it saves in our example',
     body: [
       `<p>The paper: "${say('eq4')}" With SP the whole count falls to ${FORMULA.sp}. Our arithmetic at ${s.t} GPUs: ${mb(sp.perLayer)} MB per layer against ${mb(tp.perLayer)} MB with TP only, ${times(s.spOver, 2)} less. Over ${s.L} layers: ${gb(tp.allLayers)} GB with TP only against ${gb(sp.allLayers)} GB with SP (the layers only; the embeddings and the output layer are not counted).</p>`,
-      `<p>TP alone can never go below the replicated ${mb(s.floorTp)} MB per layer, however large the group. SP has no such floor. The paper: "${say('dist')}"</p>`,
+      `<p>TP alone can never go below the replicated ${mb(s.floorTp)} MB per layer, however large the group. SP has no such floor. The paper: "${say('dist')}".</p>`,
       `<p>A caution, ours: that count leaves out the attention-score term. With it, the TP-only count is ${FORMULA.tpScore}. At ${s.seq} tokens that term is ${s.score} units, bigger than the rest. With it, the totals are ${mb(tp.withScore)} MB (TP only) and ${mb(sp.withScore)} MB (with SP), only ${pct(s.scoreSave)} less. The score term is the job of selective recompute or a fused attention kernel (lesson 3.4), not of SP.</p>`,
     ],
     callout: { kind: 'warn', text: 'SP removes the replicated part. At long sequences, the attention-score term is a separate and larger problem.' },
@@ -130,7 +130,7 @@ const steps = [
     short: 'Measured', chapter: 'concept', title: 'What the paper measured, and the small print',
     body: [
       `<p>These are published numbers, not ours. Setup: the paper's own 22B model, with "${say('seq2048')}", tensor parallel size ${PUB.tp}, on nodes of A100 GPUs ("${say('a100')}"). On a single layer: "${say('fwd')}". The footnote on that test: "${say('oneLayer')}", so no recompute was needed to compare. The paper's reason (our paraphrase): the norm and dropout layers now run on a share of the data.</p>`,
-      `<p>Small print. "${say('slower')}" And to save the memory the paper keeps only each GPU's own share of one tensor and does "${say('extraAg')}" which it hides: "${say('overlap')}" Our reading: that extra gather is not in its count of four and four, so the bytes are the same only up to that hidden gather.</p>`,
+      `<p>Small print. The paper says: "${say('slower')}". To save the memory it keeps only each GPU's own share of one tensor and does "${say('extraAg')}", which it hides: "${say('overlap')}". Our reading: that extra gather is not in its count of four and four, so the bytes are the same only up to that hidden gather.</p>`,
       `<p>On memory: "${say('half')}", and "${say('five')}" (that result is sequence parallelism with selective recompute together, against the tensor-parallel baseline, on models up to a trillion parameters). We made no GPU run here.</p>`,
     ],
     callout: { kind: 'tip', text: 'Expect a small speed gain and a large memory gain, with a hidden extra gather in the backward pass.' },

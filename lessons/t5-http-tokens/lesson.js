@@ -46,7 +46,7 @@ const steps = [
     short: 'Markers', chapter: 'concept', title: 'Special markers, and how a reply ends',
     body: [
       `<p>The markers ${raw(CMD.startTok)} and ${raw(CMD.endTok)} are <b>special tokens</b>: each is one entry in the vocabulary, with its own id (${fmtInt(SPECIAL.imStart)} and ${fmtInt(SPECIAL.imEnd)} in Qwen3-8B's tokenizer config), not a string of letters. Our prompt has ${s.starts} starts and ${s.ends} ends, ${s.markers} markers in all, plus ordinary tokens for the role words, the text and the line breaks (we have no tokenizer saved, so we do not count those).</p>`,
-      `<p>The end marker also stops the reply. The same config says: ${code('eos')} The template writes it after every finished message, so the model learned to write it after its own. The scheduler checks each new token for it: ${code('eosCheck')} and calls ${code('checkStop')}</p>`,
+      `<p>The end marker also stops the reply. The same config says: ${code('eos')} The template writes it after every finished message, so the model learned to write it after its own. The scheduler checks each new token against it with ${code('eosCheck')} and then runs ${code('checkStop')}</p>`,
       `<p>So one marker plays two roles: it closes a turn in the prompt, and it is the signal that the answer is done.</p>`,
     ],
     callout: { kind: 'insight', text: 'The end-of-turn token closes each message in the prompt and ends the reply.' },
@@ -60,8 +60,8 @@ const steps = [
   {
     short: 'Switches', chapter: 'concept', title: 'What a request can change in the template',
     body: [
-      `<p>The template takes inputs besides the messages. vLLM's field for the first: "${say('addGen')}" It is on by default, and it is what adds the open assistant turn at the end: ${code('tplGen')}</p>`,
-      `<p>The second route is open-ended: "${say('kwargs')}" For Qwen3 the useful one is <code>enable_thinking</code>. The template checks ${code('tplThink')} and then writes ${code('tplEmpty')} The model is handed an empty thinking block, so it skips straight to the answer. In our example that is ${s.offExtra} more characters at the end of the prompt, and fewer tokens generated for thinking.</p>`,
+      `<p>The template takes inputs besides the messages. The first is a request field, in vLLM's own words: "${say('addGen')}" It is on by default, and it is what adds the open assistant turn at the end: ${code('tplGen')}</p>`,
+      `<p>The second is open-ended, again in vLLM's words: "${say('kwargs')}" For Qwen3 the useful one is <code>enable_thinking</code>. The template checks ${code('tplThink')} and then writes ${code('tplEmpty')} The model is handed an empty thinking block, so it skips straight to the answer. In our example that is ${s.offExtra} more characters at the end of the prompt, and fewer tokens generated for thinking.</p>`,
       `<p>A third switch lets you start the model's reply for it: "${say('prefill')}" It cannot be combined with the generation prompt.</p>`,
     ],
     callout: { kind: 'tip', text: `Send ${CMD.kwargs} on each request, or set it as a server default (vLLM's --default-chat-template-kwargs option), when you want no thinking.` },
@@ -76,7 +76,7 @@ const steps = [
     short: 'Streaming', chapter: 'concept', title: 'Streaming: one data line per piece',
     body: [
       `<p>TGI's docs define it: "${say('tgiStream')}" Their reason: "${say('tgiStop')}" And their example: "${say('tgiWait')}" Decoding is no faster; the user just starts reading sooner.</p>`,
-      `<p>On the wire it is Server-Sent Events. "${say('tgiSse')}" vLLM does the same on its chat route: each piece is one text event, ${code('sse')} and the stream ends with ${code('done')} The first event is different: the loop handles it separately (${code('first')}), and that is where the reply's role goes (our reading of the code).</p>`,
+      `<p>On the wire it is Server-Sent Events (SSE), a plain HTTP response that stays open while the server writes one text event after another. "${say('tgiSse')}" vLLM does the same on its chat route: each piece is one text event, ${code('sse')} and the stream ends with ${code('done')} The first event is different: the loop handles it separately (${code('first')}), and that is where the reply's role goes (our reading of the code).</p>`,
       `<p>Our arithmetic for the ${REQ.O}-token reply at the ${fmtMs(s.plain)} floor: once the prompt has been read (lesson 5.2), a reader without streaming waits ${fmtMs(s.whole, 0)} for the first word; with streaming, ${fmtMs(s.plain)}. The last word arrives at the same time either way. Ask for a usage line with ${raw(CMD.usage)} and vLLM sends it after the last piece (${code('usage')}).</p>`,
     ],
     callout: { kind: 'insight', text: 'Streaming moves the first word earlier; the last word stays where it was.' },

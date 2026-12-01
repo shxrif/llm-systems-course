@@ -31,7 +31,7 @@ const steps = [
   {
     short: 'Backward adds', chapter: 'concept', title: 'Backward adds to .grad, it does not replace it',
     body: [
-      `<p>Each weight is a <b>leaf</b> of the graph, and its <code>.grad</code> field holds the slope found by the last backward pass. The ${raw(CMD.backward)} call walks the graph (see lesson 1.2): "${say('chain')}"</p>`,
+      `<p>Each weight is a <b>leaf</b> of the graph (a value you created yourself, not one computed from other values), and its <code>.grad</code> field holds the slope found by the last backward pass. The ${raw(CMD.backward)} call walks the graph (see lesson 1.2): "${say('chain')}"</p>`,
       `<p>It then <b>adds</b> that slope into <code>.grad</code>. The docs: "${say('accum')}" This is on purpose: it lets you add up several small batches before one update (lesson 1.5). But it means a normal loop must clear the field every step.</p>`,
       `<p>The update rule ${raw(FORMULA.step)} reads whatever is in <code>.grad</code> and cannot tell a fresh slope from a pile of old ones.</p>`,
     ],
@@ -47,7 +47,7 @@ const steps = [
     short: 'Forgot zero_grad', chapter: 'concept', title: 'A forgotten zero_grad: the second gradient doubles',
     body: [
       `<p>Call backward on the same batch twice without clearing. In our toy the first call gives ${f4(s.first.g1)} for w1 and ${f4(s.first.g2)} for w2. After the second call, <code>.grad</code> holds ${f4(s.double.g1)} and ${f4(s.double.g2)}: ${times(s.ratio, 2)} the single value (our arithmetic).</p>`,
-      `<p>Over a real run the pile is not a clean double: each step adds a new slope on top of every old one, as ${raw(FORMULA.accum)} says. Old slopes were found at old weights, so the total points partly the wrong way.</p>`,
+      `<p>Over a real run the pile is not a clean double: each step adds a new slope on top of every old one, so the rule is: ${raw(FORMULA.accum)}. Old slopes were found at old weights, so the total points partly the wrong way.</p>`,
       `<p>No error is raised: the numbers are real numbers, the update runs, and the loop goes on.</p>`,
     ],
     callout: { kind: 'warn', text: 'Fix: clear the gradients once per optimizer step, in one obvious place.' },
@@ -118,7 +118,7 @@ const steps = [
     body: [
       `<p>An <b>in-place</b> edit changes a tensor's own memory instead of making a new one, as ${raw(CMD.inplace)} does. It is a risk because backward needs some values from the forward pass. The docs: "${say('overwrite')}" and "${say('discourage')}"</p>`,
       `<p>PyTorch guards against it with a counter. "${say('counter')}" "${say('saveVer')}" "${say('raise')}"</p>`,
-      `<p>So the usual outcome is a loud error, not a quiet wrong number. That corrects the plan's title for this lesson: of our three bugs, the in-place one is the one PyTorch is built to stop.</p>`,
+      `<p>So the usual outcome is a loud error, not a quiet wrong number. Of our three bugs, this is the one PyTorch is built to stop.</p>`,
     ],
     callout: { kind: 'insight', text: 'In place is the one bug with a built-in alarm. Read the alarm, do not silence it.' },
     changes: [['+', 'version counter guards saved values']], metrics: chips('version counter', `${VER.saved} → ${VER.after}`, 'backward refuses'),

@@ -50,7 +50,7 @@ const steps = [
     short: 'Fusion', chapter: 'concept', title: 'Fusion: read once, write once',
     body: [
       `<p>The paper's name for the first trick is kernel fusion: "${say('fusion')}" It adds: "${say('compilers')}" (lesson 3.7 looks at compilers).</p>`,
-      `<p>A toy shows the size of it. Take a chain of ${fmtInt(SETUP.chain)} elementwise steps (scale, add a bias, then ${raw(CMD.silu)}) on one tensor of ${fmtInt(s.N)} × ${fmtInt(INTER)} numbers at two bytes each. ${fmtInt(INTER)} is the <code>intermediate_size</code> in Qwen3-8B's config, the width of its MLP middle. The tensor is ${mb(s.chain.tensorMB)}.</p>`,
+      `<p>A toy shows the size of it. Take a chain of ${fmtInt(SETUP.chain)} elementwise steps (each works on every number alone: scale, add a bias, then ${raw(CMD.silu)}, a common activation function) on one tensor of ${fmtInt(s.N)} × ${fmtInt(INTER)} numbers at two bytes each. ${fmtInt(INTER)} is the <code>intermediate_size</code> in Qwen3-8B's config, the width of its MLP middle. The tensor is ${mb(s.chain.tensorMB)}.</p>`,
       `<p>Unfused, every step reads the tensor and writes it: ${fmtInt(s.chain.unfusedPasses)} passes. Fused, one kernel reads the input once and writes the final result once: ${fmtInt(s.chain.fusedPasses)} passes. Our arithmetic (${EXPR.chain}): ${fmtUs(s.chain.unfused)} against ${fmtUs(s.chain.fused)}, a factor of ${times(s.chain.cut)}. The maths per number is identical.</p>`,
     ],
     callout: { kind: 'insight', text: 'Fusing steps that read each other\'s output deletes the middle trips. The maths does not change.' },
@@ -96,7 +96,7 @@ const steps = [
     short: 'Online softmax', chapter: 'concept', title: 'Softmax in blocks: keep two running numbers',
     body: [
       `<p>Softmax turns a row of scores into weights that add to one: each weight is e to the power of its score, divided by the sum over the whole row. To stay safe from overflow you first subtract the row's largest score. That looks like it needs the whole row twice.</p>`,
-      `<p>The NVIDIA paper counts the cost: the naive version (no maximum subtracted) does "${say('naiveSoftmax')}" The safe version, with the maximum, needs ${fmtInt(ONLINE.safe)} accesses. Their one-pass version of the maximum and the sum "${say('onlineSoftmax')}" The trick is to keep a running maximum m and a running sum l. When a block brings a bigger maximum, multiply the old sum by e to the power of (old maximum minus new maximum). Then, as the FlashAttention paper puts it, "${say('oneBlock')}"</p>`,
+      `<p>The NVIDIA paper counts the cost: the naive version (no maximum subtracted) does "${say('naiveSoftmax')}" The safe version, with the maximum, needs ${fmtInt(ONLINE.safe)} accesses. Their one-pass version of the maximum and the sum, in their words: "${say('onlineSoftmax')}" The trick is to keep a running maximum m and a running sum l. When a block brings a bigger maximum, multiply the old sum by e to the power of (old maximum minus new maximum). Then, as the FlashAttention paper puts it, "${say('oneBlock')}"</p>`,
       `<p>Our toy checks this. ${fmtInt(s.soft.blocks)} blocks of seeded whole-number scores end with the running maximum ${f1(s.soft.m)} and running sum ${f4(s.soft.l)}, and every weight matches the plain softmax to about one part in a trillion: ${yn(s.soft.ok)}.</p>`,
     ],
     callout: { kind: 'insight', text: 'Softmax needs the row\'s maximum and sum, not the whole row at once. Two running numbers let it go block by block.' },

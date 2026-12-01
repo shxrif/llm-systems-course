@@ -63,7 +63,7 @@ const steps = [
     short: 'Rare', chapter: 'concept', title: 'Features are rare, so overlap is cheap',
     body: [
       `<p>The trick works because features are <b>sparse</b>: at any moment few are on. In our toy each input switches every feature on with chance ${TOY.pOn} (${EXPR.fireEvery}). So the layer sees ${s.expectedOn.toFixed(1)} features on per input on average, and most inputs have none: ${pct(s.noneOn)} of our inputs (counted, ${fmtInt(s.count[0])} of ${fmtInt(TOY.samples)}).</p>`,
-      `<p>Two features on at once is rare (${fmtInt(s.count[2])} inputs have two, ${fmtInt(s.count[3])} have three or more), so they seldom collide inside a neuron. Our reading: that is why a network can get away with sharing. The Anthropic paper's prediction goes the same way: "${say('sparsity')}" A second paper adds: "${say('kurtosis')}"</p>`,
+      `<p>Two features on at once is rare (${fmtInt(s.count[2])} inputs have two, ${fmtInt(s.count[3])} have three or more), so they seldom collide inside a neuron. Our reading: that is why a network can get away with sharing. The Anthropic paper's prediction goes the same way: "${say('sparsity')}" A second paper (Scherlis et al.) adds, where kurtosis is a measure of how spiky the values are: "${say('kurtosis')}"</p>`,
       `<p>The price shows up when you read a neuron. Whenever one feature with a weight above ${TOY.thr} is on alone, the neuron is clearly on (the level we call firing). To a person watching only that neuron, the causes look unrelated.</p>`,
     ],
     callout: { kind: 'tip', text: 'Rare features rarely collide, so sharing costs the network little and costs the reader a lot.' },
@@ -128,7 +128,7 @@ const steps = [
     short: 'Not a rule', chapter: 'concept', title: 'Mixed in one layer, and not always',
     body: [
       `<p>Polysemantic does not mean every neuron. In our layer, ${s.twoPlus} of ${TOY.d} neurons have two or more drivers and neuron ${nm(m)} has one: its label scores ${f2(m.corrAlone)}. With one neuron per feature (as many neurons as features) every label scores ${f2(s.identCorr[0])}, because nothing is shared. The Anthropic paper describes the same mix in its toy model: "${say('both')}"</p>`,
-      `<p>Is it common in real models? One author's experience, stated as such: "${say('earlyMlp')}" That is a report, not a count. Over ${fmtInt(TOY.sweepSeeds)} seeds of our toy, ${fmtInt(s.sweep.neurons)} neurons had two or more drivers, and the top examples looked cleaner than the whole range in ${fmtInt(s.sweep.topHigher)} of those ${fmtInt(s.sweep.neurons)}: ${pct(s.sweep.meanTop)} against ${pct(s.sweep.meanFire)} on average (our arithmetic, our toy).</p>`,
+      `<p>Is it common in real models? The Anthropic toy-model authors report from experience (MLP means the feed-forward block inside each transformer layer): "${say('earlyMlp')}" That is a report, not a count. Over ${fmtInt(TOY.sweepSeeds)} seeds of our toy, ${fmtInt(s.sweep.neurons)} neurons had two or more drivers, and the top examples looked cleaner than the whole range in ${fmtInt(s.sweep.topHigher)} of those ${fmtInt(s.sweep.neurons)}: ${pct(s.sweep.meanTop)} against ${pct(s.sweep.meanFire)} on average (our arithmetic, our toy).</p>`,
       `<p>What this does not show: how many neurons of a trained model behave like this. Our weights are random, not learned.</p>`,
     ],
     callout: { kind: 'warn', text: 'Our toy shows the mechanism, not how often it happens in a real model.' },

@@ -102,7 +102,7 @@ const steps = [
     short: 'The log', chapter: 'concept', title: 'Reading vLLM\'s numbers',
     body: [
       `<p>vLLM's "Avg Draft acceptance rate" is accepted guesses over drafted guesses (${raw(say('acceptRateCode'))}). A guess after a rejection is never tested, yet counts as not accepted. So, under the model, it equals ${raw(FORMULA.shown)}, not α: for α = ${f2(ALPHA)} and K = ${K} it reads ${pct(s.shown)}. The example log of the first step is what our model gives for α = ${f2(ALPHA)}.</p>`,
-      `<p>The number to use is the mean acceptance length: "${say('meanLen')}" (${raw(say('meanLenCode'))}). It is the words per round from before, so solving that formula backwards gives the model's α: ${s.words.toFixed(2)} → α = ${f2(s.back)}. The log also prints a "${say('perPos').trim()}" for each place; under the model they fall like α, α², α³.</p>`,
+      `<p>The number to use is the mean acceptance length (the bonus token is the one extra word the big model adds every round): "${say('meanLen')}" (${raw(say('meanLenCode'))}). It is the words per round from before, so solving that formula backwards gives the model's α: ${s.words.toFixed(2)} → α = ${f2(s.back)}. The log also prints a "${say('perPos').trim()}" for each place; under the model they fall like α, α², α³.</p>`,
       `<p>On /metrics the same come as counters: ${raw(METRICS.accepted)}, ${raw(METRICS.drafted)} and ${raw(METRICS.drafts)}.</p>`,
     ],
     callout: { kind: 'insight', text: 'With two or more guesses per round, accepted ÷ drafted is below α. Use the mean acceptance length, which is words per round, and solve for α.' },
@@ -116,11 +116,11 @@ const steps = [
   {
     short: 'Real α', chapter: 'concept', title: 'What α real drafters reach',
     body: [
-      `<p>Leviathan et al. measured α for several pairs. A 6M-parameter drafter for a 97M model: ${f2(LEV.gptTemp.t0)} with greedy decoding and ${f2(LEV.gptTemp.t1)} with sampling. T5-small drafting for T5-XXL on English-to-German translation (EnDe): ${f2(LEV.rows[0].a)} greedy, ${f2(LEV.rows[3].a)} sampling. Even a bigram table (next word from the previous one only) reached ${f2(LEV.bigram)}: "${say('levTrivial')}"</p>`,
+      `<p>Leviathan et al. measured α for several pairs. A 6M-parameter drafter for a 97M model: ${f2(LEV.gptTemp.t0)} with greedy decoding and ${f2(LEV.gptTemp.t1)} with sampling. T5-small drafting for T5-XXL on English-to-German translation (EnDe): ${f2(LEV.rows[0].a)} greedy, ${f2(LEV.rows[3].a)} sampling. Even a bigram table (next word from the previous one only) reached ${f2(LEV.bigram)}. The paper's words: "${say('levTrivial')}"</p>`,
       `<p>The paper reports that for all its models, the sharper the adjusted distribution (more of the chance on one word, as at low temperature), the higher α. How much differs by pair: T5-small drops from ${f2(LEV.rows[0].a)} to ${f2(LEV.rows[3].a)} with sampling, while the 6M drafter stays at ${f2(LEV.gptTemp.t0)} and ${f2(LEV.gptTemp.t1)} (our reading of its Table 3). So measure α at the temperature you serve.</p>`,
       `<p>Our ${f2(ALPHA)} is an example in that range, not a measurement of Qwen3-0.6B.</p>`,
     ],
-    callout: { kind: 'tip', text: 'Published α values run from near zero (unigram) to about nine in ten; yours depend on the pair, the task and the temperature.' },
+    callout: { kind: 'tip', text: 'Published α values run from near zero (a unigram table, which ignores the context) to about nine in ten; yours depend on the pair, the task and the temperature.' },
     changes: [['+', 'measured α: paper tables']], metrics: base,
     scene: () => tableCard('α measured (Leviathan et al.)', [['pair', 14, 'start'], ['α', 406, 'end']], [
       ['6M for 97M, greedy', f2(LEV.gptTemp.t0)],
@@ -144,7 +144,7 @@ const steps = [
   {
     short: 'Batch', chapter: 'concept', title: 'With many requests, the spare capacity runs out',
     body: [
-      `<p>Speculation spends idle capacity: the paper's analysis assumes that "${say('levCompute')}". Now let B requests share a step, each with about ${fmtInt(CTX)} tokens of context (the chat of lesson 5.25, half-way through its answer). Two things grow. The drafter reads its own KV cache for every request, so its step is no longer cheap: c rises from ${f3(s.batch[0].c)} alone to ${f3(lastB.c)} at ${reqs(lastB.B)}. And the check carries ${raw(FORMULA.checkTokens)} tokens; in our floor it becomes compute-bound (the maths units, not memory, set its time) from ${reqs(s.mathsFrom)}.</p>`,
+      `<p>Speculation spends idle capacity: the paper's analysis needs this: "${say('levCompute')}". Now let B requests share a step, each with about ${fmtInt(CTX)} tokens of context (the chat of lesson 5.25, half-way through its answer). Two things grow. The drafter reads its own KV cache for every request, so its step is no longer cheap: c rises from ${f3(s.batch[0].c)} alone to ${f3(lastB.c)} at ${reqs(lastB.B)}. And the check carries ${raw(FORMULA.checkTokens)} tokens; in our floor it becomes compute-bound (the maths units, not memory, set its time) from ${reqs(s.mathsFrom)}.</p>`,
       `<p>In our floor, with α = ${f2(ALPHA)} and K = ${K}: ${s.batch.map((x) => `${reqs(x.B)} ${times(x.s)}`).join(', ')}. It turns slower than plain decoding from ${reqs(s.firstSlow)}. There the ${K} drafter steps cost ${f2(s.slowSplit.draft)} plain steps and the check ${f2(s.slowSplit.check)}: the drafter is most of the loss.</p>`,
       `<p>vLLM's docs say the same: "${say('dsdWhy')}" And they recommend speculation "${say('vIntro')}"</p>`,
     ],
@@ -167,7 +167,7 @@ const steps = [
   {
     short: 'Long context', chapter: 'concept', title: 'Long contexts change the cost',
     body: [
-      `<p>At ${fmtInt(LONG)} tokens of context, reading the KV cache, not the weights, takes a growing share of each step. Our drafter has a full KV cache of its own, so its cost grows too: in our floor, c is ${f3(s.longBatch[0].c)} for one request and ${f3(s.longBatch[s.longBatch.length - 1].c)} at ${reqs(s.longBatch[s.longBatch.length - 1].B)}, the most of these that fit in this GPU's memory next to the drafter. With K = ${K}, speculation is slower from ${reqs(s.longSlow)}; at ${reqs(s.longBatch[s.longBatch.length - 1].B)} the best K (${s.longBatch[s.longBatch.length - 1].best.k}) gives ${times(s.longBatch[s.longBatch.length - 1].best.s)}.</p>`,
+      `<p>At ${fmtInt(LONG)} tokens of context, reading the KV cache, not the weights, takes a growing share of each step. Our drafter has a full KV cache of its own, so its cost grows too: in our floor, c is ${f3(s.longBatch[0].c)} for one request and ${f3(s.longBatch[s.longBatch.length - 1].c)} at ${reqs(s.longBatch[s.longBatch.length - 1].B)}, the most requests that fit in this GPU's memory next to the drafter. With K = ${K}, speculation is slower from ${reqs(s.longSlow)}; at ${reqs(s.longBatch[s.longBatch.length - 1].B)} the best K (${s.longBatch[s.longBatch.length - 1].best.k}) gives ${times(s.longBatch[s.longBatch.length - 1].best.s)}.</p>`,
       `<p>MagicDec turns this around. It notes that "${say('mdWisdom')}" Its fix: "${say('mdSparse')}" Its result: "${say('mdResult')}" Its drafter, models and hardware differ from our floor's.</p>`,
       `<p>So a drafter's cost is not fixed by its size: at long contexts, what it reads per request matters as much (our reading of the floor and MagicDec).</p>`,
     ],

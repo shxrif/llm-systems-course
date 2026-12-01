@@ -63,7 +63,7 @@ const steps = [
     short: 'Shingles', chapter: 'concept', title: 'Measuring "nearly the same": shingles and Jaccard',
     body: [
       `<p>To say how alike two documents are, cut each into overlapping windows of ${FW.ngram} words (${CMD.sizes}; FineWeb's words, "${say('fwWord')}", see lesson 2.1 for tokens). Each window is a <b>shingle</b>; a document is the set of its shingles. The <b>Jaccard similarity</b> of two sets is ${raw(FORMULA.jaccard)}: one for identical sets, zero for sets with nothing in common.</p>`,
-      `<p>One changed word spoils ${FW.ngram} shingles, because it sits in ${FW.ngram} windows. So similarity falls fast with edits. In our toy, copies of about ${s.avgLen.toFixed(0)} words (average) with a few changes per thousand words:</p>`,
+      `<p>One changed word spoils ${FW.ngram} shingles, because it sits in ${FW.ngram} windows. So similarity falls fast with edits. In our toy, copies of about ${s.avgLen.toFixed(0)} words (average), with different numbers of changed words per thousand:</p>`,
       `<p>${s.byRate.map((r) => `${r.pm} changes per thousand words: ${f2(r.mean)}`).join('; ')} (mean over ${s.byRate[0].n} pairs each, our arithmetic). Changing one word in twenty already leaves a similarity near ${f2(s.byRate[2].mean)}.</p>`,
     ],
     callout: { kind: 'insight', text: 'Jaccard counts shared windows, so a few edits cost more similarity than you would guess.' },
@@ -122,7 +122,7 @@ const steps = [
     short: 'Stricter', chapter: 'concept', title: 'A sharper curve costs more hashes',
     body: [
       `<p>The RefinedWeb authors used a much longer signature: "${say('rwTotal')}", which FineWeb describes as "${say('fwRef')}". Our arithmetic with their formula ${raw(FORMULA.rw)}: ${s.curve.map((c) => `${f2(c.s)}: ${f2(c.rw)}`).join('; ')}. Their paper says ${pct(RW.p75, 0)} and ${pct(RW.p80, 1)} for similarity ${f2(s.curve[3].s)} and ${f2(s.curve[4].s)}; ours are ${pct(s.p75rw, 0)} and ${pct(s.p80rw, 1)}, the same up to the last digit.</p>`,
-      `<p>Compare with FineWeb's ${FW.hashes} hashes: the longer one is steeper (a clearer line between near and not near) but needs about ${times(s.hashRatio, 0)} as many hashes. FineWeb says why they did not: "${say('fwCost')}". On the other side, RefinedWeb found that "${say('rwLess')}" gave lower deduplication and worse models.</p>`,
+      `<p>Compare with FineWeb's ${FW.hashes} hashes: the longer one is steeper (a clearer line between near and not near) but needs about ${times(s.hashRatio, 0)} as many hashes. FineWeb says why they did not: "${say('fwCost')}". RefinedWeb tried a smaller setup too: "${say('rwLess')}" gave lower deduplication and worse models.</p>`,
       `<p>A reading note: RefinedWeb's appendix text says "${say('rwSlip')}", but its formula and ${pct(RW.p75, 0)} only work with ${RW.bands} buckets of ${RW.rows}, as FineWeb states. With the numbers swapped our arithmetic gives ${f2(s.curve[3].wrongRw)} at similarity ${f2(s.curve[3].s)}.</p>`,
     ],
     callout: { kind: 'tip', text: 'More hashes make the cut-off sharper but cost compute and storage; pick the setting you can afford.' },

@@ -26,8 +26,8 @@ const steps = [
     short: 'The gap', chapter: 'problem', title: 'The weights stay put. The activations do not.',
     body: [
       `<p>Lesson 3.3 counted what training keeps for every parameter: weights, gradients and optimizer states. That count does not change when you change the batch or the text length. This lesson counts the rest: <b>activations</b>, the intermediate results the forward pass saves so the backward pass can use them.</p>`,
-      `<p>The Ultra-Scale Playbook says activation memory "${say('upGrow')}". Take Qwen3-8B's width, depth and heads on one ${GPU.name} (${GPU.gb} GB): with a sequence of ${c2.s} tokens and a batch of ${c2.b}, keeping everything needs ${gb2(c2.none)} GB of activations by the count used here (our arithmetic), more than the whole card, before a single weight is loaded.</p>`,
-      `<p>The count is the paper's formula, not a run of Qwen3-8B. The step on one layer says where it differs. No GPU run was made for this lesson.</p>`,
+      `<p>The Ultra-Scale Playbook says this about activation memory: "${say('upGrow')}". Take Qwen3-8B's width, depth and heads on one ${GPU.name} (${GPU.gb} GB): with a sequence of ${c2.s} tokens and a batch of ${c2.b}, keeping everything needs ${gb2(c2.none)} GB of activations by the count used here (our arithmetic), more than the whole card, before a single weight is loaded.</p>`,
+      `<p>The count is the paper's formula, not a run of Qwen3-8B. The step on what one layer keeps says where it differs. No GPU run was made for this lesson.</p>`,
     ],
     callout: { kind: 'insight', text: 'Activations are the part of training memory you can change by changing the data you feed in.' },
     changes: [['+', `${gb2(c2.none)} GB of activations, ${tag(c2)}`]], metrics: chips('what grows', `${gb2(c2.none)} GB`, 'activations'),
@@ -70,7 +70,7 @@ const steps = [
   {
     short: 'Growth', chapter: 'concept', title: 'What grows with batch and with length',
     body: [
-      `<p>Every term has a factor b, so doubling the batch doubles the activations. The ${s.parts}-unit part also grows in step with s. The scores part grows with s squared, since each of the s positions looks at all s others, in each of the ${SHAPE.a} heads. The Playbook: "${say('upBlow')}"</p>`,
+      `<p>Every term has a factor b, so doubling the batch doubles the activations. The ${s.parts}-unit part grows in a straight line with s. The scores part grows with s squared, since each of the s positions looks at all s others, in each of the ${SHAPE.a} heads. The Playbook: "${say('upBlow')}"</p>`,
       `<p>Here is how big the scores part is next to the rest for Qwen3-8B's width and heads. At s = ${s.grow[1].s} the term ${SC5} is ${s.grow[1].term.toFixed(0)}, against ${s.parts} for everything else. For the paper's GPT-3 example (${PAPER.a} heads, width ${fmtInt(PAPER.h)}, s = ${fmtInt(PAPER.s)}) it is also ${s.paperTerm.toFixed(0)}, because heads over width is the same ratio (our arithmetic).</p>`,
       `<p>So for long sequences, the scores dominate the count: ${pct(s.grow[3].shareScore, 1)} of one layer at s = ${s.grow[3].s} (our arithmetic). That is the part selective recompute goes after.</p>`,
     ],
@@ -109,7 +109,7 @@ const steps = [
     body: [
       `<p>A small seeded chain of ${DEMO.n} layers (one per Qwen3-8B layer), each a simple formula, with a gradient through all of them. Each layer needs ${DEMO.inner} numbers for backward. Keeping everything stores ${store.peak} numbers and runs ${store.fwd} layer forwards. The gradient is ${f6(store.g)}.</p>`,
       `<p>Now keep only the input of every group of k layers and redo each group during backward, as Chen et al. describe: "${say('chenRecompute')}", "${say('chenCost')}". Table: for groups of ${best.k}, the peak is ${best.peak} numbers, the layer forwards double to ${best.fwd}, and the gradient is exactly the same number (our run, plain code).</p>`,
-      `<p>The peak is the group inputs plus one group's worth: about ${DEMO.n} ÷ k + ${DEMO.inner} × k. Small groups keep too many inputs, large groups keep too many layers; in between is the low point. Our reading: real frameworks make the same trade at the level of a layer.</p>`,
+      `<p>The peak is the group inputs plus one group's worth: about ${DEMO.n} ÷ k + ${DEMO.inner} × k. Small groups keep too many inputs, large groups keep too many layers; in between is the low point. Real training code makes the same trade, one layer at a time (our reading).</p>`,
     ],
     callout: { kind: 'tip', text: 'Recompute changes memory and time, not the result. Same gradient, bit for bit, in this toy.' },
     changes: [['-', `${store.peak} to ${best.peak} numbers stored`], ['+', `${best.fwd} layer forwards, not ${store.fwd}`]], metrics: chips('toy chain', `${store.peak} to ${best.peak}`, 'same gradient'),

@@ -82,7 +82,7 @@ const steps = [
     body: [
       `<p>Our running example is Qwen3-8B. Its config says ${raw(say('dtype'))}, so each number takes two bytes (that is BF16, lesson 0.7). Its weights index says ${raw(say('total'))}. Our arithmetic: ${EXPR.params} = ${fmtInt(s.params)} numbers.</p>`,
       `<p>Units matter. A <b>GB</b> here is ${raw(FORMULA.gb)}; a <b>GiB</b> is ${raw(FORMULA.gib)}. The same bytes make ${fmtGB(M.gb)} and ${fmtGiB(M.gib)}. Always check which one a source means.</p>`,
-      `<p>NVIDIA's H100 page has the row ${raw(say('h100Mem'))}: our reading of the page's column order is that the first value is the H100 SXM card and the second the H100 NVL card. For the SXM card the weights take ${pct(M.shareDec)} of ${H100.memoryGB} GB. The page does not say which unit it means; if it meant GiB the share would be ${pct(M.shareBin)}. The rest of the memory holds the cache and working space.</p>`,
+      `<p>NVIDIA's H100 page has the row ${raw(say('h100Mem'))}: our reading of the page's column order is that the first value is the H100 SXM card and the second the H100 NVL card. For the SXM card the weights take ${pct(M.shareDec)} of ${H100.memoryGB} GB. The page does not say which unit it means; if it meant GiB the share would be ${pct(M.shareBin)}. The rest of the memory holds the KV cache (explained in the cost words below) and working space.</p>`,
       `<p>A laptop with ${LAPTOP_GB} GB (a size we picked, not a particular machine) cannot hold the BF16 weights alone: they are ${fmtGB(M.laptopOver)} too big. Stored in eight bits instead (lesson 0.7) they would take ${fmtGB(M.fp8gb)}.</p>`,
     ],
     callout: { kind: 'tip', text: 'The weights are the floor of the memory bill, not the whole bill.' },

@@ -131,7 +131,7 @@ const steps = [
     short: 'Limits', chapter: 'concept', title: 'What it does not cover, and where it sits',
     body: [
       `<p>Context parallelism cuts activations and attention work. It does not shard the model states: each rank still needs the weights, the gradients and the optimizer state, so lesson 6.5 still applies. Our reading: every rank computes the loss for different tokens, so the weight gradients from the ranks must be added together, as in data parallel (lesson 6.2).</p>`,
-      `<p>Where it runs: Llama 3 orders its dimensions "${say('llamaOrder')}", with the dimension that needs the most bandwidth and lowest latency innermost. Our reading: key-value traffic happens in every layer, so keep the CP group on the fastest links. This lesson counted forward traffic only and did not count the backward pass.</p>`,
+      `<p>Where it runs: Llama 3 orders its dimensions "${say('llamaOrder')}", with the dimension that needs the most bandwidth and lowest latency innermost. TP is tensor parallel, CP is context parallel, PP is pipeline parallel and DP is data parallel. Our reading: key-value traffic happens in every layer, so keep the CP group on the fastest links. This lesson counted forward traffic only and did not count the backward pass.</p>`,
       `<p>Do not mix it up with sequence parallelism (lesson 6.8), which splits only the parts that tensor parallelism leaves whole. The Playbook calls the two apart; context parallelism "can be used independently".</p>`,
     ],
     callout: { kind: 'warn', text: 'Model states are not sharded by context parallelism; the traffic counted here is forward only.' },

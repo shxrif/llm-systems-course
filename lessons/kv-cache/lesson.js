@@ -271,7 +271,7 @@ const steps = [
     title: 'What the cache keeps',
     body: [
       `<p>To write each new token, a standard attention layer looks back at every earlier token (lesson 2.9).</p>`,
-      `<p>So for every token it has seen, every such layer keeps a <b>key (K)</b> and a <b>value (V)</b>, one pair for each of its KV heads (the next step counts them). Keeping them saves recomputing the whole past for every new token.</p>`,
+      `<p>So for every token it has seen, every such layer keeps a <b>key (K)</b> and a <b>value (V)</b> (two lists of numbers made for that token: later tokens match against the key and read out the value), one pair for each of its KV heads (the next step counts them). Keeping them saves recomputing the whole past for every new token.</p>`,
       `<p>This store is the <b>KV cache</b>. It sits in GPU memory next to the weights.</p>`,
     ],
     callout: { kind: 'insight', text: `The weights are shared by every chat. The cache belongs to one chat, and it grows with every token.` },
@@ -285,7 +285,7 @@ const steps = [
     body: [
       `<p>${q.name}'s config file says it has <b>${q.kvHeads} KV heads</b> (<code>num_key_value_heads</code>), each <b>${q.headDim}</b> numbers long (<code>head_dim</code>; when a config has no head_dim, it is hidden size ÷ attention heads).</p>`,
       `<p>One token in one layer stores K and V: ${KV} × ${q.kvHeads} × ${q.headDim} numbers. By default the engine keeps them in the model's own number format, BF16 for ${q.name}: ${b16} bytes per number.</p>`,
-      `<p>${KV} × ${q.kvHeads} × ${q.headDim} × ${b16} = <b>${fmtInt(s.perLayer)} bytes</b>. In total, a layer's K holds KV heads × head size numbers for every token of every chat, and V the same.</p>`,
+      `<p>${KV} × ${q.kvHeads} × ${q.headDim} × ${b16} = <b>${fmtInt(s.perLayer)} bytes</b>. So one layer's K holds KV heads × head size numbers for every token of every chat, and V the same.</p>`,
     ],
     callout: { kind: 'tip', text: `Count KV heads, not attention heads. ${q.name} has ${q.attnHeads} query heads but only ${q.kvHeads} KV heads: each group of query heads shares one K and V. This is grouped-query attention, GQA (lesson 2.13).` },
     changes: [['+', `${fmtInt(s.perLayer)} bytes per token, per layer`]],
@@ -325,7 +325,7 @@ const steps = [
     body: [
       `<p>The card is sold as <b>${gpu.name}</b>. <code>nvidia-smi</code> shows <b>${fmtInt(gpu.smiMiB)} MiB</b> on it, which is <b>${fmtGB(gpu.bytes)}</b> in this lesson's units (a GB here is 10<sup>9</sup> bytes).</p>`,
       `<p>${q.name}'s weights take <b>${fmtGB(q.weightBytes)}</b>, the total in its safetensors index (safetensors is the file format the weights ship in). That leaves at most <b>${fmtGB(s.budget)}</b> for the cache.</p>`,
-      `<p>"At most", because the engine needs working memory too: activations (the numbers each layer hands to the next) and CUDA graphs (GPU work recorded once, then replayed). vLLM ${VLLM_EXTENSIBLE_SINCE} and later measures what is free after warm-up and gives it to the cache; <code>--gpu-memory-utilization</code> caps its share (default ${VLLM_UTIL.extensible} this way, ${VLLM_UTIL.other} otherwise; vLLM docs, ${CHECKED}). Lesson 5.18 starts a real engine and reads its numbers.</p>`,
+      `<p>"At most", because the engine needs working memory too: activations (the numbers each layer hands to the next) and CUDA graphs (GPU work recorded once, then replayed). vLLM ${VLLM_EXTENSIBLE_SINCE} and later measures what is free after warm-up and gives it to the cache; <code>--gpu-memory-utilization</code> caps its share (default ${VLLM_UTIL.extensible} when the extensible KV cache is on, ${VLLM_UTIL.other} otherwise; vLLM docs, ${CHECKED}). Lesson 5.18 starts a real engine and reads its numbers.</p>`,
     ],
     callout: { kind: 'warn', text: `Units trap. MiB and GiB count in powers of two (2<sup>20</sup> and 2<sup>30</sup> bytes); this lesson's GB is 10<sup>9</sup> bytes. The "${gpu.soldAsGB}GB" in the card's name is nearer ${gpu.soldAsGB} GiB: nvidia-smi's figure is ${fmtGiB(gpu.bytes)}. Mixing the units moves results by ${Math.round(UNIT_GAP.mib)} to ${Math.round(UNIT_GAP.gib)}%.` },
     changes: [['+', `GPU memory: ${fmtGB(gpu.bytes)}`], ['+', `Weights: ${fmtGB(q.weightBytes)}`], ['+', `Room for the cache: at most ${fmtGB(s.budget)}`]],

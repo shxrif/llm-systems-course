@@ -53,7 +53,7 @@ const steps = [
   {
     short: 'Learning rates', chapter: 'concept', title: 'Stage one dials: do not reuse them for stage two',
     body: [
-      `<p>The two TRL trainers ship different defaults. SFT: ${code('sftLr')} DPO: ${code('dpoLr')} In short (from the saved files): ${raw(EXPR.lrSft)}, ${raw(EXPR.lrDpo)}. Our reading: preference training should move a model by a small step, because every pair pulls one reply up and another down.</p>`,
+      `<p>The two TRL trainers ship different defaults. The SFT config says: "${say('sftLr')}" The DPO config says: "${say('dpoLr')}" In short (from the saved files): ${raw(EXPR.lrSft)}, ${raw(EXPR.lrDpo)}. Our reading: preference training should move a model by a small step, because every pair pulls one reply up and another down.</p>`,
       `<p>With adapters the advice changes. The DPO docs say: "${say('adapterLr')}" and show the figure ${raw(EXPR.lrAdapter)}. The reason, from the same docs: only new parameters are being learned.</p>`,
       `<p>Our reading: set the learning rate per stage and per method (full model or adapter), write it in your run notes, and never carry the SFT value into DPO by copy and paste. Lesson 8.3 shows how to read an SFT curve; lesson 8.17 shows what beta does.</p>`,
     ],
@@ -97,7 +97,7 @@ const steps = [
     short: 'Stage two fits', chapter: 'concept', title: 'The memory bill for the DPO stage',
     body: [
       `<p>The reference costs no second copy of the weights when an adapter is used. TRL's code: "${say('peftRef')}" initial model. And for the call: "${say('omitRef')}" ${raw(CMD.ref)}. The "ref" adapter of way A is a frozen copy of the adapter only, ${fmtGB(m.refAdapter)} (our arithmetic).</p>`,
-      `<p>What does grow: every pair is two sequences, and every token gets a score for each entry in the vocabulary (a word or word piece, called a token). ${raw(EXPR.logits)}. With ${PLAN.pairsPerStep} pairs per step (our choice), ${PLAN.maxLen} tokens at most (the DPOConfig default, ${code('maxLen')}) and a vocabulary of ${fmtInt(PLAN.vocab)} entries, that is ${fmtInt(m.tokens)} sequence positions and ${fmtGB(m.logits)} for one BF16 copy of the logits.</p>`,
+      `<p>What does grow: every pair is two sequences, and every token gets a score for each entry in the vocabulary (a word or word piece, called a token). ${raw(EXPR.logits)}. With ${PLAN.pairsPerStep} pairs per step (our choice), ${PLAN.maxLen} tokens at most (the DPOConfig docs say: "${say('maxLen')}") and a vocabulary of ${fmtInt(PLAN.vocab)} entries, that is ${fmtInt(m.tokens)} sequence positions and ${fmtGB(m.logits)} for one BF16 copy of the logits.</p>`,
       `<p>Total for the DPO step before activations: ${fmtGB(m.dpo)}, ${pct(m.dpoFrac)} of the card. If you kept a full second copy of the model as the reference instead: ${fmtGB(m.dpoRefCopy)}, ${pct(m.copyFrac)}. It still fits one H100 here; it would not on a small card. We count one copy of the logits only, so the real peak is higher.</p>`,
     ],
     callout: { kind: 'insight', text: 'With an adapter the reference is free. The new cost is the logits for twice as many sequences.' },

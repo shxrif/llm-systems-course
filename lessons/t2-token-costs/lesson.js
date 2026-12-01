@@ -56,7 +56,7 @@ const steps = [
     body: [
       `<p>Byte-pair encoding (lesson 2.1) learns its pieces by merging the pair of neighbours it sees most often in its training text, again and again. Whatever that text repeated gets long pieces; whatever it rarely showed stays near single bytes.</p>`,
       `<p>Qwen3-8B's merge list, on our sentences: English ${s.en.bytes} bytes became ${s.en.tokens} tokens, ${f2(s.en.bytesPerToken)} bytes per token. Hindi ${s.hi.bytes} bytes became ${s.hi.tokens} tokens, ${f2(s.hi.bytesPerToken)} bytes per token. Many Hindi pieces are a single byte, so one character is often cut across two or three pieces.</p>`,
-      `<p>We did not find the tokenizer's training mix in the files we saved, so we report the counts and not the reason. The step after next shows the effect in a toy where we do know the training text.</p>`,
+      `<p>We did not find the tokenizer's training mix in the files we saved, so we report the counts and not the reason. The toy tokenizer further down shows the effect where we do know the training text.</p>`,
     ],
     callout: { kind: 'warn', text: 'The gap is a property of one tokenizer. A different model may order the languages differently.' },
     changes: [['~', 'cost depends on what the merges learned']], metrics: chips('merge list', `${f2(s.hi.bytesPerToken)} bytes/token`, `${f2(s.en.bytesPerToken)} in English`),
@@ -65,7 +65,7 @@ const steps = [
   {
     short: 'Cuts', chapter: 'concept', title: 'The cuts before the merges',
     body: [
-      `<p>Before any merge, the tokenizer tidies the text (it normalises it to the form called NFC: ${code('pipeNfc')} in its saved pipeline) and splits it with one rule, written as a pattern in the same file. The rule has parts: a run of letters with at most one non-letter in front (that is how a word takes its space), one digit alone, a run of punctuation, and line breaks and spaces.</p>`,
+      `<p>Before any merge, the tokenizer tidies the text (it rewrites it into one fixed standard spelling, called NFC, so the same character is never stored two ways: ${code('pipeNfc')} in its saved pipeline) and splits it with one rule, written as a pattern in the same file. The rule has parts: a run of letters with at most one non-letter in front (that is how a word takes its space), one digit alone, a run of punctuation, and line breaks and spaces.</p>`,
       `<p>Each cut-out part becomes its own unit (the pipeline says ${code('pipeSplit')}), and merges happen only inside a unit. Two results follow: a space and a word can be one piece, and digits can never merge with each other.</p>`,
       `<p>Our reading, from running the saved pattern on our Hindi sentence: its vowel signs and dots are combining marks, not letters, so the letter rule cuts the text at each of them. The units are then shorter than words before any merge starts.</p>`,
       `<p>These cuts are our reading of the saved pipeline file, and the test checks that our copy of it, run on our samples, gives the counts used here.</p>`,
@@ -99,7 +99,7 @@ const steps = [
   {
     short: 'On the H100', chapter: 'concept', title: 'What extra tokens cost on our H100',
     body: [
-      `<p>On your own GPU each token costs three things. <b>Time:</b> one decode step (lesson 5.12): ${fmtMs(s.plain, 2)} at our floor for one chat, a floor by our model, not a measurement. Hindi: ${EXPR.time}; English: ${fmtMs(s.en.s)}. <b>Memory:</b> ${fmtInt(s.per)} bytes of cache per token (BF16), so Hindi holds ${EXPR.cache} against ${fmtMB(s.en.kv)}. <b>Room:</b> the model's window is ${fmtInt(WINDOW)} tokens (${code('window')}).</p>`,
+      `<p>On your own GPU each token costs three things. <b>Time:</b> one decode step (lesson 5.12): ${fmtMs(s.plain, 2)} at our floor for one chat, a floor by our model, not a measurement. Hindi: ${EXPR.time}; English: ${fmtMs(s.en.s)}. <b>Memory:</b> ${fmtInt(s.per)} bytes of cache per token (the cache is the model's saved notes on the text so far; BF16 is a two-byte number format), so Hindi holds ${EXPR.cache} against ${fmtMB(s.en.kv)}. <b>Room:</b> the model's window is ${fmtInt(WINDOW)} tokens (${code('window')}).</p>`,
       `<p>If a whole text behaved like our sentence, that window would hold about ${fmtInt(Math.round(s.windowEn))} English characters or ${fmtInt(Math.round(s.windowHi))} Hindi ones. This is our arithmetic from one sentence each, not a measurement of real documents.</p>`,
       `<p>A hosted API bills the same count directly: Ahia and others write "${say('ahiaCharge')}" so, at the same price per token, the ${times(s.hi.vsEn)} on tokens is ${times(s.hi.vsEn)} on the bill (our arithmetic).</p>`,
     ],

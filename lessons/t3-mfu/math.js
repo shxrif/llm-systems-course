@@ -206,7 +206,7 @@ export const DEEPER = [
 export function quiz() {
   const s = story(), t = s.rules;
   return [
-    { q: 'A run prints one MFU number. Name the four things you must be told before you trust it.',
+    { q: 'A run prints one MFU number. Name the five things you must be told before you trust it.',
       a: `Which FLOPs sit in the numerator (model FLOPs, with or without attention and recompute), which parameters were counted, the card and format of the peak, and whether it is dense or sparse. Then the time window: which steps were averaged.` },
     { q: `The H100 page prints ${fmtInt(DS.bf16s)} for BF16 with a star. A run reaches ${tfs(ASSUME.careful * s.peak)} per GPU by the careful count. What is its MFU against the right peak, and against the starred one?`,
       a: `${FORMULA.dense}, so ${EXPR.peak}. Against it: ${pct(ASSUME.careful, 1)}. Against the starred number: ${pct(t[1].mfu, 1)}. The starred number is for sparse work, so the right figure is the first. Our arithmetic.` },

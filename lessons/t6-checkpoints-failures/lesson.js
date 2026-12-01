@@ -22,7 +22,7 @@ const steps = [
   {
     short: 'Stops', chapter: 'problem', title: 'A long run will be stopped. How do you lose little?',
     body: [
-      `<p>Our running example, as in lessons 6.5 to 6.7: Qwen3-8B with mixed-precision Adam, now on ${fmtInt(RUN.gpus)} H100 cards for ${RUN.days} days. Training is synchronous: every GPU waits for all the others at every step. The Llama 3 paper says it plainly: "${qt('syncJob')}": "${qt('oneGpu')}."</p>`,
+      `<p>Our running example, as in lessons 6.5 to 6.7: Qwen3-8B with mixed-precision Adam, now on ${fmtInt(RUN.gpus)} H100 cards for ${RUN.days} days. Training is synchronous: every GPU waits for all the others at every step. The Llama 3 paper says it plainly: "${qt('syncJob')}", because "${qt('oneGpu')}."</p>`,
       `<p>A <b>checkpoint</b> is a saved copy of everything needed to carry on from a given step: the weights, the optimizer states and the counters. After a stop, the job starts again from the newest checkpoint, and the work done since that save is lost. Llama 3's team writes: "${qt('snapshot')}" ${LLAMA.unexpected} of them were unexpected, and still they kept more than nine tenths of the time useful: "${qt('effective')}".</p>`,
       `<p>Two questions for this lesson. How often should you save, when each save pauses training and each stop throws away what came after the last save? And what happens to the other GPUs when one node dies? No GPU ran for this lesson: the stop rate is the Llama 3 paper's, and the rest is our arithmetic and a seeded simulation.</p>`,
     ],
@@ -45,7 +45,7 @@ const steps = [
     short: 'What breaks', chapter: 'concept', title: 'What stopped Llama 3 405B',
     body: [
       `<p>Of ${LLAMA.total} stops, ${LLAMA.planned} were planned (firmware upgrades, config changes), and the rest were not. The paper's table of causes lists these five most often: ${TOP.map(([n, c]) => `${n.toLowerCase()} ${c}`).join(', ')}. The counts add up to ${s.unexpectedSum}, the number of unexpected stops. Its summary: "${qt('hardware')}".</p>`,
-      `<p>Our arithmetic on the table: the rows filed under GPU add up to ${s.llamaGpu} of ${LLAMA.unexpected}, which is ${pct(s.gpuShare)}. The paper's text says "${qt('gpuClaim')}" and prints a lower percent beside its first row than ${TOP[0][1]} of ${LLAMA.unexpected} gives (${pct(s.firstShare)}). We use the counts, which add up, and not those percents.</p>`,
+      `<p>Our arithmetic on the table: the rows filed under GPU add up to ${s.llamaGpu} of ${LLAMA.unexpected}, which is ${pct(s.gpuShare)}. The paper's text says "${qt('gpuClaim')}" and prints, beside its first row, a percent lower than its own count gives (${TOP[0][1]} of ${LLAMA.unexpected} is ${pct(s.firstShare)}). We use the counts, which add up, and not those percents.</p>`,
       `<p>Two things follow. Most stops are a card or a node that must be swapped, so the restart has to land on healthy hardware. And the team wrote: "${qt('manual')}". Fast, automatic restarts are as important as the save interval.</p>`,
     ],
     callout: { kind: 'insight', text: 'Mostly hardware, and handled by automation: the plan is restart fast on other nodes, from a recent save.' },
@@ -68,7 +68,7 @@ const steps = [
     body: [
       `<p>If training stops while the file is written (a <b>synchronous</b> save), the pause is the size divided by the speed the storage takes it at. Our round numbers for the whole job's write speed: ${WRITE_GBPS.map((w) => `${w} GB/s`).join(', ')}; these are not measurements. Our arithmetic: ${secs(sv2.c)} at the first, ${secs(sv10.c)} at the second, ${secs(sv50.c, 1)} at the third. We use ${RUN.write} GB/s below.</p>`,
       `<p>Real storage has limits you only see at scale. The Llama 3 team: "${qt('bursty')}" Their file system "${qt('storage')}", and they say what they aim for: "${qt('ckptAim')}"</p>`,
-      `<p>That is the trade in one line: each save costs a pause, and a higher save frequency shortens the lost work after a stop.</p>`,
+      `<p>So each save costs a pause, and saving more often shortens the work lost after a stop.</p>`,
     ],
     callout: { kind: 'tip', text: 'Measure one real save on your own storage. Everything else in this lesson uses that number.' },
     changes: [['+', `${secs(sv2.c)} pause at ${RUN.write} GB/s`]], metrics: chips('on each save', secs(sv2.c), 'a restart point'),
@@ -79,7 +79,7 @@ const steps = [
     body: [
       `<p>Our formula, in words: ${FORMULA.waste}. Each interval costs one save pause. A stop falls at a random point in the interval, so on average half an interval of work is lost (our reading), plus the restart: ${mins(s.rS)} here, our assumption. Stops come once per ${hrs(s.mH)}, the time we worked out above.</p>`,
       `<p>With a ${secs(s.cS)} save and a stop every ${hrs(s.mH)}: saving every ${mins(s.sim[0].tau)} loses ${pct(s.sim[0].formula)} of the time, mostly to saving. Saving every ${mins(s.sim[6].tau)} loses ${pct(s.sim[6].formula)}, mostly to redone work. In between, at ${mins(s.best)}, ${pct(s.sim[3].formula)}.</p>`,
-      `<p>Both ends are expensive, and the bottom is wide: that is good news, because the cost of a wrong guess is small if you are within a factor of two.</p>`,
+      `<p>Both ends are expensive, and the bottom is wide: a guess within a factor of two costs little.</p>`,
     ],
     callout: { kind: 'insight', text: 'One cost falls as you save less often and the other rises. The total has a low flat bottom.' },
     changes: [['+', 'a cost curve with a minimum']], metrics: chips(hrs(s.mH), `${secs(s.cS)} a save`, `${pct(s.sim[3].formula)} lost at best`),

@@ -33,7 +33,7 @@ const steps = [
     short: 'Tensor', chapter: 'concept', title: 'A tensor is numbers with a shape',
     body: [
       `<p>The docs say: "${say('tensor')}" The <b>shape</b> is how many numbers along each direction. The <b>dtype</b> is the number format (lesson 0.7 covers formats). A list of lists becomes a tensor with ${raw(CMD.tensor)}, and its shape is read with ${raw(CMD.shape)} and its format with ${raw(CMD.dtype)}.</p>`,
-      `<p>Without a format given, the docs say a list of numbers will "${say('dtype')}" from its values. Be careful: "${say('copies')}"</p>`,
+      `<p>Without a format given, the docs say a list of numbers will "${say('dtype')}" from its values. Be careful, the docs also warn: "${say('copies')}"</p>`,
       `<p>A real example: Qwen3-8B's config lists a vocabulary of ${fmtInt(QW.vocab)} tokens and a hidden size of ${fmtInt(QW.hidden)}. Our reading: its token table has one row of ${fmtInt(QW.hidden)} numbers per token, so shape ${ints([QW.vocab, QW.hidden])}, which is ${fmtInt(s.table)} numbers, or ${gb(s.tableGB)} in BF16 (${raw(FORMULA.table)}, our arithmetic).</p>`,
     ],
     callout: { kind: 'tip', text: 'First debugging move: print the shape and the dtype.' },
@@ -125,7 +125,7 @@ const steps = [
     short: 'Hooks', chapter: 'concept', title: 'Hooks: watch or change a module',
     body: [
       `<p>A <b>hook</b> is a function you attach to a module. With ${raw(CMD.hook)} the docs say: "${say('fwdHook')}" And: "${say('fwdMod')}" A backward hook (${raw(CMD.bhook)}) is similar for gradients: "${say('bwdHook')}"</p>`,
-      `<p>Our toy module computes ${raw(FORMULA.hook)} with w = ${HOOK.w}, b = ${HOOK.b}. For x = ${HOOK.x} the forward gives ${hk.plain}. The first hook only watches and sees ${hk.saw}. The second returns the output times ${HOOK.scale}, so the caller gets ${hk.got}. Hooks are how people print the activations of a layer without editing the model.</p>`,
+      `<p>Our toy module computes ${raw(FORMULA.hook)} with w = ${HOOK.w}, b = ${HOOK.b}. For x = ${HOOK.x} the forward gives ${hk.plain}. The first hook only watches and sees ${hk.saw}. The second returns the output times ${HOOK.scale}, so the caller gets ${hk.got}. Hooks are how people print the activations of a layer (the numbers it outputs) without editing the model.</p>`,
     ],
     callout: { kind: 'tip', text: 'A hook that returns nothing only watches. A hook that returns a value replaces the output.' },
     changes: [['+', 'watch a layer'], ['~', 'a hook can change the output']], metrics: chips('after a module runs', 'a small function call', `caller gets ${hk.got}`),

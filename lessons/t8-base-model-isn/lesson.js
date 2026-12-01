@@ -19,7 +19,7 @@ const steps = [
     body: [
       `<p>A <b>base model</b> is what pretraining produces: a network trained to predict the next <b>token</b> (a piece of text, such as a word or part of one) of a huge pile of text. Nobody asked it to answer anyone. The InstructGPT paper puts it like this: "${say('unintended')}."</p>`,
       `<p>Type a question and nothing else, and the model sees the start of a document. It may answer. It may also add more questions, or drift to another topic. We will not show a real transcript here, because we ran no model. We build a small toy that shows the same effect, and then add what each training stage changes.</p>`,
-      `<p>The paper's name for the mismatch: "${say('misaligned')}." Its definition of the failing: "${say('notAligned')}"</p>`,
+      `<p>The paper's name for the mismatch: "${say('misaligned')}." It adds: "${say('notAligned')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'A base model continues text. Answering is only one of the ways text can continue.' },
     changes: [['+', 'a base model predicts the next token'], ['-', 'nobody trained it to answer']],
@@ -35,7 +35,7 @@ const steps = [
     short: 'The objective', chapter: 'concept', title: 'What pretraining rewards',
     body: [
       `<p>The training score for each token is ${raw(FORMULA.loss)}: the model is penalised when it gave the real next token a low probability. The paper describes the data as: "${say('objective')}."</p>`,
-      `<p>Nothing in that score says "be helpful" or "stop when you are done". A model that predicts web text well must learn how questions look on the web, how forum threads run, how a quiz page lists question after question. Our reading: a model that does this well is, for that reason, good at continuing a question in whatever style the web would.</p>`,
+      `<p>Nothing in that score says "be helpful" or "stop when you are done". A model that predicts web text well must learn how questions look on the web, how forum threads run, how a quiz page lists question after question. Our reading: so it is good at continuing a question in whatever style the web would.</p>`,
       `<p>Our reading: the missing pieces are about <b>behaviour</b>, not knowledge: which continuation to prefer, and when to stop. Post-training is the set of stages that add them. This track covers the stages one at a time.</p>`,
     ],
     callout: { kind: 'tip', text: 'Pretraining gives knowledge and fluency. Post-training changes which continuation the model prefers.' },
@@ -82,7 +82,7 @@ const steps = [
     body: [
       `<p><b>Supervised fine-tuning</b> (SFT) is the first stage: people write good replies to prompts, and the model trains on them with supervised learning. The paper: "${say('step1')}" Each such example is called a <b>demonstration</b>.</p>`,
       `<p>The size is small. The paper: "${say('sizes')}" Counting from its Table 6, the SFT training prompts are ${raw(EXPR.sft)} = ${fmtInt(s.sft)} (our arithmetic). Llama 2's authors stopped at ${fmtInt(s.llamaSft)} annotations and write: "${say('llamaQuality')}."</p>`,
-      `<p>In our toy a demonstration is one question, one answer, then the end: it adds one count to the question-to-answer cell and one to the answer-to-end cell (${raw(FORMULA.toyOne)}). Real fine-tuning changes weights, not a table of counts, so the toy only copies the direction. Lesson 8.2 shows what the model sees in such an example; lesson 8.3 covers the dials.</p>`,
+      `<p>In our toy a demonstration is one question, one answer, then the end: it adds one count to the question-to-answer cell and one to the answer-to-end cell (${raw(FORMULA.toyOne)}). Real fine-tuning changes weights, not a table of counts, so the toy only copies the direction. Lesson 8.2 shows what the model sees in such an example; lesson 8.3 covers the training settings.</p>`,
     ],
     callout: { kind: 'insight', text: 'SFT adds examples of the behaviour, in the same format as pretraining.' },
     changes: [['+', 'demonstrations of answers'], ['+', 'a signal to stop']],
@@ -143,8 +143,8 @@ const steps = [
     short: 'Small beats big', chapter: 'concept', title: 'Does that beat a bigger model?',
     body: [
       `<p>The paper's headline: "${say('preferred')}" The size ratio is ${raw(FORMULA.ratio)} = ${f1(s.ratio)} times (our arithmetic).</p>`,
-      `<p>At the larger size, from the same paper: the tuned model is preferred to GPT-3 outputs ${s.win} percent of the time, give or take ${s.winPm}, and to a few-shot prompted GPT-3 ${s.few} percent of the time, give or take ${s.fewPm}. On the TruthfulQA test, "${say('truthful')}."</p>`,
-      `<p>Limits: the judges are the paper's labelers, on the paper's prompts, and the paper itself says: "${say('mistakes')}" We did not run any of this: these are the authors' measurements, on their setup.</p>`,
+      `<p>At the larger size, from the same paper: the tuned model is preferred to GPT-3 outputs ${s.win} percent of the time, give or take ${s.winPm}, and to GPT-3 given a few worked examples in its prompt (few-shot) ${s.few} percent of the time, give or take ${s.fewPm}. On the TruthfulQA test, "${say('truthful')}."</p>`,
+      `<p>Limits: the judges are the paper's labelers (the people hired to write and rank replies), on the paper's prompts, and the paper itself says: "${say('mistakes')}" We did not run any of this: these are the authors' measurements, on their setup.</p>`,
     ],
     callout: { kind: 'warn', text: 'A win in labeler preference is not a win at every task.' },
     changes: [['+', 'small tuned model preferred to big base'], ['-', 'still makes simple mistakes']],

@@ -53,7 +53,7 @@ const steps = [
   {
     short: 'IPO', chapter: 'concept', title: 'IPO: a target instead of a forever',
     body: [
-      `<p>The IPO paper's complaint: ${qt('ipoOverfit')} Our reading: if every pair in the data says the winner wins, no gap is ever big enough. The paper's worry about the DPO-style objective, in its words: ${qt('ipoFew')} the loser's chance zero.</p>`,
+      `<p>The IPO paper's complaint: ${qt('ipoOverfit')} (KL is a measure of how far the trained model has drifted from the reference; a KL term holds it back.) Our reading: if every pair in the data says the winner wins, no gap is ever big enough. The paper's worry about the DPO-style objective, in its words: ${qt('ipoFew')} the loser's chance zero.</p>`,
       `<p>Our arithmetic below shows the shape. At a larger gap DPO's loss keeps falling, and its push never reaches zero. IPO squares the distance from a target: ${FORMULA.ipo}. The paper: ${qt('ipoRegress')} to a target. TRL ${TRL_VERSION} exposes it as ${raw(CMD.ipo)}, and its config says: ${qt('trlTau')}. So the same default beta of ${PUBLISHED.trlBeta} gives a target of ${EXPR.target}.</p>`,
       `<p>On our pair, Δ is ${f2(p.delta)}, which is ${f2(p.past)} past the target. IPO charges ${f3(p.ipo)} for that overshoot; DPO would still want more.</p>`,
     ],
@@ -145,7 +145,7 @@ const steps = [
     short: 'Which one', chapter: 'result', title: 'What each costs, and how to choose',
     body: [
       `<p>The table sums up what each method needs. A frozen reference copy of Qwen3-8B in BF16 is ${fmtInt(QWEN.totalBytes)} bytes, about ${s.gb.toFixed(1)} GB of weights (the saved file sizes, our arithmetic), before gradients or optimizer state. DPO, IPO and KTO carry it. ORPO and SimPO do not. TRL ${TRL_VERSION} keeps ORPO in its experimental part: ${raw(CMD.experimental)}. Its page says: ${qt('trlOrpo')}</p>`,
-      `<p>Our reading, from the papers above and not from a run: with single good or bad labels, KTO is the one that fits; with pairs whose labels are always the same, IPO's target is the reason to look; with memory tight, ORPO and SimPO drop the reference copy. The KTO authors close with ${qt('ktoNoOne')}, and ${raw(CMD.kto)} and ${raw(CMD.orpo)} are the TRL names for two of them.</p>`,
+      `<p>Our reading, from the papers above and not from a run: with single good or bad labels, KTO is the one that fits; with pairs whose labels are always the same, IPO's target is the reason to look; with memory tight, ORPO and SimPO drop the reference copy. The KTO authors close with ${qt('ktoNoOne')} (a HALO is a human-aware loss, the KTO paper's name for losses of this kind). ${raw(CMD.kto)} and ${raw(CMD.orpo)} are the TRL names for two of the four methods.</p>`,
       `<p>What we could not show: any run on a language model, any ranking, and any benchmark. The made-up pair shows how each loss reads one example. The published numbers are the authors' own on their setups, and we did not re-run them. We also did not read TRL's ORPO config file; it was not at the path we tried. Next: GRPO, learning from answers that can be checked (lesson 8.19).</p>`,
     ],
     callout: { kind: 'tip', text: 'Pick by your data and your memory first. Then test on your own prompts.' },

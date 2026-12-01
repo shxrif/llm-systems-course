@@ -190,7 +190,7 @@ const steps = [
     body: [
       `<p>A token's K and V depend on that token and the tokens before it. Every answer starts from the same prompt, so the prompt's K and V are identical in all of them.</p>`,
       `<p>So store them once. With blocks (lesson 5.8) this is easy: every answer's block table points at the same prompt blocks.</p>`,
-      `<p>In the toy pool, a ${T(TOY.prompt)} prompt fills blocks ${promptBlocksToy.join(', ')}, and answers ${TOY.answers.join(', ')} all point there.</p>`,
+      `<p>In the toy pool, a ${TOY.prompt}-token prompt fills blocks ${promptBlocksToy.join(', ')}, and answers ${TOY.answers.join(', ')} all point there.</p>`,
     ],
     callout: { kind: 'insight', text: `The paper: "${QUOTES.share}".` },
     changes: [['~', `Tables ${TOY.answers.join(', ')}: blocks ${promptBlocksToy.join(', ')}`]],
@@ -253,7 +253,7 @@ const steps = [
     short: 'The count', chapter: 'insight',
     title: 'How much the request saves',
     body: [
-      `<p>Back to the real request. The ${T(ex.prompt)} prompt has ${fmtInt(s.promptFull)} full blocks, stored once, and ${s.promptTail} tokens in its last block.</p>`,
+      `<p>Back to the real request. The ${fmtInt(ex.prompt)}-token prompt has ${fmtInt(s.promptFull)} full blocks, stored once, and ${s.promptTail} tokens in its last block.</p>`,
       `<p>Each answer owns its copy of that last block plus its own tokens: ${s.promptTail} + ${fmtInt(ex.answerTokens)} = ${fmtInt(s.promptTail + ex.answerTokens)} tokens, ${s.tailBlocks} blocks.</p>`,
       `<p>${fmtInt(s.promptFull)} + ${ex.answers} × ${s.tailBlocks} = <b>${fmtInt(s.shared)} blocks</b> (${fmtGB(s.sharedBytes)}) instead of ${fmtInt(s.alone)}: <b>${pct(s.saved)}</b> saved. The pool now fits ${s.fitShared} such requests instead of ${s.fitAlone}.</p>`,
     ],
@@ -266,9 +266,9 @@ const steps = [
     short: 'The paper', chapter: 'case',
     title: 'Case: what the paper measured',
     body: [
-      `<p>The paper measured blocks saved on the OPT-13B model. Parallel sampling saved ${PAPER.parallelAlpaca[0]}–${PAPER.parallelAlpaca[1]}% with Alpaca requests and ${PAPER.parallelShareGpt[0]}–${PAPER.parallelShareGpt[1]}% with ShareGPT, whose prompts are longer.</p>`,
+      `<p>The paper measured blocks saved on the OPT-13B model. Parallel sampling saved ${PAPER.parallelAlpaca[0]}–${PAPER.parallelAlpaca[1]}% with Alpaca requests (a dataset of short ones) and ${PAPER.parallelShareGpt[0]}–${PAPER.parallelShareGpt[1]}% with ShareGPT (a dataset of chats), whose prompts are longer.</p>`,
       `<p><b>Beam search</b>, which keeps several of the most likely partial answers and extends them, shares answer blocks too: ${PAPER.beamAlpaca[0]}–${PAPER.beamAlpaca[1]}% and ${PAPER.beamShareGpt[0]}–${PAPER.beamShareGpt[1]}%.</p>`,
-      `<p>Our ${pct(s.saved)} comes from a long prompt with short answers. With a ${T(s.sh.prompt)} prompt and ${T(s.sh.answerTokens)} answers, the same formula gives ${pct(s.shortSaved)}.</p>`,
+      `<p>Our ${pct(s.saved)} comes from a long prompt with short answers. With a ${s.sh.prompt}-token prompt and ${s.sh.answerTokens}-token answers, the same formula gives ${pct(s.shortSaved)}.</p>`,
     ],
     callout: { kind: 'insight', text: `The paper: "${QUOTES.longPrompts}".` },
     changes: [['+', `Paper: ${PAPER.parallelAlpaca[0]}–${PAPER.parallelShareGpt[1]}% saved by parallel sampling`]],

@@ -49,7 +49,7 @@ const steps = [
   {
     short: 'Tokens/s', chapter: 'concept', title: 'Tokens per second from the floor',
     body: [
-      `<p>Each decode step reads all of Qwen3-8B's weights (${fmtGB(M.weightBytes)}) and the K and V of every chat in the batch, then makes one token per chat. Lesson 5.12's floor: the step cannot take less than that reading at the H100's ${G.bandwidthTBs} TB/s peak, or the maths, whichever is longer. For one chat at ${fmtInt(CTX)} tokens of context: ${fmtMs(s.one.s)}, so ${rate(s.one.tps)}.</p>`,
+      `<p>Each decode step reads all of Qwen3-8B's weights (${fmtGB(M.weightBytes)}) and the K and V (the saved keys and values, the KV cache) of every chat in the batch, then makes one token per chat. Lesson 5.12's floor: the step cannot take less than that reading at the H100's ${G.bandwidthTBs} TB/s peak, or the arithmetic the GPU must do, whichever takes longer. For one chat at ${fmtInt(CTX)} tokens of context: ${fmtMs(s.one.s)}, so ${rate(s.one.tps)}.</p>`,
       `<p>On Lambda's price that is ${per(s.perMOne)} tokens. The same hour, shared by more chats, makes more tokens. Our floor, a table (our arithmetic; real engines are slower than their floors):</p>`,
     ],
     callout: { kind: 'tip', text: 'Use output tokens per second at your real batch size; the best single run flatters you.' },
@@ -70,7 +70,7 @@ const steps = [
   {
     short: 'In and out', chapter: 'concept', title: 'Input tokens cost less than output tokens',
     body: [
-      `<p>A prompt is read in big steps. Take a step of ${fmtInt(PREFILL_STEP)} prompt tokens: its floor is limited by maths, ${fmtMs(s.pf.s)}, so ${rate(s.pf.tps)} (lesson 5.1). On the same ${usd(PRICE.lambda)} hour that is ${per(s.perMPre, 3)} input tokens, against ${per(s.perMRef, 3)} output tokens at ${REF_B} chats. Output costs ${times(s.preGap, 1)} more to make (our arithmetic, both floors).</p>`,
+      `<p>A prompt is read in big steps. Take a step of ${fmtInt(PREFILL_STEP)} prompt tokens: its floor is set by the arithmetic, not by memory: ${fmtMs(s.pf.s)}, so ${rate(s.pf.tps)} (lesson 5.1). On the same ${usd(PRICE.lambda)} hour that is ${per(s.perMPre, 3)} input tokens, against ${per(s.perMRef, 3)} output tokens at ${REF_B} chats. Output costs ${times(s.preGap, 1)} more to make (our arithmetic, both floors).</p>`,
       `<p>So a chat is not a number of tokens but two: ${CHAT.prompt} in and ${CHAT.answer} out cost ${usd6(s.chat)} at the floor, ${usd(s.chatK, 3)} for a thousand chats (our arithmetic). A cached prompt (lesson 5.23) skips most of the input side. We compare nothing here with any company's list price, because we did not collect those prices.</p>`,
     ],
     callout: { kind: 'tip', text: 'Price input and output separately; the mix of a workload sets its true cost.' },
@@ -123,7 +123,7 @@ const steps = [
   {
     short: 'Spot', chapter: 'concept', title: 'Spot: cheap until the machine is taken back',
     body: [
-      `<p>AWS says Spot instances are "${say('spotUpTo')}" and that "${say('spotPrice')}" The risk is in two more lines. On an interruption, AWS says its notice "${say('spotNotice')}" And: "${say('spotRuns')}" Our reading: you may lose the machine, and a replacement is not promised at once.</p>`,
+      `<p>AWS says Spot instances are "${say('spotUpTo')}" and that "${say('spotPrice')}" The risk is in two more quotes. On an interruption, AWS says its notice "${say('spotNotice')}" And AWS also says: "${say('spotRuns')}" Our reading: you may lose the machine, and a replacement is not promised at once.</p>`,
       `<p>What an interruption costs in hours, by our arithmetic: reloading the weights, ${EXPR.load} = ${fmtSec(s.load.slow, 0)} when read at the baseline of a gp3 disk (up to ${fmtSec(s.load.fast)} at its maximum), plus the wait for new capacity, which we do not know. We assume the weights are read from such a disk and ignore the engine's own start-up. At ${PER_DAY[1]} interruptions a day with ${fmtInt(WAIT_S[1])} s of waiting each, the day loses ${pct(s.sRef.lost, 1)}; at ${PER_DAY[0]} a day with no wait, ${pct(s.spotLow.lost, 2)}. Those rates and waits are what-ifs.</p>`,
       `<p>So the bill is the smaller worry. At ${pct(DISC_REF, 0)} off Lambda's price (a what-if; AWS's own figure is only "up to"), ${PER_DAY[1]} interruptions a day, ${fmtInt(WAIT_S[1])} s of waiting and ${pct(BUSY_REF, 0)} busy: ${per(s.sRef.perM, 3)}. The worry is the chats on the machine. Draining ${CHAT.answer}-token answers at the ${REF_B}-chat floor takes ${fmtSec(s.drainS)}, ${times(s.drainMargin, 1)} inside the ${NOTICE_S}-second notice, if the engine stops taking new chats at the warning (lesson 5.44). Real steps are slower than floors. Our seeded toy (the code cell): ${fmtInt(DEMO.hours)} hours, ${s.demo.hits} interruptions where ${fmtInt(s.demo.expected)} were expected, ${pct(s.demo.share, 1)} of the time lost.</p>`,
     ],

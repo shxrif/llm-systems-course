@@ -40,7 +40,7 @@ const steps = [
     body: [
       `<p>Real files, sizes from the Hub's listing (nothing downloaded). For llama.cpp, the official GGUF files from Qwen's own repository ${raw(FILES.q4.repo)}: ${[row('q8'), row('q6'), row('q5'), row('q4')].join(', ')}. For MLX, two community conversions in ${raw('mlx-community')} (not made by Qwen; their quality was not checked): ${row('mlx8')} and ${row('mlx4')}.</p>`,
       `<p>The floor of each, ${EXPR.q4Floor} for the Q4_K_M file = ${fmtMs(F.q4.s)}: ${['bf16', 'q8', 'q6', 'q5', 'q4', 'mlx4'].map((k) => `${F[k].name} ${fmtMs(F[k].s)} (${tps(F[k].tokS)})`).join('; ')}. These count the weights only, for one request; lesson 5.35's cache comes back later in this lesson.</p>`,
-      `<p>The two four-bit files differ: the MLX file is ${f2(s.gap.gb)} GB smaller than the Q4_K_M file. Next two steps: why a "four-bit" file is not four bits per weight.</p>`,
+      `<p>The two four-bit files differ: the MLX file is ${f2(s.gap.gb)} GB smaller than the Q4_K_M file. The next two steps show why a "four-bit" file is not four bits per weight.</p>`,
     ],
     callout: { kind: 'tip', text: `Rule of thumb: ${FORMULA.floor}.` },
     changes: [['+', 'floor from a real file size']], metrics: chips(fmtMs(F.q4.s), gib(F.q4.gib), tps(F.q4.tokS), ['floor, our model', 'file size', 'best case, our model']),
@@ -130,7 +130,7 @@ const steps = [
     body: [
       `<p>llama-bench reports two speeds: "${q('benchPp')}" and "${q('benchTg')}" in tokens per second. The post defines the batch sizes: "${q('ppTg')}". A <b>batch</b> is the group of tokens processed together in one go. Three sources show the same shape, each with its setup named: the ${MAC.chip} row above (${M1.model}, F16 to Q4_0), the llama.cpp quantize README (${README.model}, F16 to Q4_K_M, hardware not stated), and the mlx-lm benchmark (${MLXB.model}, bf16 to q4, ${MLXB.setup}).</p>`,
       `<p>Prompt speed stays near where it was (the smaller file over the F16 or bf16 one): ${times(s.ratio.m1.pp)} on the ${MAC.chip} row, ${times(s.ratio.readme.pp)} in the quantize README, ${times(s.ratio.mlx.pp)} in the mlx-lm benchmark. Generation speed rises: ${times(s.ratio.m1.tg)}, ${times(s.ratio.readme.tg)} and ${times(s.ratio.mlx.tg)}, in the same order. On the ${MAC.chip} row the file shrank ${times(s.ratio.m1.size)}.</p>`,
-      `<p>Our explanation (no saved laptop source states it): generation reads every weight for each token, so fewer bytes help; prompt processing handles hundreds of tokens per weight it reads, so it is limited by the maths, which fewer bits do not cut.</p>`,
+      `<p>Our explanation (no saved laptop source states it): generation reads every weight for each token, so fewer bytes help. Prompt processing reuses each weight it reads for hundreds of tokens, so the limit is the arithmetic the chip must do, and fewer bits do not reduce that.</p>`,
     ],
     callout: { kind: 'insight', text: 'Quantizing buys generation speed and room. It does not buy prompt speed.' },
     changes: [['+', 'two speeds, two limits']], metrics: chips('—', 'bits fall', `generation ${times(s.ratio.m1.tg)}`, ['not used here', 'what changes', 'measured by others']),

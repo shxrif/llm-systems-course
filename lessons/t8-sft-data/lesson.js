@@ -20,7 +20,7 @@ const steps = [
   {
     short: 'The claim', chapter: 'problem', title: 'Can one thousand examples beat fifty-two thousand?',
     body: [
-      `<p>SFT (supervised fine-tuning) shows a base model good answers and trains it to write them (lesson 8.1). The data is the whole lesson plan, so two questions matter: how many examples, and which ones.</p>`,
+      `<p>SFT (supervised fine-tuning) shows a base model good answers and trains it to write them (lesson 8.1). The data is what the model learns from, so two questions matter: how many examples, and which ones.</p>`,
       `<p>The LIMA paper tested it. The authors fine-tuned LLaMA 65B on ${fmtInt(LIMA.total)} curated examples, with no reinforcement learning. In their study of ${fmtInt(LIMA.test)} test prompts, ${qt('more')}. Against GPT-4, LIMA's answers were equal or better in ${LIMA.vsGpt4}% of cases.</p>`,
       `<p>This lesson reads that result carefully, then cleans and mixes a made-up pool of examples to show the steps. The pool is ours and the numbers from it are our arithmetic; nothing here was trained or run on a GPU.</p>`,
     ],
@@ -113,7 +113,7 @@ const steps = [
   {
     short: 'Grader', chapter: 'concept', title: 'Step three: score and cut',
     body: [
-      `<p>Rules cannot judge an answer. A grader can: a strong model, or a person, scores each example and you keep the high ones. AlpaGasus did this to the Alpaca set: it ${qt('filters')}. Its authors say the Alpaca data has low-quality examples, ones ${qt('lowQ')}. How they scored: ${qt('autoGrader')} At a score cut of ${ALPAGASUS.tau}, ${qt('cut')}.</p>`,
+      `<p>Rules cannot judge an answer. A grader can: a strong model, or a person, scores each example and you keep the high ones. AlpaGasus did this to the Alpaca set (a public set of instruction examples made with a larger model): it ${qt('filters')}. Its authors say the Alpaca data has low-quality examples, ones ${qt('lowQ')}. How they scored: ${qt('autoGrader')} At a score cut of ${ALPAGASUS.tau}, ${qt('cut')}.</p>`,
       `<p>A lower cut of ${ALPAGASUS.lowerTau} kept more: ${qt('lowerCut')}. That set matched the original Alpaca on some test sets and not on others. They also report ${ALPAGASUS.speedup}× faster training on a 7B model, from ${ALPAGASUS.minutesBefore} to ${ALPAGASUS.minutesAfter} minutes on ${ALPAGASUS.gpus} A100 GPUs: ${qt('faster')}. We take these as their reported results, not ours.</p>`,
       `<p>In our toy, the grader's scores overlap between ok and good and are random for ${MISGRADE_PCT} in a hundred examples. Precision is ${EXPR.precision}; recall is ${EXPR.recall}. The cut at ${cut(THRESHOLDS[0])} keeps ${pct(s.sweep[0].recall)} of the good ones but only ${pct(s.sweep[0].share)} of what it keeps is good. At ${cut(THRESHOLDS[2])} it is ${pct(s.sweep[2].share)} good but we lose ${pct(s.lostTop)} of the good ones. Our arithmetic.</p>`,
     ],
@@ -124,8 +124,8 @@ const steps = [
   {
     short: 'Mix', chapter: 'concept', title: 'Step four: mix the topics',
     body: [
-      `<p>After cleaning, the big topics still dominate: ${TOPICS.map((n, i) => `${s.counts[i]} ${n}`).join(', ')}. If the pool is just filled to your budget in proportion, a small topic gets almost nothing. LIMA's authors sampled across Stack Exchange communities with a temperature, ${qt('uniformSample')}.</p>`,
-      `<p>Our toy's rule (our reading of a temperature; the paper gives only its value): ${EXPR.weight}. A temperature of ${TEMPS[0]} keeps the pool's proportions. A temperature of ${TEMPS[1]} flattens them. Our toy fills a budget of ${fmtInt(BUDGET)}: with ${TEMPS[0]} the smallest topic, ${TOPICS[5]}, gets ${m1.alloc[5]}; with ${TEMPS[1]} it gets ${m3.alloc[5]}. Cooking drops from ${m1.alloc[0]} to ${m3.alloc[0]}.</p>`,
+      `<p>After cleaning, the big topics still dominate: ${TOPICS.map((n, i) => `${s.counts[i]} ${n}`).join(', ')}. If you fill a fixed budget of slots in proportion to these counts, a small topic gets almost nothing. LIMA's authors sampled across Stack Exchange communities with a temperature, ${qt('uniformSample')}.</p>`,
+      `<p>Our toy's rule (our own reading of a sampling temperature; the paper gives only its value): ${EXPR.weight}. A temperature of ${TEMPS[0]} keeps the pool's proportions. A temperature of ${TEMPS[1]} flattens them. Our toy fills a budget of ${fmtInt(BUDGET)}: with ${TEMPS[0]} the smallest topic, ${TOPICS[5]}, gets ${m1.alloc[5]}; with ${TEMPS[1]} it gets ${m3.alloc[5]}. Cooking drops from ${m1.alloc[0]} to ${m3.alloc[0]}.</p>`,
       `<p>Inside a topic we take the highest scores first. The share of good examples is about the same either way: ${pct(m1.share)} against ${pct(m3.share)}. What changes is who is covered. Cost: a small topic can run out of high scorers, so the flat mix reaches deeper into lower scores there.</p>`,
     ],
     callout: { kind: 'tip', text: 'Count examples per topic after cleaning, not before. Cleaning is uneven.' },

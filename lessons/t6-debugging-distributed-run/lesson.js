@@ -62,10 +62,10 @@ const steps = [
     short: 'Mismatch', chapter: 'concept', title: 'A call that only one rank makes',
     body: [
       `<p>A second kind of hang has equal step counts. One rank makes an extra collective, or a different one. The paper (it describes PyTorch v1.5) says what follows: "${say('mismatch')}" For a mismatch in tensor shapes, the docs say of the NCCL backend: "${say('hangShape')}"</p>`,
-      `<p>Our toy: rank ${MISMATCH.rank} logs its loss with its own all-reduce, a loss in FP32 being ${MISMATCH.lossBytes} bytes, before its call number ${MISMATCH.extraAt}. The other ranks do not. Lining up the logs, call ${m.first} is the first that differs: rank ${MISMATCH.rank} sends ${m.odd} bytes, the others ${fmtInt(m.rest)}. From there on, rank ${MISMATCH.rank} is one call out of step.</p>`,
+      `<p>Our toy: rank ${MISMATCH.rank} logs its loss with its own all-reduce, a single FP32 loss value, which is ${MISMATCH.lossBytes} bytes, before its call number ${MISMATCH.extraAt}. The other ranks do not. Lining up the logs, call ${m.first} is the first that differs: rank ${MISMATCH.rank} sends ${m.odd} bytes, the others ${fmtInt(m.rest)}. From there on, rank ${MISMATCH.rank} is one call out of step.</p>`,
       `<p>You do not have to build this comparison yourself. Setting ${raw(CMD.debug)} wraps every process group so that, in the docs' words, "${say('detailChecks')}" Their example error reads: "${say('detailErr')}" That turns a silent freeze into an error that names the call.</p>`,
     ],
-    callout: { kind: 'warn', text: 'A collective inside an if-branch that only some ranks take is a hang waiting to happen. Log from rank zero without a collective.' },
+    callout: { kind: 'warn', text: 'A collective inside an if-branch that only some ranks take is a hang waiting to happen. To print the loss from rank zero, do it without any collective.' },
     changes: [['+', 'the debug variable on a rerun'], ['~', 'a freeze becomes an error']], metrics: chips('first unequal call', 'a rerun with checks', `call ${m.first}`),
     scene: () => tableCard('First call that differs, our toy', CT, [
       ['call', String(m.first)],
@@ -80,7 +80,7 @@ const steps = [
       `<p>Every hang ends. The process-group docs: "${say('timeout')}" In the NCCL source, the message when it expires starts with "${say('watchdog')}" so search your logs for it, and note which rank printed it first. While you debug, set a short timeout so each try is quick; on a real run, our reading is to keep it long enough for your slowest normal step.</p>`,
       `<p>There is also an HTTP debug server in ${raw(CMD.server)} for "${say('server')}" Its docs warn: "${say('serverWarn')}" and "${say('serverExp')}" Use it only on a trusted network.</p>`,
     ],
-    callout: { kind: 'tip', text: 'Short timeout, debug variable on, a gloo group for the barrier: three settings for a debugging run, none for production.' },
+    callout: { kind: 'tip', text: 'Short timeout, debug variable on, a gloo group for the barrier: use these in a debugging run, not in production.' },
     changes: [['+', 'monitored barrier on a gloo group'], ['~', 'shorter timeout while debugging']], metrics: chips('a gloo group', 'extra sync points', 'names the missing rank'),
     scene: () => textCard('Debugging settings', [
       'debug variable: DETAIL',
@@ -131,7 +131,7 @@ const steps = [
     short: 'What it costs', chapter: 'concept', title: 'What one slow rank costs everyone',
     body: [
       `<p>Our arithmetic on the toy: with the slow rank the step takes ${g.perStep} ms (compute of the slowest rank plus ${STRAG.comm} ms of communication, our assumption). With the slow rank at normal speed it takes ${g.perStepFixed} ms, so the job is ${f1(g.speedup)} times faster after a fix.</p>`,
-      `<p>The idle share, the part of the GPU time inside compute windows spent waiting, is ${pct(g.slow.idle, 1)} with the slow rank and ${pct(g.fixed.idle, 1)} without. In the second figure the waiting is only the noise between ranks. So one ${STRAG.extra} ms handicap on one of ${RANKS} ranks leaves every other GPU waiting for part of each step.</p>`,
+      `<p>The idle share is the part of the GPU time inside compute windows that is spent waiting. It is ${pct(g.slow.idle, 1)} with the slow rank and ${pct(g.fixed.idle, 1)} without. In the second figure the waiting is only the noise between ranks. So one ${STRAG.extra} ms handicap on one of ${RANKS} ranks leaves every other GPU waiting for part of each step.</p>`,
       `<p>Once you have the rank, check the machine it lives on: the GPU's clocks and temperature, the network link, other jobs on the same host. Those checks depend on your cluster, so they are not in the PyTorch source and this lesson does not list their commands. Finding out whether the data loader, storage or the network is at fault is lesson 6.16.</p>`,
     ],
     callout: { kind: 'warn', text: 'Do not average step times across ranks and call it fine. One slow rank sets the pace of all of them.' },

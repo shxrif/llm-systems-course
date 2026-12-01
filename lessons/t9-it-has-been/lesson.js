@@ -129,8 +129,8 @@ const steps = [
   {
     short: 'Not shown', chapter: 'concept', title: 'What has not been shown',
     body: [
-      `<p><b>All the features.</b> On how many features exist, the Sonnet authors write: "${q('sonShort')}". In the ${big.m}M dictionary, "${q('sonBoroughs')}" even though the model can list them. They also say the training objective "${q('sonProxy')}"</p>`,
-      `<p><b>A rebuild that keeps the model intact.</b> The open-problems review, which cites the GPT-4 result above, puts it bluntly: "${q('opErrors')}".</p>`,
+      `<p><b>All the features.</b> On how many features exist, the Sonnet authors write: "${q('sonShort')}". The model can list the London boroughs when asked, yet in the ${big.m}M dictionary: "${q('sonBoroughs')}" They also say the training objective "${q('sonProxy')}"</p>`,
+      `<p><b>A rebuild that keeps the model intact.</b> The open-problems review, which cites the GPT-4 result above, puts it bluntly (SDL, sparse dictionary learning, is the family of methods that includes sparse autoencoders): "${q('opErrors')}".</p>`,
       `<p><b>A win over plain baselines.</b> The same review: "${q('opBase')}" and fair tests are rare: "${q('opCherry')}" The audit game showed the same thing in miniature: a simple search matched the SAE route.</p>`,
       `<p><b>A safety case.</b> The review says tools like these could feed safety cases, but "${q('opSafety')}" We found no passage in the five sources saying a deployment decision rested on interpretability alone. We read the abstracts and limits, not every page, so treat that as "not found", not as "has not happened".</p>`,
     ],

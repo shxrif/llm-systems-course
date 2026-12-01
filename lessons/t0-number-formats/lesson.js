@@ -52,7 +52,7 @@ const steps = [
   {
     short: 'Six formats', chapter: 'concept', title: 'Range and precision in six formats',
     body: [
-      `<p>Kalamkar and co-authors list the bit split (sign, exponent, mantissa) of three wider formats in their first table: ${code('row32')}, ${code('row16')} and ${code('rowBf')}. The two eight-bit formats are in the FP8 paper, and the four-bit one in NVIDIA's blog. Our arithmetic from those splits gives the table: the largest value, and the gap between neighbours at one. The test checks each against the papers.</p>`,
+      `<p>The BFLOAT16 paper (Kalamkar and co-authors) lists the bit split (sign, exponent, mantissa) of three wider formats in their first table: ${code('row32')}, ${code('row16')} and ${code('rowBf')}. The two eight-bit formats are in the FP8 paper, and the four-bit one in NVIDIA's blog. Our arithmetic from those splits gives the table: the largest value, and the gap between neighbours at one. The test checks each against the papers.</p>`,
       `<p>Read it by bits. ${T.bf16.name} and ${T.fp16.name} both use ${T.bf16.bits} bits, but ${T.bf16.name} spends ${T.bf16.e} on the exponent and ${T.bf16.m} on the mantissa; ${T.fp16.name} spends ${T.fp16.e} and ${T.fp16.m}. So ${T.bf16.name} reaches ${T.bf16.maxT}, as far as ${T.fp32.name}, while ${T.fp16.name} stops at ${T.fp16.maxT}. In return ${T.fp16.name} has finer steps near one: ${T.fp16.gap1T} against ${T.bf16.gap1T}.</p>`,
       `<p>The smallest value above zero differs too: ${T.fp16.minST} for ${T.fp16.name}, ${T.bf16.minST} for ${T.bf16.name}. That is the other end of range, used in step five.</p>`,
     ],
@@ -92,7 +92,7 @@ const steps = [
     body: [
       `<p>With only eight bits the split matters more. ${T.e4m3.name} has ${T.e4m3.e} exponent bits and ${T.e4m3.m} mantissa bits; ${T.e5m2.name} has ${T.e5m2.e} and ${T.e5m2.m}. Our arithmetic from those splits: ${T.e4m3.name} reaches ${T.e4m3.maxT} with a gap at one of ${T.e4m3.gap1T}; ${T.e5m2.name} reaches ${T.e5m2.maxT} with a gap of ${T.e5m2.gap1T}.</p>`,
       `<p>The FP8 paper recommends: "${say('fp8Use')}" Weights and activations stay in a modest range and want the finer steps; gradients swing over many sizes and want the range.</p>`,
-      `<p>${T.e4m3.name} also gives up something to reach ${T.e4m3.maxT}: "${say('fp8Narrow')}". It has no infinity and only one NaN pattern. That is why its top is ${T.e4m3.maxT} and not twice as far (our reading of the same page).</p>`,
+      `<p>${T.e4m3.name} also gives up something to reach ${T.e4m3.maxT}: "${say('fp8Narrow')}". It has no infinity and only one NaN pattern (NaN means "not a number", the marker for a failed calculation). That is why its top is ${T.e4m3.maxT} and not twice as far (our reading of the same page).</p>`,
     ],
     callout: { kind: 'insight', text: `Eight bits is not one format but two, picked by which tensor needs range and which needs fine steps.` },
     changes: [['+', 'two eight-bit splits']], metrics: chips(`${T.e4m3.name} / ${T.e5m2.name}`, `${T.e4m3.bits} bits each`, `${T.e4m3.maxT} / ${T.e5m2.maxT}`),

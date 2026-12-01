@@ -35,7 +35,7 @@ const steps = [
     short: 'Advantage', chapter: 'concept', title: 'Subtract what you expected',
     body: [
       `<p>The <b>value</b> of a state is a guess of the final score, given the prompt and the tokens so far. A second network, the value network, makes that guess. The <b>advantage</b> of a token is how much better the outcome was than that guess: ${FORMULA.adv}.</p>`,
-      `<p>In our toy the value guesses are made-up numbers from ${f1(s.raw.min)} up to ${f1(s.raw.max)}. With a plain return (every token gets ${f1(s.score)}), the advantages are ${s.mc.map(f2).join(', ')}: big where the guess was low, nearly zero where it was nearly right. The paper's plain description of this estimate: it is "${say('retMinusV')}".</p>`,
+      `<p>In our toy the value guesses are made-up numbers from ${f1(s.raw.min)} up to ${f1(s.raw.max)}. With a plain return (every token gets ${f1(s.score)}), the advantages are ${s.mc.map(f2).join(', ')}: big where the guess was low, nearly zero where it was nearly right. The paper describes this plain-return estimate as one "${say('retMinusV')}".</p>`,
       `<p>Lesson 8.11 showed why a baseline that does not depend on the action leaves the average gradient unchanged. Our reading: it only removes the part every token shares, so what is left is what each token added.</p>`,
     ],
     callout: { kind: 'tip', text: `Rule: ${FORMULA.adv}. Early tokens in a good reply get the most credit when the value guess starts low.` },
@@ -71,8 +71,8 @@ const steps = [
   {
     short: 'Bias or noise', chapter: 'concept', title: 'One step trusts the guess; the full sum trusts the dice',
     body: [
-      `<p>Two ends. Use only the one-step TD error and you lean on the value network. The paper describes such actor-critic methods as "${say('actor')}". Add up all the real rewards after the token and you do not lean on it, but "${say('unfav')}"</p>`,
-      `<p>Two words, defined. <b>Bias</b>: an error that stays on average however many samples you take. <b>Variance</b>: how much the estimate jumps around from one sample to the next. The paper's warning: "${say('pernicious')}"</p>`,
+      `<p>Two words first. <b>Bias</b>: an error that stays on average however many samples you take. <b>Variance</b>: how much the estimate jumps around from one sample to the next. Now the two ends. Use only the one-step TD error and you lean on the value network. The paper describes such actor-critic methods as "${say('actor')}". Add up all the real rewards after the token and you do not lean on it, but "${say('unfav')}"</p>`,
+      `<p>The paper's warning about bias: "${say('pernicious')}"</p>`,
       `<p>Of the full sum the paper says: "${say('mcEnd')}" Of the one-step error: "${say('tdEnd')}" For values of λ strictly between the ends, the estimator "${say('mid')}" λ.</p>`,
     ],
     callout: { kind: 'warn', text: 'Bias does not average away; variance does, with more samples. That is why people tolerate some noise.' },

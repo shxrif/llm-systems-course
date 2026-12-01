@@ -37,11 +37,11 @@ const steps = [
   {
     short: 'History', chapter: 'concept', title: 'Every call sends the whole history again',
     body: [
-      `<p>The server keeps no memory of the task between calls (an ordinary request is stateless). So each call carries the system prompt, the task, and every earlier tool call and result. The prompt of call number c is ${EXPR.sent}.</p>`,
+      `<p>The server keeps no memory of the task between calls (an ordinary request is stateless). So each call carries the system prompt, the task, and every earlier tool call and result. With ${S.calls} calls, the prompt of call number c (counting from the first call, which has no earlier calls) is ${fmtInt(S.sys)} + ${fmtInt(S.task)} + c × (${S.act} + ${S.res}) tokens: system prompt, task, then one tool call and one tool result for each earlier call.</p>`,
       `<p>Added up over the task, the prompts total ${fmtInt(s.sent)} tokens. Only ${fmtInt(s.freshTotal)} of them are new: the first prompt, then one tool result per later call. The other ${fmtInt(s.redo)} are history already seen: ${times(s.ratio)} the new text (our arithmetic, assumed sizes).</p>`,
       `<p>Autellix states the same split in its own words: "${say('stateless')}", and it keeps a table of each program so later calls can be recognised as the same program.</p>`,
     ],
-    callout: { kind: 'tip', text: `Rule of thumb: ${FORMULA.sent} is many times ${FORMULA.fresh}.` },
+    callout: { kind: 'tip', text: `Rule of thumb: the ${FORMULA.sent} is many times the new text, which is only the ${FORMULA.fresh}.` },
     changes: [['+', `${fmtInt(s.sent)} tokens sent, ${fmtInt(s.freshTotal)} new`]], metrics: chips('the prompt', `${fmtInt(s.redo)} repeated tokens`, `${times(s.ratio)} the new text`),
     scene: () => barsCard('Prompt tokens per call', [
       { label: 'first call', v: s.prompts[0], text: fmtInt(s.prompts[0]), color: COL.hit },

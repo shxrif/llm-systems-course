@@ -239,7 +239,7 @@ const steps = [
     short: 'Newcomer', chapter: 'problem',
     title: 'A newcomer brings a whole prompt',
     body: [
-      `<p>When ${E} joins at step ${s.joinAt}, ${s.stay.join(', ')} each need one token this step. But ${E}'s ${T(TOY.newcomerPrompt)} prompt has not been read yet: it must go through the model first (its prefill). The toy's timing leaves this out; lesson 5.12 shows what it costs.</p>`,
+      `<p>When ${E} joins at step ${s.joinAt}, ${s.stay.join(', ')} each need one token this step. But ${E}'s prompt (${T(TOY.newcomerPrompt)}) has not been read yet: it must go through the model first (its prefill). The toy's timing leaves this out; lesson 5.12 shows what it costs.</p>`,
       `<p>In a rectangular batch, that means one row of ${TOY.newcomerPrompt} and three rows of one, all padded to ${TOY.newcomerPrompt}: <b>${s.swap.slots} slots for ${s.swap.real} real tokens</b>.</p>`,
       `<p>So swapping requests in and out makes padding worse, not better.</p>`,
     ],
@@ -254,7 +254,7 @@ const steps = [
     body: [
       `<p>Instead, put every token of the step in <b>one flat row</b>: ${s.stay.join(', ')}'s new tokens, then ${E}'s ${TOY.newcomerPrompt} prompt tokens. That is ${s.swap.real} tokens and no padding. This is <b>ragged batching</b>.</p>`,
       `<p>The layers that work on each token alone, such as the multiplications by the weight matrices, treat the row as one big batch. Attention must not mix requests. The <b>cumulative lengths</b>, here ${s.cu.join(', ')}, mark which tokens of the row belong to which request, and each request's tokens attend only to that request's keys: its cached K and V plus its new tokens. Each token also keeps its own position within its request.</p>`,
-      `<p>In vLLM, each step's attention metadata carries where each request's tokens start in the row, each request's total length and its block table (lesson 5.10). Hugging Face's blog: "${QUOTES.definition}".</p>`,
+      `<p>In vLLM, each step's attention metadata carries where each request's tokens start in the row, each request's total length and its block table (lesson 5.10). Hugging Face's blog names the pair: "${QUOTES.definition}".</p>`,
     ],
     callout: { kind: 'insight', text: `Hugging Face's blog: "${QUOTES.ragged}"` },
     changes: [['~', `${s.swap.real} tokens in one row, no padding`], ['+', `cumulative lengths: ${s.cu.join(', ')}`]],

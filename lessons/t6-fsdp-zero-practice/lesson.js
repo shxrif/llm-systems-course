@@ -55,7 +55,7 @@ const steps = [
   {
     short: 'Which stage', chapter: 'concept', title: 'Which stage: pay in traffic only when memory forces you',
     body: [
-      `<p>Compute first. A step costs about ${FORMULA.flops} FLOPs for the forward and backward pass (lesson 3.9; attention extra and the extra forward pass of recompute left out). With our round rate of ${RATE_TFLOPS} TFLOP/s per GPU (lesson 6.3), that is ${EXPR.compute} = ${fmtMs(s.compute)} for ${TOK} tokens.</p>`,
+      `<p>Compute first. A step costs about ${FORMULA.flops} FLOPs for the forward and backward pass (Ψ is the parameter count; lesson 3.9; attention extra and the extra forward pass of recompute left out). With our round rate of ${RATE_TFLOPS} TFLOP/s per GPU (lesson 6.3), that is ${EXPR.compute} = ${fmtMs(s.compute)} for ${TOK} tokens.</p>`,
       `<p>Traffic from lesson 6.5 on ${s.n} GPUs: stage two sends ${gb2(t2.bytes)} GB per GPU, stage three ${gb2(t3.bytes)} GB. On our teaching link of ${LINK_GBPS} GB/s that is ${fmtMs(t2.s)} and ${fmtMs(t3.s)}.</p>`,
       `<p>Two bounds, both by our model. If all traffic hid behind compute, the step would last ${fmtMs(t2.floor)} either way (a floor). If none hid, ${fmtMs(t2.ceiling)} for stage two and ${fmtMs(t3.ceiling)} for stage three (a ceiling). Real runs land between; how much hides is lesson 6.6.</p>`,
       `<p>Our reading: stages one and two cost the same traffic, so take stage two when it fits and keep the room for activations. Move to stage three only when the weights themselves leave no room, and measure the step time. The FSDP authors say it plainly: "${say('fullShard')}".</p>`,
@@ -114,7 +114,7 @@ const steps = [
     body: [
       `<p><b>Activations.</b> They grow with sequence length and no stage shards them. On ${s.n} GPUs, one sequence per GPU, our arithmetic from lesson 3.4's count: stage one stops at ${l1.sel} tokens with ${ACTS[0].name} recompute and ${l1.full} with ${ACTS[1].name}; stage two at ${l2.sel} and ${l2.full}; stage three at ${l3.sel} and ${l3.full}. A longer sequence runs out of memory long before the weights do.</p>`,
       `<p><b>Memory behaviour near the limit.</b> The FSDP paper: "${say('defrag')}" Its remedy: "${say('limiter')}" Our reading: close to the limit you see slow, uneven steps before an out-of-memory error.</p>`,
-      `<p><b>The network and the CPU.</b> Full sharding across nodes puts every collective on the network (the step on more than one node), and offload with a small batch leaves the GPU waiting for the CPU (the step on the price of offload).</p>`,
+      `<p><b>The network and the CPU.</b> Full sharding across nodes puts every collective on the network (see the step on more than one node), and offload with a small batch leaves the GPU waiting for the CPU (see the step on the price of offload).</p>`,
       `<p><b>The result itself.</b> The authors also warn: "${say('equiv')}" Check a sharded run against a small unsharded one before you trust the loss curve.</p>`,
     ],
     callout: { kind: 'warn', text: 'Long sequences hit activation memory first. Sharding does not shrink them; recompute does.' },

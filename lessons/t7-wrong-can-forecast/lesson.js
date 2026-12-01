@@ -65,7 +65,7 @@ const steps = [
   {
     short: 'Distance', chapter: 'concept', title: 'The band grows with distance from the pilots',
     body: [
-      `<p>The line's own uncertainty grows as you move away from the middle of the pilots, like a seesaw: the tilt matters more the farther you stand from the pivot. The half-width of the band for one new run is ${raw(EXPR.band)}, where "spread" is the noise spread estimated from the runs. Here n is the number of pilots, distance is how far the target is from the pilots' centre, and Sxx measures how spread out the pilots are, all in natural-log units of size. (This is the standard result for a straight-line fit; the repeated-study step below checks it.)</p>`,
+      `<p>The line's own uncertainty grows as you move away from the middle of the pilots, like a seesaw: the tilt matters more the farther you stand from the pivot. The half-width of the band for one new run is ${raw(EXPR.band)}, where z is the multiplier from the normal (bell) curve for the band's level, and "spread" is the noise spread estimated from the runs. Here n is the number of pilots, distance is how far the target is from the pilots' centre, and Sxx measures how spread out the pilots are, all in natural-log units of size. (This is the standard result for a straight-line fit; the repeated-study step below checks it.)</p>`,
       `<p>So two things shrink the band: pilots spread over a wide range (big Sxx), and pilots whose centre is close to the target. Our three layouts, each with ${s.n} pilots and the target at ${s.target} parameters:</p>`,
       `<p>The ${low.label} (${low.range}) has its centre ${f2(low.dist)} decades (factors of ten in size) from the target, and a half-width of ${half(low)} on the loss. The ${wide.label} (${wide.range}) is ${f2(wide.dist)} decades away but spread over twice the range, and its half-width is ${half(wide)}. The ${high.label} (${high.range}) is closest, ${f2(high.dist)} decades, with ${half(high)}.</p>`,
     ],
@@ -111,7 +111,7 @@ const steps = [
   {
     short: 'Backtest', chapter: 'concept', title: 'Test the formula on your largest pilot',
     body: [
-      `<p>You cannot test a forecast at the target, but you can test it one step earlier. Hold out the largest pilot, fit the others, predict the one you held out, then look. This is a <b>backtest</b>.</p>`,
+      `<p>You cannot test a forecast at the target, but you can test it one step earlier. Hold out the largest pilot, fit the others, predict the one you held out, then compare with its true loss. This is a <b>backtest</b>.</p>`,
       `<p>On the wide layout with the floor truth: fit the five smallest, predict the ${s.backtest.held} model. Predicted loss ${f3(s.backtest.predicted)}, true ${f3(s.backtest.truth)}, a miss of ${pc(Math.abs(s.backtest.missPct), 1)} against a noise band of ${pc(s.backtest.bandPct, 2)} (our arithmetic).</p>`,
       `<p>The miss is bigger than the band. That is the signal: the noise cannot explain it, so the formula is wrong for this range. The fix is a better formula (add a floor) or a shorter forecast. Note the backtest only reaches one step; the real target is farther.</p>`,
     ],
@@ -128,7 +128,7 @@ const steps = [
     short: 'Real fits', chapter: 'concept', title: 'Bands in published fits can be too tight too',
     body: [
       `<p>The warning is not only for toys. Besiroglu et al. rebuilt the Chinchilla fit from the published plots. They report: "${say('besNarrow')}". They add: "${say('besWide')}"</p>`,
-      `<p>Our arithmetic on their numbers: ${fmtInt(s.bes.need)} runs needed, fewer than ${fmtInt(s.bes.ran)} made, a ratio of more than ${fmtInt(s.bes.ratio)}. They name two factors behind their findings in general, the first being: "${say('besCause')}". The lesson for a reader is plain: ask how many runs a band came from, and whether a band that tight could come from that many.</p>`,
+      `<p>Our arithmetic on their numbers: ${fmtInt(s.bes.need)} runs needed, fewer than ${fmtInt(s.bes.ran)} made, a ratio of more than ${fmtInt(s.bes.ratio)}. They name two reasons for the gap. The first is: "${say('besCause')}". The lesson for a reader is plain: ask how many runs a band came from, and whether a band that tight could come from that many.</p>`,
       `<p>Hoffmann et al. themselves wrote the caution quoted at the start. Both papers are linked below, and lesson 7.6 returns to how two big papers disagreed.</p>`,
     ],
     callout: { kind: 'insight', text: 'A tight band from few runs is a red flag, not a result.' },

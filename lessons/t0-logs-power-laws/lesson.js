@@ -23,7 +23,7 @@ const steps = [
     body: [
       `<p>Model sizes run across a huge range. In this lesson our running example is the loss of language models of ${fmtInt(kFirst.n)} up to ${fmtInt(kLast.n)} parameters (a <b>parameter</b> is one learned number). Draw those sizes on an ordinary ruler, where equal steps mean equal differences, and look at what happens.</p>`,
       `<p>The biggest takes the whole ruler. The one ${TEN} times smaller takes ${s.ruler[2].share} of it, the next ${s.ruler[1].share}, the smallest ${s.ruler[0].share}. Three of the four sit in a speck at the left. Yet the question we care about is "how does the result change each time the size grows by the same factor?", and an ordinary ruler hides that.</p>`,
-      `<p>The fix is a different ruler, built on <b>logarithms</b> (logs), plus one kind of curve, the <b>power law</b>, that becomes a straight line on it. Both are short ideas, and scaling plots in every paper use them.</p>`,
+      `<p>The fix is a different ruler, built on <b>logarithms</b> (logs), plus one kind of curve, the <b>power law</b>, that becomes a straight line on it. Both are short ideas, and scaling plots in papers use them.</p>`,
     ],
     callout: { kind: 'insight', text: 'When values span many factors of ten, a plain ruler throws the small ones away.' },
     changes: [['+', 'a ruler where factors look equal']], metrics: chips('a plot axis', 'none yet', 'every size visible'),
@@ -32,7 +32,7 @@ const steps = [
   {
     short: 'Logs', chapter: 'concept', title: 'A log counts the zeros',
     body: [
-      `<p>The <b>logarithm</b> of a number, written ${raw(FORMULA.log)}, says how many times you multiply ${TEN} by itself to reach it. Ten is ${s.tens[1].log} step, a hundred is ${s.tens[2].log}, a thousand is ${s.tens[3].log}, a million is ${s.tens[5].log}. Numbers that are not powers of ten fall in between: the log of ${TWO} is ${f3(s.two)} (our arithmetic).</p>`,
+      `<p>The <b>logarithm</b> of a number, written ${raw(FORMULA.log.split(' = ')[0])}, says how many times you multiply ${TEN} by itself to reach it. Ten is ${s.tens[1].log} step, a hundred is ${s.tens[2].log}, a thousand is ${s.tens[3].log}, a million is ${s.tens[5].log}. Numbers that are not powers of ten fall in between: the log of ${TWO} is ${f3(s.two)} (our arithmetic).</p>`,
       `<p>The useful trick: logs turn multiplying into adding. ${raw(FORMULA.product)}. Check: ${fmtInt(s.prod.a)} × ${fmtInt(s.prod.b)} = ${fmtInt(s.prod.ab)}, and the logs are ${s.prod.la} + ${s.prod.lb} = ${s.prod.lab}. Any base works the same way; papers often use the natural log, and the lines we draw below are straight whichever you pick.</p>`,
     ],
     callout: { kind: 'tip', text: 'Multiplying by ten adds one to the log. That is all a log axis does.' },
@@ -108,7 +108,7 @@ const steps = [
     short: 'Where it bends', chapter: 'concept', title: 'When the line bends',
     body: [
       `<p>A pure power law falls forever, but real quantities often have a floor they cannot go below. Add a floor to our toy: ${raw(FORMULA.floor)} with floor ${s.floor}. On a log-log plot it no longer stays straight. The slope between neighbouring points drifts from ${f3(localFirst)} to ${f3(localLast)}, and one line forced through all ${s.fl.length} points has slope ${f3(s.flAll.slope)}, which matches neither end (our arithmetic).</p>`,
-      `<p>Kaplan et al. found no sign of a bend at the large end of their data, but warn: "${say('flatten')}" Our reading: an exponent is only trustworthy over the range where the data are straight, and a long extension past that range is a guess. Hoffmann et al. also work with lines in log-log space: "${say('frontier')}" Their finding, in prose, is that "${say('doubling')}"</p>`,
+      `<p>Kaplan et al. found no sign of a bend at the large end of their data, but warn: "${say('flatten')}" Our reading: an exponent is only trustworthy over the range where the data are straight, and a long extension past that range is a guess. Hoffmann et al. (the second paper in Go deeper) also work with lines in log-log space: "${say('frontier')}" Their finding is that "${say('doubling')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'Extend a log-log line only a little past your data, and say which range it was fitted on.' },
     changes: [['~', `local slope drifts, ${f3(localFirst)} to ${f3(localLast)}`]], metrics: chips('the ends of the data', `floor ${s.floor}`, `slope ${f3(localLast)} at the end`),

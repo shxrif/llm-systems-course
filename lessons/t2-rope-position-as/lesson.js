@@ -19,7 +19,7 @@ const steps = [
   {
     short: 'The gap', chapter: 'problem', title: 'Attention does not know the order of words',
     body: [
-      `<p>In lesson 2.4 the score of a query and a key came from a dot product of two vectors. That number depends on what the two tokens are, not on where they sit. Shuffle the tokens and every pair still gets its old score. The RoFormer paper says it plainly: "${say('agnostic')}".</p>`,
+      `<p>In lesson 2.4 the score of a query and a key came from a dot product of two vectors. That number depends on what the two tokens are, not on where they sit. Shuffle the tokens and every pair still gets its old score. The RoFormer paper says it plainly (PLMs are pretrained language models): "${say('agnostic')}".</p>`,
       `<p>So the model needs the position put in some other way. This lesson builds the way most open models use today, <b>RoPE</b> (rotary position embedding). We work on a toy head you can read in full, with whole-number q and k from a seeded generator: q = (${t.q.join(', ')}) and k = (${t.k.join(', ')}), and their plain dot product is ${t.plain}, wherever they sit. The Python cell on this page prints every line quoted here. At the end we read the same numbers off Qwen3-8B.</p>`,
     ],
     callout: { kind: 'insight', text: 'A dot product of content alone cannot tell "the word before me" from "a word far away".' },
@@ -34,7 +34,7 @@ const steps = [
     short: 'The aim', chapter: 'concept', title: 'The aim: a score that knows the distance',
     body: [
       `<p>What we want, in one line: the score of a query at position m and a key at position n should depend on their contents and on the <b>distance</b> m − n, and on nothing else. Our reading of why: a pattern such as "look at the word just before me" should work at the start of a text and far into it, with no new learning.</p>`,
-      `<p>The paper puts it this way: "${say('idea')}" Older methods add a position vector to the input. The paper: "${say('additive')}", and then "${say('mult')}" Instead of adding something to q and k, RoPE turns them.</p>`,
+      `<p>The paper puts it this way: "${say('idea')}" Older methods add a position vector to the input. The paper contrasts them: "${say('additive')}", and then "${say('mult')}" Instead of adding something to q and k, RoPE turns them.</p>`,
     ],
     callout: { kind: 'tip', text: 'Relative means: only the gap between two tokens counts, not where the pair sits in the text.' },
     changes: [['+', 'the target: score from content and distance only']], metrics: chips('on q and k', 'no new weights', 'distance-only position'),
@@ -49,7 +49,7 @@ const steps = [
     body: [
       `<p>Take two numbers of a vector as a point on a flat sheet, such as (${t.q[0]}, ${t.q[1]}), the first pair of our toy q. To <b>rotate</b> it by an angle is to swing it around the middle of the sheet without changing its distance from the middle. Angles here are in radians; one full turn is about ${f2(w.waveFirst)} radians.</p>`,
       `<p>RoPE turns the pair by position × an angle per token. In the toy the first pair gets ${f1(t.th[0])} radian per token, so position one turns it by one radian, position two by two, and so on. The first pair of q lands at (${f2(t.first[0])}, ${f2(t.first[1])}) at position one and (${f2(t.second[0])}, ${f2(t.second[1])}) at position two.</p>`,
-      `<p>A turn keeps the length. The paper: "${say('orth')}" In the toy, the squared length of q is ${t.norm.before} before and ${f6(t.norm.after)} after turning to position ${CFG_FAR()}: the turn only adds position, it does not change how big q is.</p>`,
+      `<p>A turn keeps the length. The paper calls the turning matrix orthogonal, which means it keeps lengths: "${say('orth')}" In the toy, the squared length of q is ${t.norm.before} before and ${f6(t.norm.after)} after turning to position ${CFG_FAR()}: the turn only adds position, it does not change how big q is.</p>`,
     ],
     callout: { kind: 'insight', text: 'A rotation moves a vector around without stretching it, so position is added without changing its size.' },
     changes: [['+', 'q and k pairs turned by position × angle']], metrics: chips('per pair of numbers', 'one cos and one sin', 'same length'),
@@ -75,7 +75,7 @@ const steps = [
   {
     short: 'Many pairs', chapter: 'concept', title: 'Many pairs, each turning at its own speed',
     body: [
-      `<p>A real head has more than two numbers. The paper: "${say('subspaces')}" Each pair gets its own angle per token: ${raw(FORMULA.angle)}. The <b>base</b> is a constant picked by the model's designers; the toy uses ${t.base}.</p>`,
+      `<p>A real head has more than two numbers. The paper (the inner product is the dot product): "${say('subspaces')}" Each pair gets its own angle per token: ${raw(FORMULA.angle)}. The <b>base</b> is a constant picked by the model's designers; the toy uses ${t.base}.</p>`,
       `<p>In the toy that gives ${s.d.pairs} pairs with angles ${t.th.map(f3).join(' and ')} per token, from ${raw(EXPR.toyAngles)}. The first pair is fast: a few tokens apart already look different. The second is slow: it only tells tokens far apart from each other. Our reading: like the hands of a clock, one for fine time and one for coarse time.</p>`,
       `<p>The score is the sum over pairs, and each pair's part depends on the gap (the step before). A short check (our arithmetic): the sum written out pair by pair, with one cosine and one sine each, agrees with the rotated vectors to within ${f6(t.closedDiff)}.</p>`,
     ],
@@ -145,7 +145,7 @@ const steps = [
   {
     short: 'NoPE layers', chapter: 'concept', title: 'Some layers skip the rotation: NoPE',
     body: [
-      `<p>Not every layer has to turn q and k. <b>NoPE</b> (no position encoding) means a layer that skips the rotation, so its scores come from content alone. ${SMOL}, a small open model, mixes the two. Its blog lists it under architecture: "${say('nope')}"</p>`,
+      `<p>Not every layer has to turn q and k. <b>NoPE</b> (no position encoding) means a layer that skips the rotation, so its scores come from content alone. ${SMOL}, a small open model, mixes the two. Its blog lists it under architecture (an ablation is a test with one part removed): "${say('nope')}"</p>`,
       `<p>Read that sentence as the ${SMOL} team's own report on their own model. The blog does not give the test setup in that sentence, and we did not rerun it. Our reading: the other layers keep the rotation of this lesson, so the model still gets distance from them, and the layers without it are the ones the team ties to long text.</p>`,
     ],
     callout: { kind: 'warn', text: 'NoPE is a choice per layer, not a switch for the whole model. The evidence here is one team reporting on its own model.' },

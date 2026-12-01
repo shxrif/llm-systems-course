@@ -20,7 +20,7 @@ const steps = [
     short: 'The long road', chapter: 'problem', title: 'Why build a reward model just to compare two answers?',
     body: [
       `<p>The usual way to teach a model what people prefer has three phases. The DPO paper lists them: "${say('phases')}" People vote on pairs of answers, a <b>reward model</b> (a network that gives an answer a score) learns from the votes, and then reinforcement learning (RL: try answers, get scores, shift toward the better ones; lessons 8.11 and 8.13) pushes the model toward high scores.</p>`,
-      `<p>Each phase has a cost: a second network to train, a loop that makes the model write answers while it trains, and care that it does not drift too far (the KL leash, lesson 8.14). The paper's abstract, as TRL's docs repeat it, says "${say('unstable')}".</p>`,
+      `<p>Each phase has a cost: a second network to train, a loop that makes the model write answers while it trains, and care that it does not drift too far (the KL leash, lesson 8.14). The paper's abstract, as the docs of TRL (Hugging Face's open-source library for training models) repeat it, says of RLHF (reinforcement learning from human feedback, the recipe above): "${say('unstable')}".</p>`,
       `<p><b>Direct Preference Optimization (DPO)</b> asks a sharper question: a vote only says "this answer beat that one". Is a separate score needed at all? We follow one prompt with five possible replies, made-up numbers and seeded votes (our toy, not a measurement), and ask why the reward model can disappear.</p>`,
     ],
     callout: { kind: 'insight', text: 'A vote compares two answers. DPO writes the comparison in terms of the model itself, so no score model is needed.' },
@@ -61,7 +61,7 @@ const steps = [
     body: [
       `<p>Take the formula and solve for the reward: ${raw(EXPR.flip)}. The term log(policy ÷ reference) is the <b>log ratio</b>: how much the policy raised or lowered a reply's chance compared with the reference. So a reward can be read straight off two models.</p>`,
       `<p>The last term, beta times log Z, is the same for every reply to the same prompt. In our toy it is ${f3(s.shift)}. The table shows it: for every reply the true reward minus beta times the log ratio is the same number. The paper's title says it: "${say('title')}".</p>`,
-      `<p>TRL calls this the <b>implicit reward</b> and logs it during training: ${code('reward')}</p>`,
+      `<p>TRL calls this the <b>implicit reward</b> and logs it during training. In its code: ${code('reward')}</p>`,
     ],
     callout: { kind: 'insight', text: 'Reward = beta times the log ratio, plus one shift that is the same for every reply to the prompt.' },
     changes: [['+', 'implicit reward from two models']], metrics: chips('a rewrite', `shift ${f3(s.shift)}`, 'no reward model'),
@@ -88,7 +88,7 @@ const steps = [
     short: 'The loss', chapter: 'concept', title: 'The DPO loss: widen the gap on real pairs',
     body: [
       `<p>Now train on votes. For a pair, the loss (the number training pushes down) is the usual vote loss with the implicit reward in it: ${raw(EXPR.loss)}. TRL's docs describe the aim: "${say('margin')}"</p>`,
-      `<p>In TRL's code the pieces are short: ${code('logRatio')} for each answer, ${code('reward')}, and ${code('loss')} The <b>margin</b> is the chosen answer's implicit reward minus the rejected one's. Each log ratio sums over the whole reply, so one pair needs the policy and the reference to score two full answers.</p>`,
+      `<p>In TRL's code the pieces are short. The log ratio of each answer: ${code('logRatio')} The reward: ${code('reward')} The loss: ${code('loss')} The <b>margin</b> is the chosen answer's implicit reward minus the rejected one's. Each log ratio sums over the whole reply, so one pair needs the policy and the reference to score two full answers.</p>`,
       `<p>At the first step the policy is the reference, both log ratios are zero, the margin is zero, and the loss is the natural log of two: ${f3(s.start.loss)} in the toy. Training pushes the margin up and the loss down; the toy's loss ends at ${f3(s.dpo.loss)} (votes are noisy, so it cannot reach zero).</p>`,
     ],
     callout: { kind: 'tip', text: 'The DPO loss is logistic regression on the margin between two log ratios.' },

@@ -48,8 +48,8 @@ const steps = [
     short: 'Storage', chapter: 'concept', title: 'Storage: the data is not where the loader expects it',
     body: [
       `<p>In the playbook, the first fix was about storage. They checked their node monitoring and found that "${say('disk')}" Their cluster kept the ${PLAYBOOK.dataTB} TB of training data on a shared network disk that works as a cache: "${say('evict')}"</p>`,
-      `<p>Their fix was to keep the data on each node's local drives. That has a price: "${say('s3')}" Our arithmetic: ${EXPR.s3} = ${f2(s.storage.s3GBs)} GB/s from S3, and ${EXPR.peer} = ${f2(s.storage.peerGBs)} GB/s from a healthy node. Their last trick: "${say('spare')}" so a dead node can be swapped at once.</p>`,
-      `<p>Their benchmark gives the contrast: "${say('nvme')}" against "${say('fsx')}" (both measured on their own cluster). Local drives are ${times(s.storage.nvmeOver)} faster in bytes per second.</p>`,
+      `<p>Their fix was to keep the data on each node's local drives. That has a price: "${say('s3')}" Our arithmetic: ${EXPR.s3} = ${f2(s.storage.s3GBs)} GB/s from S3, and ${EXPR.peer} = ${f2(s.storage.peerGBs)} GB/s from a healthy node. Their last trick was "${say('spare')}" so a dead node can be swapped at once (Slurm is the job scheduler that hands out nodes).</p>`,
+      `<p>Their benchmark gives the contrast (NVMe is a fast type of local drive, and IOPS is reads and writes per second): "${say('nvme')}" against "${say('fsx')}" (both measured on their own cluster). Local drives are ${times(s.storage.nvmeOver)} faster in bytes per second.</p>`,
       `<p>Now a check on our own example. Our healthy run needs ${fmtInt(s.health.tps)} tokens per second. A token id for Qwen3 does not fit in two bytes, because the vocabulary of ${fmtInt(QW.vocab)} is larger than ${fmtInt(s.idRange)} (our assumption: ${SIM.bytesPerToken} bytes per id). That is ${f1(s.needMBs)} MB/s, far below any drive in the table. Our reading: raw bytes are rarely the limit; stalls come from where the data sits, how it is evicted, and how it is fetched.</p>`,
     ],
     callout: { kind: 'insight', text: 'The signature of storage trouble is time: data wait that spikes together with disk read latency, on every rank at once.' },
@@ -87,7 +87,7 @@ const steps = [
   {
     short: 'Network', chapter: 'concept', title: 'The network: measure the all-reduce yourself',
     body: [
-      `<p>nccl-tests is NVIDIA's set of programs that time NCCL collectives such as all-reduce. It reports two bandwidths. The plain one: ${say('algbw')}, size over time. The comparable one: ${say('busbw')} Why: "${say('busWhy')}"</p>`,
+      `<p>nccl-tests is NVIDIA's set of programs that time NCCL (NVIDIA's GPU-to-GPU communication library) collectives such as all-reduce. It reports two bandwidths. The plain one: ${say('algbw')}, size over time. The comparable one: ${say('busbw')} Why: "${say('busWhy')}"</p>`,
       `<p>The playbook ran this on its own cluster (AWS P5 nodes, eight GPUs each). The all-reduce reached bus bandwidth of ${PLAYBOOK.busbwNode} GB/s inside one node, and "${say('multiNode')}" Our arithmetic for the Qwen3-0.6B gradients, using the bus-bandwidth formula above, ${raw(FORMULA.time)}: ${fmtGB(s.g)} on ${RANKS} ranks at ${PLAYBOOK.busbwNode} GB/s takes ${fmtMs(s.arFast, 2)}. At ${FAULT.network.busbw} GB/s, the figure the playbook saw once a node throttled, it takes ${fmtMs(s.arSlow, 2)}, which is ${times(s.arRatio)} longer. These are the playbook's measurements on its cluster, not ours.</p>`,
       `<p>When the number is below what you expect, the playbook lists causes: library versions ("${say('versions')}"), CPU affinity ("${say('cpuAff')}") and placement ("${say('placement')}"). Check these before you blame the switch.</p>`,
       `<p>The network fingerprint (our reading): the all-reduce wait is long on <i>every</i> rank, about equal, and the compute is equal across ranks. If one rank differs, you are back at the straggler.</p>`,

@@ -19,7 +19,7 @@ const steps = [
     short: 'The slow link', chapter: 'problem', title: 'When the sum is the slow part',
     body: [
       `<p>In data-parallel training (lesson 6.2) every worker computes a gradient and all workers add them up before each step. A <b>worker</b> here is one copy of the training job. Our example for this track: Qwen3-8B with ${N} workers. Its weights are ${raw(say('total'))} bytes, and our assumption is a BF16 gradient of the same size, ${fmtGB(s.bytes)}.</p>`,
-      `<p>Lesson 6.3 hid the sum behind the backward pass. That works when the link is fast. Now put the workers far apart, on a link of ${LINK} GB/s (our round number; lesson 4.2 used ${LINKS[0]} GB/s inside one node). The best time for one sum: ${EXPR.one} (NCCL's formula: "${say('bestTime')}") plus the start cost, so ${fmtS(slow.s)} (our arithmetic).</p>`,
+      `<p>Lesson 6.3 hid the sum behind the backward pass. That works when the link is fast. Now put the workers far apart, on a link of ${LINK} GB/s (our round number; lesson 4.2 used ${LINKS[0]} GB/s inside one node). The best time for one sum: ${EXPR.one} (NCCL's formula: "${say('bestTime')}") plus the start cost (a small fixed wait before each sum begins), so ${fmtS(slow.s)} (our arithmetic).</p>`,
       `<p>Compute per step, from PaLM's count ("${say('palmSix')}") and our round compute speed of ${RATE_TFLOPS} TFLOP/s with ${TOKENS} tokens per worker: ${EXPR.c}. To keep the picture simple we do not hide the sum, so a step takes compute plus sum, and the GPUs are busy ${pct(slow.base)} of the time (our arithmetic). Nothing here ran on a GPU.</p>`,
     ],
     callout: { kind: 'insight', text: 'On a slow link the GPUs spend most of every step waiting for the sum. The two ideas in this lesson attack that wait from two sides.' },
@@ -50,7 +50,7 @@ const steps = [
     body: [
       `<p>Stich's paper describes it in one line: local SGD "${say('localSgd')}" Between two syncs each worker takes its own steps on its own data and its weights drift apart. At a sync they are averaged and every worker starts again from the average.</p>`,
       `<p>Call the number of steps between syncs <b>H</b>. Ordinary data parallel is H of one: a sum every step. With H steps between syncs the sum costs the same bytes but happens once per H steps, so ${FORMULA.perStep} (our arithmetic). In our model at ${LINK} GB/s and H of ${H_PAPER}: ${fmtS(slow.s)} ÷ ${H_PAPER} = ${fmtS(s.slowPerStep)} per step.</p>`,
-      `<p>The paper's claim, for convex problems (the simple case where the loss is a single bowl): ${say('localRate')}. In plain words, in its theory the workers together learn as fast as if they had summed every step. Our reading: this is proved for convex problems only: "${say('convex')}" It says deep models are a use, not a proof: "${say('localDeep')}"</p>`,
+      `<p>The paper's claim, for convex problems (the simple case where the loss is a single bowl): ${say('localRate')}. In plain words, in its theory the workers together learn as fast as if they had summed every step. Our reading: this is proved for convex problems only: "${say('convex')}" The paper calls deep models a use, not a proof: "${say('localDeep')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'Local SGD cuts how often you sum, not how big the sum is. The cost per step is one sum divided by H.' },
     changes: [['-', `${fmtS(slow.s)} → ${fmtS(s.slowPerStep)} of sum per step (H of ${H_PAPER})`]], metrics: chips('once per H steps', `${fmtS(s.slowPerStep)} per step`, 'same bytes, rarer'),

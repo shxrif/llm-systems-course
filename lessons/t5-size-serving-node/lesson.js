@@ -22,8 +22,8 @@ const steps = [
   {
     short: 'The ask', chapter: 'problem', title: 'A box, a model and real request lengths',
     body: [
-      `<p>You have one node: ${GPUS} H100 cards (the SXM kind, ${gb(s.cardGB, 0)} each, joined by NVLink; NVIDIA's table row reads "${say('h100Mem')}" for the SXM and NVL cards). You will serve Qwen3-8B in BF16 with vLLM ${VERSION}, the model of lessons 5.25 to 5.29. Two questions: how many requests fit at once, and how do you split the ${GPUS} GPUs?</p>`,
-      `<p>For request lengths we borrow published numbers, not ours. Splitwise's authors took "${say('traces')}" For the chat service the median prompt is ${fmtInt(SHAPE.chat.P)} tokens and the median answer ${fmtInt(SHAPE.chat.O)} tokens; for the coding service ${fmtInt(SHAPE.code.P)} and ${fmtInt(SHAPE.code.O)}. They are medians of each length alone, so their sum is only a stand-in for a typical request.</p>`,
+      `<p>You have one node: ${GPUS} H100 cards (the SXM kind, ${gb(s.cardGB, 0)} each, joined by NVLink, NVIDIA's fast link between GPUs; NVIDIA's table row reads "${say('h100Mem')}" for the SXM and NVL cards). You will serve Qwen3-8B in BF16 with vLLM ${VERSION}, the model of lessons 5.25 to 5.29. Two questions: how many requests fit at once, and how do you split the ${GPUS} GPUs?</p>`,
+      `<p>For request lengths we borrow published numbers, not ours. The Splitwise paper (a study of real serving traffic) says of its data: "${say('traces')}" For the chat service the median prompt is ${fmtInt(SHAPE.chat.P)} tokens and the median answer ${fmtInt(SHAPE.chat.O)} tokens; for the coding service ${fmtInt(SHAPE.code.P)} and ${fmtInt(SHAPE.code.O)}. They are medians of each length alone, so their sum is only a stand-in for a typical request.</p>`,
       `<p>The split has real choices: ${s.L8.map((l) => `${split(l)}`).join(', ')} (copies of the model × GPUs per copy). Memory decides how many requests fit, and the split decides how that memory is shared. All counts are our arithmetic, and all are upper bounds (no GPU run here).</p>`,
     ],
     callout: { kind: 'insight', text: 'Work in this order: weights, cache room, requests per copy, then the split.' },
@@ -86,7 +86,7 @@ const steps = [
   {
     short: 'Slots', chapter: 'concept', title: 'The second limit: sequences per step',
     body: [
-      `<p>Memory is not the only cap. The engine also limits how many requests run in one step. vLLM's scheduler setting is documented as "${say('maxSeqs')}" (${raw(CMD.seqs)}). Its code, for a GPU with the memory of an H100: "${say('seqsDefault')}" So the default on an H100 is ${fmtInt(SEQS)} requests per copy.</p>`,
+      `<p>Memory is not the only cap. The engine also limits how many requests run in one step. vLLM's scheduler setting is documented as "${say('maxSeqs')}" (${raw(CMD.seqs)}). Its code says this for a GPU with the memory of an H100: "${say('seqsDefault')}" So the default on an H100 is ${fmtInt(SEQS)} requests per copy.</p>`,
       `<p>A copy's <b>slots</b> are the smaller of the two limits: what the cache holds, and ${fmtInt(SEQS)}. For Qwen3-8B on one GPU the cache binds (${fmtInt(s.one.byKv)} is under ${fmtInt(SEQS)}). With ${s.capTps8.join(' or ')} GPUs per copy the cache would hold more than ${fmtInt(SEQS)} requests, so the default wastes the extra room: ${fmtInt(s.eight.byKv)} by cache, ${fmtInt(s.eight.slots)} slots, for the one copy over ${GPUS} GPUs.</p>`,
       `<p>You can raise the value, but a bigger batch means a longer step, so raise it on purpose and measure (our reading). The tables below show both numbers.</p>`,
     ],

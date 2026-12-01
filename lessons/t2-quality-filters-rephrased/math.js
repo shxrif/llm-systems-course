@@ -95,7 +95,7 @@ export const FORMULA = {
   prec: 'good documents kept ÷ documents kept',
   rec: 'good documents kept ÷ all good documents',
   epochs: 'tokens you will read ÷ unique tokens you have',
-  score: 'mean over the words of a document of (how much likelier the word is in good text)',
+  score: 'average, over the words in the document, of how much likelier each word is in good text',
 };
 export const EXPR = {
   cls: `${FWE.crawlT} trillion tokens ÷ ${fmtInt(FWE.gpuHours)} GPU hours`,

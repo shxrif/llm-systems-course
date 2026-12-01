@@ -20,7 +20,7 @@ const steps = [
     body: [
       `<p>A team has ${usd(PLAN.dollars)}, ${PLAN.weeks} weeks and a cluster of H100 cards. The first question is always the same: what model, on how many tokens, on how many GPUs, for what price, and how sure are we?</p>`,
       `<p>This lesson joins Track 7 into one plan. The chain is <b>${FORMULA.chain}</b>. Each arrow uses a tool from an earlier lesson: price per hour (lesson 7.9), the split of the pot (lesson 7.10), the size rule (lesson 7.5) and the width of a forecast (lesson 7.3). We cannot run anything on a GPU here, so every number is our arithmetic on published inputs, and the pot, the price and the ranges are our assumptions.</p>`,
-      `<p>The goal is a page you can hand to the person who signs the cheque: numbers, bands, and the rules that say go or stop.</p>`,
+      `<p>The goal is a page you can hand to the person who signs off the money: numbers, bands, and the rules that say go or stop.</p>`,
     ],
     callout: { kind: 'insight', text: 'A plan is a chain of estimates. Put a band on each link, not only on the last one.' },
     changes: [['+', 'one plan from money to a model size']], metrics: chips('a pot and a deadline', 'one chain of sums', 'a plan with bands'),
@@ -48,9 +48,9 @@ const steps = [
   {
     short: 'FLOPs', chapter: 'concept', title: 'GPU-hours to FLOPs',
     body: [
-      `<p>A <b>FLOP</b> is one floating-point operation. ${FORMULA.flops}. The peak is the dense BF16 number of the H100 SXM. NVIDIA's page lists "${say('bf16Row')}" and marks it: "${say('star')}". Dense is half of the starred figure: ${EXPR.peak} (lesson 7.9 explains the trap).</p>`,
+      `<p>A <b>FLOP</b> is one floating-point operation. ${FORMULA.flops}. The peak is the dense BF16 (a compact number format used for training) number of the H100 SXM. NVIDIA's page lists "${say('bf16Row')}" and marks it: "${say('star')}". Dense is half of the starred figure: ${EXPR.peak} (lesson 7.9 explains the trap).</p>`,
       `<p><b>MFU</b> is the share of that peak a real run uses. For Llama 3 405B, trained on thousands of H100 cards, Meta reports: "${say('l3Mfu')}". We take ${PLAN.mfu} as our middle value. The <b>useful share</b> is the part of the clock that goes to training and not to failures and restarts; the same report says: "${say('l3Eff')}". We take ${pct(PLAN.eff, 0)}. Both are borrowed from other runs on other models, so they are assumptions here until a pilot measures them.</p>`,
-      `<p>Our arithmetic: ${EXPR.flops}. That is ${f1(s.perGpu / 1e12)} TFLOP/s per GPU while it runs.</p>`,
+      `<p>Our arithmetic: ${EXPR.flops}. That is ${f1(s.perGpu / 1e12)} TFLOP/s per GPU while it runs (one TFLOP/s is a trillion operations per second).</p>`,
     ],
     callout: { kind: 'warn', text: 'MFU and useful share are the two numbers you cannot read from a datasheet. A pilot has to measure them.' },
     changes: [['+', `${sci(s.C)} FLOPs for the main run`]], metrics: chips(`${f1(s.perGpu / 1e12)} TFLOP/s each`, `MFU ${PLAN.mfu}`, `${sci(s.C)} FLOPs`),
@@ -79,7 +79,7 @@ const steps = [
   {
     short: 'Loss band', chapter: 'concept', title: 'How wrong can the loss forecast be?',
     body: [
-      `<p>A forecast is a number and a width. Lesson 7.3 built a toy study: six pilot runs, noise of ${f1(s.noisePct)}% of the loss (our assumption), pilots spread over two decades of size. A ${s.level}% band on the extrapolated loss came out about ${pc(s.bandPct)} wide, and a straight line fitted through a law that really has a floor missed by ${pc(s.shapePct)} in the same toy.</p>`,
+      `<p>A forecast is a number and a width. Lesson 7.3 built a toy study: six pilot runs, noise of ${f1(s.noisePct)}% of the loss (our assumption), pilots spanning a hundredfold range of size. A ${s.level}% band on the extrapolated loss came out about ${pc(s.bandPct)} wide, and a straight line fitted through a law that really has a floor missed by ${pc(s.shapePct)} in the same toy.</p>`,
       `<p>Applied to our plan (our reading, not a measurement): the forecast ${f3(s.rule.loss)} sits inside ${f3(s.band.lo)} to ${f3(s.band.hi)} at best. Hoffmann et al. say themselves: "${say('hoffUncertain')}". A replication found a much wider interval for the same fitted law: "${say('besWide')}".</p>`,
       `<p>Now compare. The fitted surface and the rule of ${RATIO} differ by ${f3(Math.abs(s.fitVsRule.dLoss))}, which is ${pct(s.fitVsRule.pctOfBand, 0)} of the band. A choice that moves the loss by that little cannot be judged by the forecast.</p>`,
     ],
@@ -139,7 +139,7 @@ const steps = [
   {
     short: 'Stop rules', chapter: 'concept', title: 'Go and no-go rules during the run',
     body: [
-      `<p>Lesson 7.10 tested two stop rules on a seeded toy, each needing ${WATCH.inARow} breaches in a row: stop if the loss runs more than ${pct(WATCH.lossBand, 0)} above the forecast, or if a score falls more than ${pct(WATCH.evalBand, 0)} behind a reference run. Our toy's results: the healthy run never stops (${stop(healthy.stopLoss)}); the loud bug stops the loss rule at ${stop(loud.stopLoss)}; the faint bug stops neither (${stop(faint.stopLoss)}); the silent bug, which leaves the loss on the forecast, stops only the score rule at ${stop(silent.stopEval)}.</p>`,
+      `<p>Lesson 7.10 tested two stop rules on a seeded toy, each needing ${WATCH.inARow} breaches in a row: stop if the loss runs more than ${pct(WATCH.lossBand, 0)} above the forecast, or if a score falls more than ${pct(WATCH.evalBand, 0)} behind a reference run. Our toy's results: the healthy run never stops (${stop(healthy.stopLoss)}); the loud bug stops the loss rule at ${stop(loud.stopLoss)}; the faint bug slips past both rules; the silent bug, which leaves the loss on the forecast, stops only the score rule at ${stop(silent.stopEval)}.</p>`,
       `<p>The playbook's authors found a real bug the same way: "${say('notLoss')}"</p>`,
       `<p>Note the width. Our forecast band is ${pc(s.bandPct)}, wider than the loss rule's ${pct(WATCH.lossBand, 0)} trigger. A rule tighter than the band will fire on forecast error, not on bugs. Our reading: set the loss rule against the pilots' measured curve, not against the plan alone, and keep the band for the sign-off page.</p>`,
     ],

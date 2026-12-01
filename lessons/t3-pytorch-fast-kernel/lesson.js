@@ -80,7 +80,7 @@ const steps = [
   {
     short: 'First kernel', chapter: 'concept', title: 'A first Triton kernel: vector add',
     body: [
-      `<p>${CMD.jit} marks a Python function as a Triton kernel. The tutorial's first one adds two vectors. A Triton <b>program</b> is one running copy of the kernel; each copy handles one block of the data. The tutorial's launch comment: "${say('spmd')}" The comment inside the kernel: "${say('program')}"</p>`,
+      `<p>${CMD.jit} marks a Python function as a Triton kernel. The tutorial's first one adds two vectors. A Triton <b>program</b> is one running copy of the kernel; each copy handles one block of the data. The tutorial's launch comment (SPMD means many copies of one program, each on different data): "${say('spmd')}" The comment inside the kernel: "${say('program')}"</p>`,
       `<p>The block of addresses is built in one line: ${code('offsets')} <code>tl.arange</code> gives the numbers zero up to the block size; adding the block's start gives that program's addresses. Then the guard: "${say('mask')}" with ${code('maskLine')} The tutorial passes tensors straight in: "${say('ptr')}"</p>`,
       `<p>The tutorial tests a vector of ${fmtInt(VEC.size)} values and launches it with blocks of ${fmtInt(VEC.block)}: ${code('launch')} The number of programs is ${FORMULA.grid}, where ceil rounds up: ${EXPR.grid} gives ${s.vec.programs} programs. The last one has only ${s.vec.last} real values, so ${fmtInt(s.vec.masked)} lanes (slots in a block with no data) are masked off. Our arithmetic on the tutorial's sizes.</p>`,
     ],
@@ -145,7 +145,7 @@ const steps = [
     short: 'In Triton', chapter: 'concept', title: 'Coalescing when you write Triton',
     body: [
       `<p>In the vector-add kernel the addresses are ${code('offsets')} Inside one block they run one after another, so (our reading) neighbouring elements are neighbouring addresses and the loads are the good case above. The same shape appears in the fused softmax: it builds the addresses of one row from the row's start plus a run of column numbers, so each row is read along its contiguous axis.</p>`,
-      `<p>The danger is writing an index that jumps. If a block's addresses step by a whole row length, you have rebuilt the column read. Our reading: Triton lets you write the pointers, so it does not stop you from writing bad ones. The Ultra-Scale Playbook is also frank about the limit: "${say('tritonLimit')}" Our reading of that page: shared-memory layout and scheduling inside an SM are what CUDA adds.</p>`,
+      `<p>The danger is writing an index that jumps. If a block's addresses step by a whole row length, you have rebuilt the column read. Our reading: Triton lets you write the pointers, so it does not stop you from writing bad ones. The Ultra-Scale Playbook is also frank about the limit: "${say('tritonLimit')}" Our reading of that page: shared-memory layout and scheduling inside an SM (one of the GPU's compute units) are what CUDA adds.</p>`,
       `<p>The Playbook's ladder from easy to flexible: PyTorch is easy but slow, torch.compile is easy and fast but not flexible, Triton is "${say('ladderTriton')}" and CUDA is "${say('ladderCuda')}" Lesson 3.7a compares the newer kernel languages that sit between the last two.</p>`,
     ],
     callout: { kind: 'tip', text: 'Before you run a Triton kernel, read each pointer line and ask which index changes fastest.' },

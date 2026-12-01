@@ -36,7 +36,7 @@ const steps = [
     body: [
       `<p>Our toy has two random choices. The <b>start seed</b> picks the weight the run begins from. The <b>order seed</b> picks how the training points are shuffled in each pass. Both come from the same simple generator (Park and Miller's): the next number is the current one times ${fmtInt(RNG.mul)}, remainder after dividing by ${fmtInt(RNG.mod)}.</p>`,
       `<p>Run the same recipe twice with the same two seeds and you get test loss ${f4(s.again1)} and ${f4(s.again2)}: the same, to the last bit. That is what a seed buys you.</p>`,
-      `<p>In a real library the same idea takes more lines. Transformers describes its helper as: "${say('seedDoc')}" It also calls ${code('seedAll')}. And PyTorch warns that code using NumPy generator objects needs them seeded too: "${say('numpyGen')}"</p>`,
+      `<p>In a real library the same idea takes more lines. Transformers describes its helper as: "${say('seedDoc')}" Its code also calls ${code('seedAll')}, which seeds every GPU. And PyTorch warns that code using NumPy generator objects needs them seeded too: "${say('numpyGen')}"</p>`,
     ],
     callout: { kind: 'tip', text: 'Write one seed down, and set every random number generator from it.' },
     changes: [['+', 'start seed and order seed']], metrics: chips('both seeds', 'nothing', 'identical loss'),
@@ -64,7 +64,7 @@ const steps = [
   {
     short: 'Sources', chapter: 'concept', title: 'Where the spread comes from',
     body: [
-      `<p>Bouthillier and co-authors list what moves a benchmark result: "${say('bouSources')}" In their measurements: "${say('bouBoot')}"</p>`,
+      `<p>Bouthillier and co-authors list what moves a benchmark result: "${say('bouSources')}" In their measurements: "${say('bouBoot')}" (A hyperparameter is a setting you choose before training, such as the learning rate. Bootstrapping means redrawing the data points at random, with repeats, from the data you have.)</p>`,
       `<p>We can split our toy the same way. Vary only the start seed and the standard deviation is ${f4(s.sources.init)}: this one-weight problem forgets where it began. Vary only the order seed and it is ${f4(s.sources.order)}, nearly all of the ${f4(s.sources.both)} we get when both change. Our reading: a deep network does not forget its start so easily. Summers and Dinneen changed one weight by one bit at initialisation (ResNet-14 on CIFAR-10) and got an accuracy standard deviation of ${NAG.accSd} percentage points, and they report that "${say('nagSame')}"</p>`,
       `<p>Our toy also keeps the training data fixed, while Bouthillier and co-authors find data sampling the largest source. Our reading: a toy that also resampled its data would show a wider spread; we did not run that, so treat the toy's spread as one slice of the noise, not all of it.</p>`,
     ],

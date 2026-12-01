@@ -51,7 +51,7 @@ const steps = [
   {
     short: 'Counting', chapter: 'concept', title: 'Counting both numbers',
     body: [
-      `<p>One expert is three matrices (gate, up and down), so its size is ${EXPR.expert}. A Mixtral layer holds ${MIXTRAL.E} of them; its attention part is only ${fmtInt(mx.attn)} weights, so experts hold ${pct(s.mxLayer.expertsShare)} of the weights in attention and experts together.</p>`,
+      `<p>One expert is three matrices (gate, up and down), so its size is ${EXPR.expert}. A Mixtral layer holds ${MIXTRAL.E} of them; its attention part is only ${fmtInt(mx.attn)} weights, so experts hold ${pct(s.mxLayer.expertsShare)} of the weights in one layer (attention plus experts).</p>`,
       `<p>Stored: ${EXPR.mxTotal} = ${fmtInt(mx.total)}. Used per token: ${EXPR.mxActive} = ${fmtInt(mx.active)}. The shared part is attention, routers, norms and the two embedding tables, which every token uses. Used is ${pct(mx.activeFrac, 1)} of stored, so the stored count is ${times(mx.ratio)} the used one. The paper's definition: "${say('activeDef')}"</p>`,
       `<p>One idea carries the design: "${say('kFixed')}" Add experts and the stored size grows; the used size moves only if K moves.</p>`,
     ],

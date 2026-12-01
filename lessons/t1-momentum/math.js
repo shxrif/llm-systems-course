@@ -128,7 +128,7 @@ export const WORK = {
     { want: 'Add momentum to plain SGD.', do: 'Pass a `momentum` value to `torch.optim.SGD` (the recipe you copy from will name one), and start from a learning rate smaller than the one you used without it.', check: 'Run a few hundred steps and compare the loss curve with the old one.' },
     { want: 'Stay inside the speed limit.', do: 'Raise the learning rate in small steps and stop when the loss starts to rise instead of fall; with momentum the blow-up can arrive after many fine-looking steps.', check: 'Watch the loss for a while, not only the first steps: a loss that keeps growing means the rate is too high.' },
     { want: 'Judge a bumpy loss curve.', do: 'Ripples alone are normal with momentum; steady growth is not. Change one setting at a time, learning rate first.', check: 'Keep the other settings fixed and compare two runs of equal length.' },
-    { want: 'Budget the memory.', do: 'Count one extra buffer per weight for SGD with momentum, in the dtype your optimizer keeps it in.', check: 'Compare with the allocated memory after the first optimizer step.' },
+    { want: 'Budget the memory.', do: 'Count one extra buffer per weight for SGD with momentum, in the data type (number format) your optimizer keeps it in.', check: 'Compare with the allocated memory after the first optimizer step.' },
   ],
 };
 
@@ -144,9 +144,9 @@ export function quiz() {
     { q: 'In the valley, plain steps take far longer than momentum steps at the same learning rate. Why?',
       a: `The floor is flat, so the gradient there is small but keeps pointing the same way. Momentum adds those pushes up: ${FORMULA.steady}, so the step along the floor grows to about ${times(s.steadyBuf, 0)}. Across the valley the push flips sign, so it does not build up. Plain steps: ${fmtInt(s.gd.steps)}; with momentum: ${fmtInt(s.mom.steps)} (our arithmetic on the toy).` },
     { q: `Plain gradient descent diverges above a learning rate. What is it here, and what does momentum ${VALLEY.beta} change?`,
-      a: `Plain: ${FORMULA.limitGd}, so ${f3(s.limitGd)} here. With momentum ${VALLEY.beta}: ${FORMULA.limit}, so ${f3(s.limitMom)}, ${times(s.limitRatio)} higher. A run just above it blows up (our arithmetic; the rule is the one in Goh's article).` },
+      a: `Plain: ${FORMULA.limitGd}, so ${f3(s.limitGd)} here. With momentum ${VALLEY.beta}: ${FORMULA.limit}, so ${f3(s.limitMom)}, ${times(s.limitRatio)} higher. A run just above it blows up (our arithmetic; the rule is the one in the Distill article).` },
     { q: 'Does a larger momentum always help?',
-      a: `No. With the learning rate fixed at ${VALLEY.alpha}, the sweep over momentum took ${s.sweep.map((x) => `${fmtInt(x.steps)}`).join(', ')} steps for momentum ${s.sweep.map((x) => x.beta).join(', ')}. Past the best value the iterate rings: across the valley it crosses the floor line ${fmtInt(s.sweep[3].flips)} times at momentum ${s.sweep[3].beta}, against ${fmtInt(s.mom.flips)} at ${VALLEY.beta}.` },
+      a: `No. With the learning rate fixed at ${VALLEY.alpha}, the sweep over momentum took ${s.sweep.map((x) => `${fmtInt(x.steps)}`).join(', ')} steps for momentum ${s.sweep.map((x) => x.beta).join(', ')}. Past the best value the point rings: across the valley it crosses the floor line ${fmtInt(s.sweep[3].flips)} times at momentum ${s.sweep[3].beta}, against ${fmtInt(s.mom.flips)} at ${VALLEY.beta}.` },
     { q: `Is the number in the optimizer, such as ${VALLEY.beta}, a speed-up factor?`,
       a: `No. It is the share of the old buffer that is kept each step. With a steady push the ${FORMULA.steady}, which is ${times(s.steadyBuf, 0)} for ${VALLEY.beta}; the real gain depends on the valley (here ${times(s.speedup)}).` },
     { q: 'What does momentum cost in memory for Qwen3-8B?',

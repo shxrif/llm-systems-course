@@ -18,7 +18,7 @@ const steps = [
     short: 'The project', chapter: 'problem', title: 'A circuit is a guess until it survives tests',
     body: [
       `<p>This lesson runs one whole interpretability project in order. First you fix the task and how you will score it. Then you find a first guess at the <b>circuit</b>: the small set of components that does the work. Then you test the guess, try to break it, and write down what survived and what did not.</p>`,
-      `<p>The largest published example is a good warning. Wang and colleagues traced how GPT-2 small picks the right name in a sentence. Their abstract says: "${say('heads26')}" The same paper also says: "${say('failsHard')}" And: "${say('gaps')}"</p>`,
+      `<p>A well-known published example is a good warning. Wang and colleagues traced how GPT-2 small picks the right name in a sentence. Their abstract says: "${say('heads26')}" The same paper also says: "${say('failsHard')}" And: "${say('gaps')}"</p>`,
       `<p>We ran no language model and no GPU for this lesson. So the project runs on a toy where we planted the answer: a model with ${s.nodes} components that decides whether the first of two digits is bigger than the second. Because we know the right circuit, you can see which test catches which mistake. A real model has no answer key, which is why the tests exist.</p>`,
     ],
     callout: { kind: 'insight', text: 'A circuit you found is a hypothesis. The project is the attempt to knock it down.' },
@@ -51,7 +51,7 @@ const steps = [
     short: 'The toy', chapter: 'concept', title: 'The toy: components with a planted answer',
     body: [
       `<p>The model has ${s.nodes} components, each writing one whole number. Five are described here. <b>P</b> reads the first digit and <b>Q</b> reads the second. <b>C</b> compares them: it writes P minus Q. <b>R</b> is a backup: it writes whatever C fell short of, so it writes zero while C works and is invisible in a normal run. <b>D</b> is a decoy: it copies P minus Q, but nothing downstream reads it.</p>`,
-      `<p>The model's answer is the sum of what the components that feed the output write: ${raw(FORMULA.toy)} (the sixth component joins that sum later in the lesson). Our toy is built from whole numbers, so the page and the Python cell give identical results.</p>`,
+      `<p>The model's answer is the sum of what the components that feed the output write: ${raw(FORMULA.toy)} (the sixth component joins that sum later in the lesson). Our toy is built from whole numbers, so every number here is exact, with no rounding.</p>`,
       `<p>The backup copies a pattern the IOI paper found in GPT-2 small: backup name-mover heads that copy names only when the regular heads are ablated (our summary). The authors add: "${say('backup')}" McGrath and colleagues saw something similar across layers: "${say('hydra')}" Our toy is a cartoon of this, with one backup and no noise.</p>`,
     ],
     callout: { kind: 'insight', text: 'The decoy and the backup are the two traps: one looks used and is not, the other is used and looks idle.' },

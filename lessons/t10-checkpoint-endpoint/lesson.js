@@ -20,7 +20,7 @@ const steps = [
     short: 'The hand-off', chapter: 'problem', title: 'Training is done. What do you hand over?',
     body: [
       `<p>A training run ends with tensors in memory. A teammate, a server, or you in a month now has to load the model, know what it may be used for, and get the same weights every time. Packaging, versioning and documenting are the jobs between a finished run and an <b>endpoint</b> (an address that takes requests and returns the model's output).</p>`,
-      `<p>We study one real public repo, ${raw(REPO.id)} on the Hugging Face Hub, pinned at one commit. The Hub keeps each model in a git repository (a folder with the full history of its changes), "${say('hubGit')}" At that commit the repo holds ${s.files} files and ${fmtGB(s.repo)}. The weights are ${pct(s.weightShare)} of the bytes. The rest is what explains and configures them.</p>`,
+      `<p>We study one real public repo, ${raw(REPO.id)} on the Hugging Face Hub, pinned at one commit. The Hub keeps each model in a git repository (a folder with the full history of its changes). The Hub docs say of this: "${say('hubGit')}" At that commit the repo holds ${s.files} files and ${fmtGB(s.repo)}. The weights are ${pct(s.weightShare)} of the bytes. The rest is what explains and configures them.</p>`,
       `<p>Later we write and check a small model of our own, a toy, to see what a release check finds. Nothing here ran on a GPU. Sizes are from the Hub's file listing; arithmetic is ours.</p>`,
     ],
     callout: { kind: 'insight', text: 'A shareable model is a folder: weights, settings to rebuild it, a tokenizer and a written card.' },
@@ -52,7 +52,7 @@ const steps = [
     body: [
       `<p>The weights sit in <b>safetensors</b> files. The README of that format gives the layout: "${say('fmtN')}", then "${say('fmtJson')}", then the raw numbers. The header lists each tensor's name, type, shape and byte range: "${say('fmtOffsets')}".</p>`,
       `<p>A real one: the last shard of Qwen3-8B. We fetched its first bytes only (a range request; no weights). They hold N = ${HEADER5.n}, then ${HEADER5.n} bytes of header that name one tensor, ${raw('lm_head.weight')}, type BF16, shape ${fmtInt(QW.vocab)} by ${fmtInt(QW.hidden)}, bytes zero to ${fmtInt(s.head.data)}. File size: ${EXPR.head}. That is the size the Hub lists for the file.</p>`,
-      `<p>Why not the older pickle format that PyTorch used by default? The safetensors README lists "${say('pickleUnsafe')}" and the Hub's docs say why: pickle "${say('pickleHub')}". A safetensors file is a header and numbers, so (our reading) loading it does not run anyone's code. It also forbids gaps: "${say('fmtHoles')}"</p>`,
+      `<p>Why not the older pickle format that PyTorch used by default? The safetensors README lists "${say('pickleUnsafe')}" and the Hub's docs say why, in one line about pickle: "${say('pickleHub')}". A safetensors file is a header and numbers, so (our reading) loading it does not run anyone's code. It also forbids gaps: "${say('fmtHoles')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'Header first, numbers after: you can read every tensor\'s shape and size without loading the data.' },
     changes: [['+', 'safetensors, not pickle']], metrics: chips('each shard file', `${HEADER5.n} byte header here`, 'read the header'),
@@ -68,7 +68,7 @@ const steps = [
     short: 'Size', chapter: 'concept', title: 'Does the size add up?',
     body: [
       `<p>A checkpoint's size follows from its shapes: ${FORMULA.size}. From ${raw('config.json')} we count every tensor of Qwen3-8B (${fmtInt(s.tensors)} of them). Our arithmetic: ${EXPR.size}. The index file's total_size is ${fmtInt(INDEX_TOTAL)}, the same number. The card rounds the count: "${say('cardParams')}".</p>`,
-      `<p>BF16 (brain float, a compact number format) takes ${QW.dtypeBytes} bytes per value (lesson 0.7). The same weights in FP32 would take ${fmtGB(s.fp32)}. A size off by exactly such a factor means the wrong type was saved, which is a cheap mistake to catch before upload.</p>`,
+      `<p>BF16 (brain float, a compact number format) takes ${QW.dtypeBytes} bytes per value (lesson 0.7). The same weights in FP32 (the older, wider full-precision format) would take ${fmtGB(s.fp32)}. A size off by exactly such a factor means the wrong type was saved, which is a cheap mistake to catch before upload.</p>`,
       `<p>One more line in ${raw('config.json')}: tie_word_embeddings is false. Tied means the output matrix reuses the input embedding matrix; here it does not, so ${raw('lm_head.weight')} is its own copy of ${fmtInt(s.embedParams)} numbers, ${fmtInt(s.lm)} bytes, ${pct(s.lmShare)} of the weights. Our arithmetic: that is exactly the size of the last shard's data.</p>`,
     ],
     callout: { kind: 'tip', text: 'Before upload: parameters times bytes per value must equal the index total.' },
@@ -95,7 +95,7 @@ const steps = [
     short: 'Versions', chapter: 'concept', title: 'A version is a commit',
     body: [
       `<p>Each change to a Hub repo is a <b>commit</b>: a saved state of all files, named by a long id, the <b>commit hash</b>. The huggingface_hub docs say you can fetch files "${say('revParam')}" A branch such as main is a name that moves whenever someone pushes. A commit hash does not move. The docs add: "${say('fullHash')}"</p>`,
-      `<p>The commit we pinned is ${raw(REPO.commit)} (${s.hashLen} characters). vLLM takes the same value in ${raw(CMD.revision)}, which it describes as: "${say('vllmRevision')}" Started from a branch name, two servers a week apart can load different weights. Started from the hash, they cannot. The cache docs note that a repeat download costs "${say('cacheResolve')}" so that call is where a moving name turns into a fixed hash (our reading).</p>`,
+      `<p>The commit we pinned is ${raw(REPO.commit)} (${s.hashLen} characters). vLLM takes the same value in ${raw(CMD.revision)}, which it describes as: "${say('vllmRevision')}" Started from a branch name, two servers a week apart can load different weights. Started from the hash, they cannot. The cache docs say what a repeat download still costs: "${say('cacheResolve')}" So that call is where a moving name turns into a fixed hash (our reading).</p>`,
       `<p>Files have ids too. Git names a file's content with ${raw(CMD.gitBlob)}. Our Python cell computes it for ${raw('generation_config.json')} and gets ${raw(GEN.blob)}, the id the Hub lists for that file.</p>`,
     ],
     callout: { kind: 'warn', text: 'A branch name is not a version. Give servers and jobs the full commit hash.' },

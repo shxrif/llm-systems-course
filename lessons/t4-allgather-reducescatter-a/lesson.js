@@ -68,8 +68,8 @@ const steps = [
   {
     short: 'Sizes', chapter: 'concept', title: 'What is held before and after',
     body: [
-      `<p>NCCL's tests count the size S as the whole array: "${say('totalS')}" (their words for the total array). For our ${fmtGB(s.S)} on ${N} GPUs, each GPU's piece is ${EXPR.shard} (our arithmetic).</p>`,
-      `<p>An all-gather takes in one piece and puts out S. A reduce-scatter takes in S and puts out one piece. An all-to-all takes in S and puts out S. The all-reduce of lesson 4.2 is the pair: "${say('rsag')}"</p>`,
+      `<p>NCCL's tests count the size S as the whole array: "${say('totalS')}". For our ${fmtGB(s.S)} on ${N} GPUs, each GPU's piece is ${EXPR.shard} (our arithmetic).</p>`,
+      `<p>An all-gather takes in one piece and puts out S. A reduce-scatter takes in S and puts out one piece. An all-to-all takes in S and puts out S. The all-reduce of lesson 4.2 is a reduce-scatter followed by an all-gather: "${say('rsag')}"</p>`,
     ],
     callout: { kind: 'tip', text: 'Before and after sizes tell you the collective: one piece to all, all to one piece, or all to all.' },
     changes: [['~', `${fmtGB(s.shard)} and ${fmtGB(s.S)} per GPU`]], metrics: chips('every GPU', `${fmtGB(s.shard)} or ${fmtGB(s.S)}`, 'sizes differ'),
@@ -83,7 +83,7 @@ const steps = [
     short: 'Ring steps', chapter: 'concept', title: 'The ring: pass one piece per step',
     body: [
       `<p>Lesson 4.2 put the GPUs in a circle, each sending to the next. The all-gather uses one pass of that circle. At step s, GPU g sends ${FORMULA.agSend} (counted round the circle) to the next GPU, which stores it. After ${NM1} steps every GPU has every piece. Chunks GPU ${gpus[0]} sends in our case: ${d.ag.log.map((l) => l[0]).join(', ')}.</p>`,
-      `<p>The reduce-scatter is the same circle with one change: the receiver <b>adds</b> instead of storing, and GPU g sends ${FORMULA.rsSend}, so that after ${NM1} steps GPU g holds the finished chunk g. Chunks GPU ${gpus[0]} sends: ${d.rs.log.map((l) => l[0]).join(', ')}. The code checks both against the plain answer: ${d.ag.ok ? 'True' : 'False'} and ${d.rs.ok ? 'True' : 'False'}.</p>`,
+      `<p>The reduce-scatter is the same circle with one change: the receiver <b>adds</b> instead of storing, and GPU g sends ${FORMULA.rsSend}, so that after ${NM1} steps GPU g holds the finished chunk g. Chunks GPU ${gpus[0]} sends: ${d.rs.log.map((l) => l[0]).join(', ')}. The code checks both against a direct calculation of the answer: ${d.ag.ok ? 'True' : 'False'} and ${d.rs.ok ? 'True' : 'False'}.</p>`,
     ],
     callout: { kind: 'insight', text: 'All-gather and reduce-scatter are each one pass of the ring; an all-reduce is two passes.' },
     changes: [['+', `${NM1} steps each`]], metrics: chips('each link', 'one piece per step', `${NM1} steps`),
@@ -123,7 +123,7 @@ const steps = [
     short: 'Time', chapter: 'concept', title: 'Best time and the scale limit',
     body: [
       `<p>NCCL's notes give the best time, with B the bandwidth one rank has to the outside: "${say('perfectLead')}: ${say('perfect')}". In words: ${FORMULA.time}. For us at ${LINK_GBPS} GB/s (our round number from lesson 4.2): ${fmtGB(s.oneBytes)} ÷ ${LINK_GBPS} GB/s = ${fmtMs(s.tOne)}, and ${fmtMs(s.tAr)} for an all-reduce (our arithmetic). NCCL's notes give this time for the all-gather and the reduce-scatter; for the all-to-all they give only the same byte factor, so applying the same bound to it is our reading. Nothing here was run on a GPU, and the formula has only bandwidth in it.</p>`,
-      `<p>As N grows the factor climbs towards ${s.limit} but stays under it, while the number of steps is ${FORMULA.steps}: ${fmtInt(NS[NS.length - 1] - 1)} at ${fmtInt(NS[NS.length - 1])} GPUs, ${times(s.stepsX, 1)} the steps at ${N} (our arithmetic). Lesson 4.4 asks when bandwidth and when start-up cost decides.</p>`,
+      `<p>As N grows the factor climbs towards ${s.limit} but stays under it, while the number of steps (${FORMULA.steps}) keeps growing: ${fmtInt(NS[NS.length - 1] - 1)} at ${fmtInt(NS[NS.length - 1])} GPUs, ${times(s.stepsX, 1)} the steps at ${N} (our arithmetic). Lesson 4.4 asks whether bandwidth or start-up cost (the fixed delay before data starts to flow) decides.</p>`,
     ],
     callout: { kind: 'warn', text: 'These are bounds from a formula, not measurements. Measure real times with the NCCL tests.' },
     changes: [['-', `${fmtMs(s.tAr, 0)} → ${fmtMs(s.tOne, 0)} (our model)`]], metrics: chips('each link', fmtMs(s.tOne), `under ${s.limit}× of S`),
@@ -149,7 +149,7 @@ const steps = [
     short: 'Checklist', chapter: 'result', title: 'What to remember',
     body: [
       `<p>All-gather: one piece in, the whole array out. Reduce-scatter: the whole array in, one summed piece out. All-to-all: a different chunk to each GPU. The bytes each GPU sends are the same for all three: ${FORMULA.one}, ${EXPR.one} of S at ${N} GPUs.</p>`,
-      `<p>For our Qwen3-8B example: ${fmtGB(s.oneBytes)} sent per GPU, at best ${fmtMs(s.tOne)} on a ${LINK_GBPS} GB/s link (our model); an all-reduce is the pair, twice that. Lesson 4.4 asks when bandwidth or latency is the limit.</p>`,
+      `<p>For our Qwen3-8B example: ${fmtGB(s.oneBytes)} sent per GPU, at best ${fmtMs(s.tOne)} on a ${LINK_GBPS} GB/s link (our model); an all-reduce is both passes, twice that. Lesson 4.4 asks when bandwidth or latency is the limit.</p>`,
     ],
     callout: { kind: 'tip', text: 'Three collectives, one byte formula, different before and after.' },
     changes: [['+', `${f3(s.f)} × S for each of three`]], metrics: chips('every GPU', fmtGB(s.oneBytes), 'half an all-reduce'),

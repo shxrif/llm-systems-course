@@ -215,7 +215,7 @@ export function quiz() {
     { q: `In our stand-in run one rank (rank ${FAULT.straggler.rank}) has compute ${FAULT.straggler.factor} times longer. Which rank has the shortest all-reduce wait, and why?`,
       a: `The slow rank itself: the others reach the all-reduce first and wait for it. In the run, its wait is ${fmtMs(h.straggler.waitSlow)} against ${fmtMs(h.straggler.waitOthers)} for the others (our stand-in numbers).` },
     { q: 'Data wait is large on every rank. What one extra measurement separates a slow loader from slow storage?',
-      a: `The disk read latency over time. In the playbook the throughput fall "${say('disk')}" Spikes that line up with disk latency point at storage; a steady wait with flat disk latency points at too few workers or slow decoding (our reading).` },
+      a: `The disk read latency over time. In the playbook the team saw it this way: "${say('disk')}" Spikes that line up with disk latency point at storage; a steady wait with flat disk latency points at too few workers or slow decoding (our reading).` },
     { q: `Qwen3-0.6B gradients in BF16 are ${fmtGB(s.g)}. At the playbook's ${PLAYBOOK.busbwNode} GB/s bus bandwidth, how long is one all-reduce on ${RANKS} ranks, and what if one throttled GPU pulls it to ${FAULT.network.busbw} GB/s?`,
       a: `${FORMULA.time}: ${fmtMs(s.arFast, 2)} at ${PLAYBOOK.busbwNode} GB/s and ${fmtMs(s.arSlow, 2)} at ${FAULT.network.busbw} GB/s, which is ${times(s.arRatio)} longer. Both are our arithmetic from the playbook's figures on its cluster, not a measurement on our node.` },
     { q: `Raw bytes: how much data per second must the loader supply for our stand-in ${RANKS}-rank run?`,

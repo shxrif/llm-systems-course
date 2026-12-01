@@ -303,7 +303,7 @@ const steps = [
     body: [
       `<p>The authors built <b>vLLM</b> on this idea. They compared it with NVIDIA's FasterTransformer and with Orca, which they re-built themselves because it was not public.</p>`,
       `<p>Memory first: with the OPT-13B model, vLLM ran <b>${PAPER.batchOracle}×</b> as many requests at once as an Orca that knew every answer's length in advance, and <b>${PAPER.batchMax}×</b> as many as one that always reserved the model's maximum.</p>`,
-      `<p>Then speed: at the same latency, vLLM handled ${PAPER.speedLow} to ${PAPER.speedHigh} times the requests per second, the paper's headline. Our ${s.fitPaged} chats instead of ${s.fitReserved} is a count like the memory result, not a speed.</p>`,
+      `<p>Then speed: at the same latency (the wait for an answer), vLLM handled ${PAPER.speedLow} to ${PAPER.speedHigh} times the requests per second, the paper's headline. Our ${s.fitPaged} chats instead of ${s.fitReserved} is a count like the memory result, not a speed.</p>`,
     ],
     callout: { kind: 'warn', text: `More chats in memory is not the same as more speed. Throughput also depends on compute and on scheduling (lessons 5.11 to 5.16).` },
     changes: [['+', `OPT-13B: ${PAPER.batchOracle}× and ${PAPER.batchMax}× more requests at once`], ['+', `Headline: ${PAPER.speedLow}–${PAPER.speedHigh}× throughput at the same latency`]],
@@ -315,7 +315,7 @@ const steps = [
     title: 'How big should a block be?',
     body: [
       `<p>Bigger blocks mean shorter block tables and bigger pieces of work for the GPU. But a chat's last block can then hold more empty slots.</p>`,
-      `<p>For ${q.name}, the most one chat can waste is ${fmtBytes(z0.wasteMax)} with ${z0.tokens}-token blocks, ${fmtBytes(z1.wasteMax)} with ${z1.tokens} and ${fmtBytes(z2.wasteMax)} with ${z2.tokens}. A ${T(s.ctx.main)} chat needs ${z0.entries}, ${z1.entries} or ${z2.entries} table entries.</p>`,
+      `<p>For ${q.name}, the most one chat can waste is ${fmtBytes(z0.wasteMax)} with ${z0.tokens}-token blocks, ${fmtBytes(z1.wasteMax)} with ${z1.tokens} and ${fmtBytes(z2.wasteMax)} with ${z2.tokens}. A chat of ${T(s.ctx.main)} needs ${z0.entries}, ${z1.entries} or ${z2.entries} table entries.</p>`,
       `<p>The paper found ${PAPER.shareGptBest[0]} to ${PAPER.shareGptBest[1]} best on ShareGPT's long chats, but only ${PAPER.alpacaGood[0]} and ${PAPER.alpacaGood[1]} worked well on Alpaca's shorter requests, and chose ${PAPER.defaultBlock}. vLLM ${VLLM.version} uses ${VLLM.defaultBlock} when you don't set a size, and Hugging Face transformers uses ${HF_PAGE_DEFAULT}.</p>`,
     ],
     callout: { kind: 'tip', text: `Hugging Face's docs put it plainly: "${QUOTES.hfPage}."` },

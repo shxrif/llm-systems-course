@@ -19,7 +19,7 @@ const steps = [
       `<p>That is hard to promise. The GPT-3 authors wrote: "${say('gptWeb')}" A test question that is also in the training text is <b>leaked</b> (the papers say <i>contaminated</i>).</p>`,
       `<p>The question of this lesson: how do you find leaked questions? We first build a small world where we know the truth and try detectors in it. Then we read what the GPT-3 and Llama 3 papers report, and what they say they cannot see.</p>`,
     ],
-    callout: { kind: 'insight', text: 'A score is only as good as the test is new to the model.' },
+    callout: { kind: 'insight', text: 'A score means little if the model has already seen the test.' },
     changes: [['+', 'a question to ask of every score']], metrics: chips('training text', 'a search of all text', 'a score you can trust'),
     scene: () => barsCard('Llama 3 8B: estimated gain (paper)', [
       { label: 'BIG-Bench', v: LLAMA3.rows[0].gain[0], text: f1(LLAMA3.rows[0].gain[0]), color: COL.changed },
@@ -106,7 +106,7 @@ const steps = [
     short: 'Rewrites', chapter: 'concept', title: 'A rewritten question slips through',
     body: [
       `<p>In our toy, the heavy edits are missed at n = ${s.light.n} and above: ${s.light.heavy} of ${s.sizes.heavy} found. Real rewrites are changed far more than a toy edit.</p>`,
-      `<p>The rephrased-samples paper tested this on MMLU, a knowledge benchmark. Its finding: "${say('rephMmlu')}" Its test of detectors: "${say('rephUndetected')}" Embedding checks (comparing the meaning of texts as numbers) did better but not cleanly: "${say('rephOthers')}"</p>`,
+      `<p>The rephrased-samples paper tested this on MMLU, a knowledge benchmark. Its finding on a rephrased test set: "${say('rephMmlu')}" Its result for the n-gram check: "${say('rephUndetected')}" Embedding checks (comparing the meaning of texts as numbers) did better but not cleanly: "${say('rephOthers')}"</p>`,
       `<p>Its answer is an LLM-based detector, whose code is public (see "Go deeper"). We have not read its method in detail, so we do not describe it. Our reading of its detector table: a copy test and a meaning test make different mistakes, so reports are strongest when they use both.</p>`,
     ],
     callout: { kind: 'warn', text: 'An n-gram check finds copies. Training on rewrites can raise a score and still pass it.' },

@@ -34,7 +34,7 @@ const steps = [
     short: 'Image', chapter: 'concept', title: 'An image costs its patch count',
     body: [
       `<p>The vision transformer cuts the image into squares. The paper says: "${say('vitWords')}" The paper splits the image into patches of side P and says N "${say('vitPatches')}" as the input length of the Transformer. In our words, N is the image side divided by the patch side, squared. For ${VITB.name}: ${raw(EXPR.vit)}.</p>`,
-      `<p>LLaVA-1.5 uses CLIP ViT-L/14 at ${LLAVA.image} pixels (the saved config says image size and patch size): ${raw(EXPR.llava)}. The encoder also makes one extra class position; the Transformers code drops it with the default setting: ${raw(say('llavaDrop'))}. So ${s.imgLlava} tokens enter the language model per image (our reading of that code path, lesson 11.1).</p>`,
+      `<p>LLaVA-1.5 uses CLIP ViT-L/14 at ${LLAVA.image} pixels (the saved config says image size and patch size): ${raw(EXPR.llava)}. The encoder also makes one extra summary position (the class position); the Transformers code drops it with the default setting: ${raw(say('llavaDrop'))}. So ${s.imgLlava} tokens enter the language model per image (our reading of that code path, lesson 11.1).</p>`,
       `<p>Cost grows with the square of the resolution: the same patch size at twice the side gives four times the tokens. The count is a property of the encoder and its setting, not of the photo.</p>`,
     ],
     callout: { kind: 'tip', text: 'Tokens per image = (side ÷ patch)², minus any extra class position the model drops.' },
@@ -119,7 +119,7 @@ const steps = [
     short: 'Data matters', chapter: 'concept', title: 'The training data changes the fitted law',
     body: [
       `<p>Cherti and colleagues trained image-text models (CLIP) on public data. They "${say('cheAbs')}". Then: "${say('cheData')}"; two models with the same design, one trained on private data, one on open data, did not scale alike: "${say('cheTask')}"</p>`,
-      `<p>For zero-shot retrieval they fit the coefficient of the power law, here as magnitudes. On MS-COCO: ${f2(CLIPFIT.coco.open)} for the open-data model and ${f2(CLIPFIT.coco.openai)} for the private-data one; on Flickr: ${f2(CLIPFIT.flickr.open)} and ${f2(CLIPFIT.flickr.openai)}. The paper says the two models have identical architectures and similar training recipes. Our reading: that leaves the training data as the main difference.</p>`,
+      `<p>Zero-shot means tested on a task the model was never trained on directly. For zero-shot retrieval (finding the matching text for an image) they fit the coefficient of the power law, here as magnitudes. On MS-COCO: ${f2(CLIPFIT.coco.open)} for the open-data model and ${f2(CLIPFIT.coco.openai)} for the private-data one; on Flickr: ${f2(CLIPFIT.flickr.open)} and ${f2(CLIPFIT.flickr.openai)}. The paper says the two models have identical architectures and similar training recipes. Our reading: that leaves the training data as the main difference.</p>`,
       `<p>Our reading for planning: an exponent belongs to a model, a task and a dataset together. A number copied from another dataset is a guess about yours.</p>`,
     ],
     callout: { kind: 'insight', text: 'Change the data and the exponent can change, even when the model is the same.' },
@@ -164,7 +164,7 @@ const steps = [
   {
     short: 'Forecast', chapter: 'concept', title: 'Measure small, then forecast a bigger run',
     body: [
-      `<p>Since exponents belong to your data, you measure them. Our toy: a loss curve ${raw('L = E + A ÷ N^a')} with E = ${TOY.E}, A = ${TOY.A}, a = ${TOY.a}, our constants, not a model's. We "train" ${TOY.count} sizes from ${fmtM(t.ns[0])} to ${fmtM(t.ns[t.ns.length - 1])} parameters, add small seeded noise (Park-Miller, the same in the Python cell), then forecast a size ${TOY.jump} times larger: ${fmtB(t.target)}.</p>`,
+      `<p>Since exponents belong to your data, you measure them. Our toy: a loss curve ${raw('L = E + A ÷ N^a')} with E = ${TOY.E}, A = ${TOY.A}, a = ${TOY.a}, our constants, not a model's. We "train" ${TOY.count} sizes from ${fmtM(t.ns[0])} to ${fmtM(t.ns[t.ns.length - 1])} parameters, add small seeded noise (a fixed random-number recipe called Park-Miller, so the Python cell gets the same numbers), then forecast a size ${TOY.jump} times larger: ${fmtB(t.target)}.</p>`,
       `<p>Fit one: a straight line on the log-log plot, slope ${f3(t.plainSlope)}. It predicts ${f3(t.plainPred)} at the target. Fit two: try floors on a grid and keep the best straight line for loss minus floor: floor ${f2(t.floor)}, slope ${f3(t.floorSlope)}, prediction ${f3(t.floorPred)}. The toy's true value is ${f3(t.truth)}.</p>`,
       `<p>The straight line is too hopeful by ${f3(Math.abs(t.plainErr))}: the loss cannot fall below its floor, and a line without one keeps falling. The fit with a floor misses by ${f3(Math.abs(t.floorErr))}. It is one seed and one curve, a picture of the method, not a proof; with real data the floor is unknown and the fit can swing.</p>`,
     ],

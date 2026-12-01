@@ -17,7 +17,7 @@ const steps = [
     short: 'The score', chapter: 'problem', title: 'A probe finds it. Does the model use it?',
     body: [
       `<p>A <b>probe</b> is a small classifier trained on a model's activations to predict a property (lesson 9.4). Elazar and colleagues probed BERT (${say('bert')}) for six properties. For <b>phrase start</b> (is this word the first of a phrase?) the probe scored ${p2(P.probe[4])}. Always guessing the most common label, the <b>majority baseline</b>, scores ${p2(P.majority[4])}. So the probe beats the baseline by ${p1(s.marginStart)} points: the feature is clearly there.</p>`,
-      `<p>Then they removed that feature from the activation and let BERT predict the masked word. Word-prediction accuracy went from ${p2(P.vanilla[4])} to ${p2(P.amnesic[4])}. The paper: "${say('small')}" Nothing was lost.</p>`,
+      `<p>Then they removed that feature from the activation and let BERT predict the masked word (a word hidden from the model, which it has to guess). Word-prediction accuracy went from ${p2(P.vanilla[4])} to ${p2(P.amnesic[4])}. The paper: "${say('small')}" Nothing was lost.</p>`,
       `<p>The paper's warning: "${say('naive')}" Its answer: "${say('notCase')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'A feature can be easy to read and still not be used by the model.' },
@@ -33,7 +33,7 @@ const steps = [
     short: 'Two questions', chapter: 'concept', title: 'Two questions, two experiments',
     body: [
       `<p>A probe answers: <i>can I read this feature from the activation?</i> Use asks something else: <i>if this feature changed, would the output change?</i> The second needs an <b>intervention</b>: you change a value inside the run, let the rest of the model go on, and compare the output with the unchanged run.</p>`,
-      `<p>The paper states the gap in its abstract: "${say('inability')}". And its finding: "${say('notCorrelated')}".Our reading: how well a probe scores says how readable a feature is, not how much the output needs it.</p>`,
+      `<p>The paper states the gap in its abstract: "${say('inability')}". And its finding: "${say('notCorrelated')}". Our reading: how well a probe scores says how readable a feature is, not how much the output needs it.</p>`,
       `<p>The probe is still the first step. It tells you <i>where</i> to intervene: the direction in activation space that carries the feature. The intervention then tells you whether anything downstream cares.</p>`,
     ],
     callout: { kind: 'insight', text: 'Probe: can it be read? Intervention: does the output depend on it?' },
@@ -127,7 +127,7 @@ const steps = [
   {
     short: 'BERT results', chapter: 'concept', title: 'What the paper found in BERT',
     body: [
-      `<p>The paper's table (BERT, masked-word prediction) has six properties: "${say('header')}". Probe scores: "${say('rowProbe')}" Majority baselines: "${say('rowMajority')}" Word accuracy with nothing removed: "${say('rowVanilla')}" After removal: "${say('rowAmnesic')}" The directions removed: "${say('rowDirs')}"</p>`,
+      `<p>The paper's table (BERT, masked-word prediction) has six properties, in this order: dependency relations (dep), fine and coarse part of speech (f-pos, c-pos), named entities (ner), phrase start and phrase end. Its header row: "${say('header')}". "Vanilla" means nothing removed, "Amnesic" means after removal, "N. dir" means the number of directions removed. Probe scores: "${say('rowProbe')}" Majority baselines: "${say('rowMajority')}" Word accuracy with nothing removed: "${say('rowVanilla')}" After removal: "${say('rowAmnesic')}" The directions removed: "${say('rowDirs')}"</p>`,
       `<p>The paper's reading of the drops: "${say('drops')}" Phrase markers: "${say('small')}" Its summary: "${say('conclude')}"</p>`,
       `<p>Set the probe margins next to the drops (our arithmetic from the table). Coarse part of speech (c-pos): probe ${p1(s.marginCpos)} points over the baseline, ${p1(P.drops.cpos)} points lost on removal. Named entities (ner): ${p1(s.marginNer)} over, ${p1(P.drops.ner)} lost. Phrase start: ${p1(s.marginStart)} over, nothing lost. Phrase start had a bigger margin than ner but lost nothing, while ner lost ${p1(P.drops.ner)} points. Our reading: this fits the paper's finding: "${say('notCorrelated')}".</p>`,
     ],

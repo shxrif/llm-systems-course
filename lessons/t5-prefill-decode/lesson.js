@@ -32,7 +32,7 @@ const steps = [
     short: 'Prefill', chapter: 'concept', title: 'Prefill: the whole prompt at once',
     body: [
       `<p>Every token of the prompt is already known, so the model can process them all together, as one block of ${fmtInt(CHAT.prompt)} rows. The Sarathi-Serve paper states the consequence: "${say('split')}"</p>`,
-      `<p>At the end of this one step the model has the scores for the next token, so the first answer token comes out of the prefill step (our reading). The step also stores each prompt token's K and V in the cache (lesson 5.7), which the answer will read.</p>`,
+      `<p>At the end of this one step the model has the scores for the next token, so the first answer token comes out of the prefill step (our reading). The step also stores each prompt token's K and V (the keys and values attention saves) in the cache (lesson 5.7), which the answer will read.</p>`,
       `<p>On our floors, this ${fmtInt(CHAT.prompt)}-token step takes ${fmtMs(s.prompt.s)}.</p>`,
     ],
     callout: { kind: 'insight', text: 'Prefill is one big step: many tokens share one pass over the weights.' },
@@ -47,7 +47,7 @@ const steps = [
   {
     short: 'Decode', chapter: 'concept', title: 'Decode: one token per step',
     body: [
-      `<p>A new answer token depends on the one before it, so the model cannot write them side by side. Each step carries one new token. The vLLM paper says that, in this phase, "${say('vllmPaper')}".</p>`,
+      `<p>A new answer token depends on the one before it, so the model cannot write them side by side. Each step carries one new token. The vLLM paper says of decode: "${say('vllmPaper')}".</p>`,
       `<p>Our chat needs ${fmtInt(s.decodeSteps)} decode steps after the prefill (the first token came out of the prefill). At the floor of ${fmtMs(s.plain.s)} for a step with ${fmtInt(CTX)} tokens cached (the story's context half-way through the answer), that is ${fmtSec(s.replyS)}. Our arithmetic.</p>`,
       `<p>On our floors, one reply step takes ${fmtMs(s.plain.s)} and the whole ${fmtInt(CHAT.prompt)}-token prefill ${fmtMs(s.prompt.s)}, only ${times(s.ratio, 1)} as long for ${fmtInt(CHAT.prompt)} times the tokens (our arithmetic). The next steps show why.</p>`,
     ],
@@ -63,7 +63,7 @@ const steps = [
   {
     short: 'Weights', chapter: 'concept', title: 'Every step reads every weight',
     body: [
-      `<p>To compute anything, the GPU must bring the weights from its memory to its maths units. Qwen3-8B's weights are ${fmtGB(M.weightBytes)} in BF16. NVIDIA lists the H100 SXM's memory speed as "${say('bandwidth')}" (the row's other column is the PCIe card, which we do not use). The floor for reading them once: ${EXPR.weights}.</p>`,
+      `<p>To compute anything, the GPU must bring the weights from its memory to its maths units. Qwen3-8B's weights are ${fmtGB(M.weightBytes)} in BF16, a number format that stores each weight in two bytes. NVIDIA lists the H100 SXM's memory speed as "${say('bandwidth')}" (the row's other column is the PCIe card, which we do not use). The floor for reading them once: ${EXPR.weights}.</p>`,
       `<p>That cost is the same whether the step carries one token or ${fmtInt(CHAT.prompt)}. Sarathi-Serve puts it this way: "${say('amortize')}"</p>`,
       `<p>So a prompt pays the reading once and shares it among many tokens. A decode step pays it for one token. With few tokens, the reading takes longer than the maths. The next step counts the maths.</p>`,
     ],
@@ -79,7 +79,7 @@ const steps = [
   {
     short: 'Maths', chapter: 'concept', title: 'The maths: two operations per token per parameter',
     body: [
-      `<p>The Hugging Face Ultra-Scale Playbook gives the rule of thumb for a forward pass: about two operations for each token and each parameter (${FORMULA.flops}). We count only the parameters the layers multiply by (${fmtInt(s.params)}); the two vocabulary matrices are left out, as in lesson 5.12.</p>`,
+      `<p>The Hugging Face Ultra-Scale Playbook gives the rule of thumb for a forward pass: about two operations for each token and each parameter (${FORMULA.flops}); a forward pass is one run of the model over its input. We count only the parameters the layers multiply by (${fmtInt(s.params)}); the two vocabulary matrices are left out, as in lesson 5.12.</p>`,
       `<p>NVIDIA's H100 page lists ${raw(say('sparse'))}, and the footnote on that row says "With sparsity". The Hopper architecture blog says sparsity is ${raw(say('sparsity'))}, so the dense speed is half: ${EXPR.dense}. Our floors use that dense figure.</p>`,
       `<p>The maths for one token: ${fmtUs(s.plain.computeS)}. For the whole prompt (${EXPR.flops}): ${fmtMs(s.prompt.computeS)}. Set beside the ${fmtMs(s.weightS)} to read the weights, one token's maths is only ${pct(s.useOne, 2)} of the step time (the reading dominates); the prompt's maths takes longer than the reading.</p>`,
     ],
@@ -94,9 +94,9 @@ const steps = [
   {
     short: 'Tipping point', chapter: 'concept', title: 'The tipping point: operations per byte',
     body: [
-      `<p><b>Arithmetic intensity</b> is the operations a step does for each byte it reads (${FORMULA.intensity}). Sarathi-Serve: "${say('optimal')}" For the H100 that ratio is ${FORMULA.ridge}: ${s.tflops.toFixed(1)} teraFLOPS ÷ ${tbs} = ${s.ridge.toFixed(0)} operations per byte (our arithmetic).</p>`,
+      `<p><b>Arithmetic intensity</b> is the operations a step does for each byte it reads (${FORMULA.intensity}). Sarathi-Serve: "${say('optimal')}" For the H100 that ratio is ${FORMULA.ridge}: ${s.tflops.toFixed(1)} teraFLOPS (trillions of operations per second) ÷ ${tbs} = ${s.ridge.toFixed(0)} operations per byte (our arithmetic).</p>`,
       `<p>For our model, counting weights only: one token gives ${s.intensityOne.toFixed(2)} operations per byte, the ${fmtInt(CHAT.prompt)}-token prompt ${s.intensityPrompt.toFixed(0)}. Below ${s.ridge.toFixed(0)} the step waits for memory (<b>memory-bound</b>); above it, for maths (<b>compute-bound</b>).</p>`,
-      `<p>Counting the K and V a step also reads, our floor model turns compute-bound at ${fmtInt(s.nStar)} tokens. Real steps cross later. Sarathi-Serve (their figure: "${say('fig6')}") writes: "${say('theory')}"</p>`,
+      `<p>Counting the K and V a step also reads, our floor model turns compute-bound at ${fmtInt(s.nStar)} tokens. Real steps cross later. Sarathi-Serve tested this on real GPUs. Its figure caption reads: "${say('fig6')}" The paper then writes: "${say('theory')}" (Tensor parallel means one model split across several GPUs.)</p>`,
     ],
     callout: { kind: 'warn', text: 'The tipping point from the spec sheet is a floor; measure your own engine before trusting it.' },
     changes: [['+', `memory-bound below about ${fmtInt(s.nStar)} tokens`]], metrics: chips('maths per byte read', `${s.ridge.toFixed(0)} per byte on H100`, `${fmtInt(s.nStar)} tokens`),
@@ -110,7 +110,7 @@ const steps = [
     short: 'Sweep', chapter: 'concept', title: 'Flat, then linear',
     body: [
       `<p>Put the floors side by side for a step of ${SWEEP.map((n) => fmtInt(n)).join(', ')} new tokens, with ${fmtInt(CTX)} tokens cached. Up to the tipping point the floor barely moves: the step is the reading, and extra tokens ride along. After it, the floor grows in step with the tokens.</p>`,
-      `<p>Sarathi-Serve measured the same shape on real hardware (${say('fig4')} It found that "${say('one128')}".) That is a different model and GPU, so we do not compare the numbers, only the shape. Our floor model keeps ${fmtInt(SWEEP[2])} tokens at ${times(s.sweep[2].s / s.sweep[0].s)} the one-token floor.</p>`,
+      `<p>Sarathi-Serve measured the same shape on real hardware. Its figure caption reads: "${say('fig4')}" The paper found that "${say('one128')}". That is a different model and GPU, so we do not compare the numbers, only the shape. Our floor model keeps ${fmtInt(SWEEP[2])} tokens at ${times(s.sweep[2].s / s.sweep[0].s)} the one-token floor.</p>`,
       `<p>Look at the last column: the share of the GPU's maths the step could use. A decode step uses ${pct(s.sweep[0].use, 2)}; a prompt step ${pct(s.sweep[5].use, 0)}. The idle maths is the room that batching (lesson 5.3) and mixed steps (lesson 5.12) fill.</p>`,
     ],
     callout: { kind: 'insight', text: 'Below the tipping point extra tokens are almost free; above it they cost their maths.' },

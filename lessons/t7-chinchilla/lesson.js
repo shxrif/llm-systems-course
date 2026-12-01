@@ -46,7 +46,7 @@ const steps = [
     body: [
       `<p>"Iso" means same. An <b>IsoFLOP curve</b> trains several models of different sizes at one budget, gives each the tokens its size leaves, and plots the final loss against size. (<b>Loss</b> is the model's average error on text; lower is better.) The authors did this for ${s.grid.count} budgets, from ${fmtExp(s.grid.lo)} to ${fmtExp(s.grid.hi)} FLOPs, and write: "${say('valley')}".</p>`,
       `<p>The curve is a valley. A model that is too small cannot use the data; one that is too big sees too little of it. The bottom of the valley is the best size for that budget, and the tokens that go with it follow from the rule in the last step.</p>`,
-      `<p>The paper's approach 2 is this. Its approach 1 fixes model sizes and varies the tokens, and its approach 3 fits one formula to all runs. We see how the formula acts in the next steps.</p>`,
+      `<p>The paper calls this its approach 2. Its approach 1 fixes model sizes and varies the tokens, and its approach 3 fits one formula to all runs. The next steps use that formula.</p>`,
     ],
     callout: { kind: 'insight', text: 'An IsoFLOP curve fixes the budget and moves the size, so its lowest point answers "how big for this budget?".' },
     changes: [['+', 'size varies, budget fixed']], metrics: chips('the budget', 'size (data follows)', 'a valley in loss'),
@@ -122,7 +122,7 @@ const steps = [
     short: 'The test', chapter: 'concept', title: 'The test: Chinchilla against Gopher',
     body: [
       `<p>A fitted rule is only a forecast until someone trains by it. The authors did. They predicted that "${say('fourTimes')}", then: "${say('chinchilla')}" By that rule, Gopher used ${EXPR.gopher} = ${fmtExp(s.gC)} FLOPs and Chinchilla ${EXPR.chinchilla} = ${fmtExp(s.cC)} (our arithmetic: within ${pct(Math.abs(s.chinOverG - 1), 0)} of each other, so about the same budget). Chinchilla's ratio is ${f1(s.ratios.chinchilla)} tokens per parameter.</p>`,
-      `<p>The paper's verdict, in its words: "${say('outperform')}". We do not reproduce its benchmark tables, and no run of ours supports them.</p>`,
+      `<p>The paper's verdict on Chinchilla against Gopher (the larger model), in its words: "${say('outperform')}". We do not reproduce its benchmark tables, and no run of ours supports them.</p>`,
       `<p>A second check in the paper (in its appendix): at one budget it trained the model size its approach 1 recommends and the one Kaplan et al.'s analysis recommends, and says "${say('advantage')}".</p>`,
     ],
     callout: { kind: 'insight', text: 'Same compute, a smaller model on more data: the forecast was tested by training it.' },

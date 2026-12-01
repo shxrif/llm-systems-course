@@ -23,7 +23,7 @@ const steps = [
     short: 'Stages', chapter: 'problem', title: 'From a base model to a reasoning model',
     body: [
       `<p>A <b>base model</b> only continues text (lesson 8.1). A <b>reasoning model</b> first writes a long <b>chain of thought</b> (CoT, the steps it works through before it answers) and then gives the answer. How do you get from the first to the second?</p>`,
-      `<p>This lesson follows the one recipe that a public paper writes down in full: DeepSeek-R1, in version v1 of its paper. Every published number below is from that paper, measured by its authors; every "our arithmetic" is ours. The paper describes ${qt('fourStages')}, and says what they are: ${qt('twoTwo')}.</p>`,
+      `<p>This lesson follows the one recipe that a public paper writes down in full: DeepSeek-R1, in version v1 of its paper. Every published number below is from that paper, measured by its authors; every "our arithmetic" is ours. The paper says its recipe has ${qt('fourStages')}, and then names them: ${qt('twoTwo')}.</p>`,
       `<p>In order: a short supervised start, reinforcement learning on tasks with checkable answers, a large supervised round on filtered samples, then reinforcement learning on prompts of every kind. Before it comes an experiment with no supervised stage at all (R1-Zero), and after it comes a copy of the skill into small models (distillation, lesson 8.5). We cover this one recipe, not every lab's.</p>`,
     ],
     callout: { kind: 'insight', text: 'Two supervised stages and two reinforcement learning stages, in turn, then a copy into small models.' },
@@ -42,7 +42,7 @@ const steps = [
     body: [
       `<p>The first experiment skips supervised data on purpose. The paper: ${qt('zeroGoal')}. The starting point and the method: ${qt('zeroBase')}. GRPO is the group-based method of lesson 8.19.</p>`,
       `<p>The reward is two rules and no reward model: ${qt('ruleBased')}. One is an <b>accuracy reward</b> (a maths answer is compared with the truth, code is run on test cases). The other is a <b>format reward</b> that asks for the thinking inside tags. Why no trained judge: ${qt('noNeural')} (hacking is lesson 8.20). The prompt template is a single line of structure, ${code(CMD.think)}, and the paper says it kept it bare: ${qt('template')}.</p>`,
-      `<p>The paper's result: AIME 2024 (a hard maths exam), average pass@1 over sampled answers, rose from ${f1(s.zero.before)} to ${f1(s.zero.after)} during training. Our arithmetic: ${EXPR.gain}. With a majority vote over ${s.zero.votes} samples per question it reached ${f1(s.zero.cons)}. In the paper's comparison table the o1-0912 model scores ${f1(s.zero.o1)} and o1-mini ${f1(s.zero.mini)} on the same pass@1 measure, so R1-Zero sits between them.</p>`,
+      `<p>The paper's result: AIME 2024 (a hard maths exam), average pass@1 (the share of questions answered right on the first try, averaged over several sampled answers), rose from ${f1(s.zero.before)} to ${f1(s.zero.after)} during training. Our arithmetic: ${EXPR.gain}. With a majority vote over ${s.zero.votes} samples per question it reached ${f1(s.zero.cons)}. In the paper's comparison table the o1-0912 model scores ${f1(s.zero.o1)} and o1-mini ${f1(s.zero.mini)} on the same pass@1 measure, so R1-Zero sits between them.</p>`,
     ],
     callout: { kind: 'insight', text: 'Rules as the reward and a bare template were enough to lift a base model on a hard maths test.' },
     changes: [['+', 'accuracy rule and format rule'], ['-', 'any supervised data'], ['-', 'a trained reward model']], metrics: chips('R1-Zero', `${f1(s.zero.before)} to ${f1(s.zero.after)}`, 'AIME 2024 pass@1'),
@@ -185,7 +185,7 @@ const steps = [
     short: 'Checklist', chapter: 'result', title: 'The recipe as a checklist',
     body: [
       `<p>Our reading, stage by stage, with what to check after each. First, read the base model's own answers; if they are readable, you may need less cold start. Second, a small readable supervised set, then reinforcement learning on tasks that a rule can grade, with a second reward for any habit you must stop (language here). Third, filtered samples, counted by prompt, with the share of prompts that gave nothing. Fourth, a last round for everything else, with rewards that match the prompt type. Last, distill for size and compare against RL at your size on your own held-out tests.</p>`,
-      `<p>Keep the evaluation fixed. The paper says why: ${qt('greedy')}. And its limit for use: ${qt('fewShot')}, so it recommends asking in plain words.</p>`,
+      `<p>Keep the evaluation fixed. The paper says why: ${qt('greedy')}. And it warns about prompting the model: ${qt('fewShot')}, so it recommends asking in plain words.</p>`,
       `<p>What we could not verify: we read only version v1 of the paper, so later versions may differ; the paper gives no compute, cost or sample-count per prompt; every score is the authors' own; and no GPU run was made for this lesson. The two demos are toys. Next: the machinery that runs these loops at scale (lesson 8.21).</p>`,
     ],
     callout: { kind: 'tip', text: 'Check the base, start small and readable, grade by rule, filter and count, distill, keep one evaluation recipe.' },

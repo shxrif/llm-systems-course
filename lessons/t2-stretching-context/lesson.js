@@ -37,7 +37,7 @@ const steps = [
     body: [
       `<p>Each pair of numbers has its own speed (lesson 2.10). Count how many turns a pair makes while the model trains: ${raw(FORMULA.turns)}. A pair that makes many turns has shown the model every angle many times. A pair that makes less than one turn has shown only part of the circle.</p>`,
       `<p>On the toy, the four pairs make ${t.turns.map(f2).join(', ')} turns in ${TOY.L} tokens, so ${t.slow} pairs are short of a full turn. At ${t.Lx} tokens they reach angles never seen: ${tr.none.out} pairs are past their trained angles. In Qwen3-8B (head size ${CFG.headDim}, ${EXPR.pairs}), ${w.slow} pairs make less than one turn in ${fmtInt(EXT.orig)} tokens (our arithmetic), while ${w.fast} make more than ${EXT.betaFast}.</p>`,
-      `<p>The PI paper describes what follows from unseen positions: "${say('piBad')}" The YaRN paper offers a reason, which it states as a presumption: a pair that never turns fully acts like a marker of absolute place, and a place beyond training is out of distribution.</p>`,
+      `<p>The PI paper describes what follows from unseen positions: "${say('piBad')}" The YaRN paper offers a reason, which it states as a presumption: a pair that never turns fully acts like a marker of absolute place, and a place beyond training is out of distribution (an input unlike anything seen in training).</p>`,
     ],
     callout: { kind: 'warn', text: 'The score depends on distance only, but the angles for a distance the model never saw are new numbers to it.' },
     changes: [['+', 'turns in training, per pair']], metrics: chips('slow pairs', 'unseen angles', `${w.slow} of ${w.P} pairs`),
@@ -70,8 +70,8 @@ const steps = [
   {
     short: 'PI results', chapter: 'concept', title: 'What PI achieved, and what it needed',
     body: [
-      `<p>Numbers from the PI paper, for a ${PI.model} model extended to ${fmtInt(PI.eval8k)} (their setting, not ours). Perplexity is how surprised the model is by the true next word, lower is better. On Proof-pile, tested at ${PI.ppl.evalLens.map(fmtInt).join(', ')} tokens: direct fine-tuning gave ${PI.ppl.ft.map(f2).join(', ')}, PI gave ${PI.ppl.pi.map(f2).join(', ')} (${code('piRowFt')} and ${code('piRowPi')}). PI gains more as the text grows than plain fine-tuning does.</p>`,
-      `<p>Effective window, meaning the longest distance the model can use (passkey test): direct fine-tuning moved it from ${fmtInt(PI.orig)} to ${fmtInt(PI.eff.ft)} after ${fmtInt(PI.eff.ftSteps)} steps. The paper: "${say('piFt')}". PI reached ${fmtInt(PI.eff.pi)} after ${fmtInt(PI.eff.piSteps)} steps.</p>`,
+      `<p>Numbers from the PI paper, for a ${PI.model} model extended to ${fmtInt(PI.eval8k)} (their setting, not ours). Perplexity is how surprised the model is by the true next word, lower is better. On Proof-pile, tested at ${PI.ppl.evalLens.map(fmtInt).join(', ')} tokens: direct fine-tuning gave ${PI.ppl.ft.map(f2).join(', ')}, PI gave ${PI.ppl.pi.map(f2).join(', ')} (the two table rows as the paper prints them, the dashes being empty cells: ${code('piRowFt')} and ${code('piRowPi')}). PI gains more as the text grows than plain fine-tuning does.</p>`,
+      `<p>Effective window, meaning the longest distance the model can use (passkey test: the model must find a short code hidden in a long text): direct fine-tuning moved it from ${fmtInt(PI.orig)} to ${fmtInt(PI.eff.ft)} after ${fmtInt(PI.eff.ftSteps)} steps. The paper: "${say('piFt')}". PI reached ${fmtInt(PI.eff.pi)} after ${fmtInt(PI.eff.piSteps)} steps.</p>`,
       `<p>It still needs a short fine-tune: without one, perplexity at that length was ${f2(PI.noTune.ppl[0])}, and ${f2(PI.noTune.ppl[1])} after ${fmtInt(PI.noTune.steps[1])} steps (PG19, ${PI.model}). The paper also reports "${say('piMinor')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'PI turns an impossible stretch into a short fine-tune, and it costs a little quality at the old length.' },
@@ -94,7 +94,7 @@ const steps = [
   {
     short: 'By parts', chapter: 'concept', title: 'Fix three: treat each pair by what training showed it',
     body: [
-      `<p>The YaRN paper's rules, in our words. A pair that turned many times only knows relative order: "${say('yRel')}" A pair that turned less than once carries place: "${say('yAbs')}" Pairs in between get a mix. The paper found borders of ${YARN.ab[0]} and ${YARN.ab[1]} turns work for the LLaMA family. The saved vLLM code defaults to ${code('vBeta')} and ${code('vBetaSlow')}, and Transformers to ${code('hfDefaults')}.</p>`,
+      `<p>The YaRN paper's rules, in our words. A pair that turned many times only knows relative order: "${say('yRel')}" A pair that turned less than once carries place: "${say('yAbs')}" Pairs in between get a mix. The paper found borders of ${YARN.ab[0]} and ${YARN.ab[1]} turns work for the LLaMA family. The saved vLLM code names the two borders beta_fast (many turns) and beta_slow (few turns) and sets them in these lines: ${code('vBeta')} and ${code('vBetaSlow')}. Transformers has: ${code('hfDefaults')}.</p>`,
       `<p>The mix is a straight ramp along the pair number: ${raw(FORMULA.mix)}. Our arithmetic with the saved code: the toy (borders ${TOY.betaFast} and ${TOY.betaSlow} turns, as it has few pairs) keeps pair ${t.low} and stretches pair ${t.high} and up, kept share per pair ${t.keep.map(f2).join(', ')}. In Qwen3-8B the borders fall at pairs ${w.low} and ${w.high}: ${w.nKeep} pairs keep their angle, ${w.nMix} are mixed and ${w.nStretch} are stretched by ${EXT.factor}.</p>`,
       `<p>So no pair goes past its trained angles (${r.yarn.out}), and the fast pairs keep every bit of detail: the toy's mean change from distance zero to one is ${f3(t.contrast.yarn)}, against ${f3(t.contrast.pi)} for interpolation (a toy, not a trained model).</p>`,
     ],
@@ -109,7 +109,7 @@ const steps = [
   {
     short: 'Attention factor', chapter: 'concept', title: 'YaRN adds one more knob: a temperature',
     body: [
-      `<p>YaRN is by-parts plus one extra step. The paper: "${say('yTemp')}". It divides the scores by a constant before the softmax (lesson 0.5). The authors fitted that constant to perplexity "${say('yFit')}" Their recommended value for LLaMA models: ${raw(FORMULA.att)}.</p>`,
+      `<p>YaRN is by-parts plus one extra step. The paper: "${say('yTemp')}". It divides the scores by a constant before the softmax (lesson 0.5). The authors fitted that constant to perplexity "${say('yFit')}" Their recommended value for LLaMA models, where ln is the natural logarithm: ${raw(FORMULA.att)}.</p>`,
       `<p>Our arithmetic: at factor ${YARN.safeS} that is ${f3(w.mscale8)}, which matches the paper's own check. At Qwen3-8B's factor ${EXT.factor} it is ${f4(w.mscale)}. The code multiplies cos and sin by it (${code('vCos')}), so both q and k grow by that amount and the score by its square, ${f4(w.logitScale)}. The paper says "${say('yZero')}"</p>`,
       `<p>The authors write: "${say('yExtra')}". Their table: a ${YARN.s32.model} model stretched by ${YARN.s32.s} and fine-tuned briefly (sliding-window perplexity on long Proof-pile documents) scored ${f2(YARN.s32.ppl8k)} at ${fmtInt(PI.eval8k)} tokens and ${f2(YARN.s32.ppl128k)} at ${fmtInt(EXT.target)}. They also claim it beats the earlier methods. That is their claim, in their setting; we did not rerun it, and it says nothing about Qwen3-8B's quality.</p>`,
     ],
@@ -155,7 +155,7 @@ const steps = [
     short: 'Recap', chapter: 'result', title: 'Stretching context, in one picture',
     body: [
       `<p>A rotary model fails on longer text because its slow pairs meet angles training never showed. Interpolation divides the positions, so no angle is new, at the price of blurring neighbours. NTK-aware scaling changes the base, keeping fast pairs and stretching slow ones, but the middle pairs are only partly fixed. YaRN decides pair by pair what training showed and adds a small constant on the scores.</p>`,
-      `<p>For Qwen3-8B the model card validates ${fmtInt(EXT.target)} tokens with the YaRN setting (${code('qValid')}). What we did not show: any measured quality or speed on Qwen3-8B, and whether the model <i>uses</i> the extra length well. That is lesson 2.12. We ran no GPU.</p>`,
+      `<p>For Qwen3-8B the model card validates ${fmtInt(EXT.target)} tokens with the YaRN setting; its words are ${code('qValid')}. What we did not show: any measured quality or speed on Qwen3-8B, and whether the model <i>uses</i> the extra length well. That is lesson 2.12. We ran no GPU.</p>`,
     ],
     callout: { kind: 'tip', text: 'Stretching is a change to angles. Check the angles, then test long texts, and keep short-text quality in view.' },
     changes: [['+', 'longer text without unseen angles']], metrics: chips('rope angles', 'quality trade', `${fmtInt(EXT.target)} tokens`),

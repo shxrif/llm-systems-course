@@ -20,8 +20,8 @@ const steps = [
   {
     short: 'The question', chapter: 'problem', title: 'Base and chat: what did the tuning add?',
     body: [
-      `<p>A <b>chat model</b> starts as a <b>base model</b> and is then fine-tuned (trained further, here on conversations). You may want to know what that tuning added, in the model's own features (lesson 9.12). The Minder paper gives the reason it may be easier than studying a whole model: "${q('minFine')}"</p>`,
-      `<p>One route: train a sparse autoencoder (SAE) on the base model and another on the chat model, then compare. The two dictionaries come out in different orders with different latents, so you must pair them up first. A second route that Lindsey and colleagues mention: apply the base model's SAE to the chat model's activations, since "${q('ccKissane')}"</p>`,
+      `<p>A <b>chat model</b> starts as a <b>base model</b> and is then fine-tuned (trained further, here on conversations). You may want to know what that tuning added, in the model's own features (lesson 9.12). Minder and colleagues (the Minder paper, listed under Sources) give the reason it may be easier than studying a whole model: "${q('minFine')}"</p>`,
+      `<p>One route: train a sparse autoencoder (SAE) on the base model and another on the chat model, then compare. The two dictionaries come out in different orders with different latents (a latent is one learned direction with its own on/off score), so you must pair them up first. A second route that Lindsey and colleagues mention: apply the base model's SAE to the chat model's activations, since "${q('ccKissane')}"</p>`,
       `<p>A <b>crosscoder</b> is a third route: one dictionary that reads and writes both models at once, so latent number seven means the same slot in both. We follow a toy: two tiny models, four features, one crosscoder. The question is which features are new in the chat model, which were dropped, which are shared, and how far that answer can be trusted.</p>`,
     ],
     callout: { kind: 'insight', text: 'Two separate dictionaries need pairing. One shared dictionary gives a number per latent to compare.' },
@@ -150,7 +150,7 @@ const steps = [
   {
     short: 'What is missed', chapter: 'concept', title: 'What a diff still misses',
     body: [
-      `<p>Even a clean diff has limits. Minder and colleagues list them: "${q('minNew')}" And: "${q('minErr')}" Their experiments cover small models: "${q('minSmall')}" They also report: "${q('minTemplate')}" Our reading: many "chat features" may be about the special tokens that mark who is speaking, not about new knowledge.</p>`,
+      `<p>Even a clean diff has limits. Minder and colleagues list them: "${q('minNew')}" On the error each crosscoder leaves unexplained, they write: "${q('minErr')}" Their experiments cover small models: "${q('minSmall')}" They also report: "${q('minTemplate')}" Our reading: many "chat features" may be about the special tokens that mark who is speaking, not about new knowledge.</p>`,
       `<p>Exclusive features are also hard to read. The Anthropic note finds "${q('updPoly')}" and offers a toy explanation: "${q('updCompete')}" The first crosscoder note adds: "${q('ccMajority')}"</p>`,
       `<p>And finding is not explaining. The follow-up note says that "${q('updOpen')}" remains open. Both notes call themselves preliminary: "${q('updPrelim')}" A latent is a suspect until a patching or steering test (the lessons on patching and on steering) shows the model uses it.</p>`,
     ],

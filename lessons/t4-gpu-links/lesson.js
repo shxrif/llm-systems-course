@@ -36,7 +36,7 @@ const steps = [
   {
     short: 'The ruler', chapter: 'concept', title: 'The ruler: a GPU reading its own memory',
     body: [
-      `<p>Before any link, one reference. An H100 SXM reads its own memory at ${fmtGBs(RATE.hbm)}: NVIDIA's table says "${say('hbm')}" for the SXM card (the table's second card is a different one). A decode step must read all the weights once (lesson 5.1), so for Qwen3-8B the weights alone take ${fmtGB(s.weights)} ÷ ${fmtGBs(RATE.hbm)} = ${fmtMs(s.wRead)}. We call it the weight-read time.</p>`,
+      `<p>Before any link, one reference. An H100 SXM reads its own memory at ${fmtGBs(RATE.hbm)}: NVIDIA's table says "${say('hbm')}" for the SXM card (the table's second column is a different card, covered in the PCIe step). A decode step must read all the weights once (lesson 5.1), so for Qwen3-8B the weights alone take ${fmtGB(s.weights)} ÷ ${fmtGBs(RATE.hbm)} = ${fmtMs(s.wRead)}. We call it the weight-read time.</p>`,
       `<p>Every link below is slower than this. The question is how much slower, because a message that takes longer than the weight read becomes the new limit.</p>`,
       `<p>One rule does all the arithmetic in this lesson: ${raw(FORMULA.time)}. It gives a floor: a real message also pays a start-up delay that depends on the software and the hardware (lesson 4.4).</p>`,
     ],
@@ -52,7 +52,7 @@ const steps = [
     short: 'NVLink', chapter: 'concept', title: 'NVLink: a direct wire between GPUs',
     body: [
       `<p>NVLink is NVIDIA's own link between GPUs. NVIDIA's H100 table gives the SXM card "${say('h100Sxm')}", and the Hopper write-up says it is the fourth generation, "${say('nvlinkTotal')}"</p>`,
-      `<p>The word "total" matters. NVIDIA's own PCIe line shows how it counts: "${say('pcie')}". The totals count both directions together. Our reading is that NVLink's total counts the same way, so one direction is ${EXPR.nvEach}. ${raw(FORMULA.each)}.</p>`,
+      `<p>The word "total" matters. NVIDIA's own PCIe line shows how it counts: "${say('pcie')}". The totals count both directions together. Our reading is that NVLink's total counts the same way, so one direction is ${EXPR.nvEach}.</p>`,
       `<p>NVIDIA's NVLink page lists ${SPEC.nvlinkLinks} links as the most one GPU has in this generation. Our arithmetic: ${EXPR.perLink} total per link. A GPU has many parallel links, like many lanes of a road, and their speeds add.</p>`,
     ],
     callout: { kind: 'warn', text: 'Vendor totals count both directions; one direction is half.' },
@@ -84,8 +84,8 @@ const steps = [
     short: 'PCIe', chapter: 'concept', title: 'PCIe: the slower general bus',
     body: [
       `<p>PCIe is the bus that joins every card in a computer to the CPU. NVIDIA's Hopper write-up: "${say('pcie')}", and the same text says NVLink runs at seven times PCIe Gen 5. Our arithmetic: ${SPEC.nvlink} ÷ ${SPEC.pcie} = ${times(s.ratio.total, 2)}, so NVIDIA's ratio is the ratio of the two totals.</p>`,
-      `<p>The H100 also comes as a plain PCIe card. In NVIDIA's table the second column is the H100 NVL, a PCIe card, and lists "${say('h100Card')}": ${fmtGBs(SPEC.nvlinkCard)} total (${fmtGBs(RATE.nvlinkCard)} each way, our arithmetic) to a partner card (the page calls this card PCIe-based, with an NVLink bridge), and PCIe is the path to everything else.</p>`,
-      `<p>vLLM's code shows the difference in practice: "${say('customAr')}" and the comment goes on to say there is little gain over NCCL (NVIDIA's collective library) for such GPUs. The faster path that vLLM writes for NVLink machines does not help when the GPUs have no NVLink.</p>`,
+      `<p>The H100 also comes as a plain PCIe card. In NVIDIA's table the second column is the H100 NVL, a PCIe card. It lists "${say('h100Card')}". So it has an NVLink bridge to one partner card at ${fmtGBs(SPEC.nvlinkCard)} total (${fmtGBs(RATE.nvlinkCard)} each way, our arithmetic), and PCIe is the path to everything else.</p>`,
+      `<p>vLLM's code shows the difference in practice. A code comment in its custom all-reduce file reads "${say('customAr')}" and goes on to say this gives little gain over NCCL (NVIDIA's collective library). The faster path that vLLM writes for NVLink machines does not help when the GPUs have no NVLink.</p>`,
     ],
     callout: { kind: 'tip', text: 'Run the topology command before you plan: PCIe-only GPUs get a different layout from NVLink GPUs.' },
     changes: [['+', `PCIe ${fmtGBs(SPEC.pcieEach)} each way`]], metrics: chips('GPU to CPU, the rest', `${fmtGBs(SPEC.pcie)} total`, `${times(s.ratio.total, 2)} below NVLink`),
@@ -155,7 +155,7 @@ const steps = [
     short: 'The rule', chapter: 'concept', title: 'The layout rule',
     body: [
       `<p>So tensor parallel, which sends a tensor at every layer, goes inside one server on NVLink. vLLM's guide says it plainly: "${say('vllmTp')}" The flags are ${raw(CMD.tp)} and ${raw(CMD.pp)}.</p>`,
-      `<p>Pipeline parallel (lesson 4.7) cuts the layers into stages. In vLLM's Qwen2 file a stage hands the next one ${code('stage')} once, not at every layer. Our reading: that is why stages are the split to use across the slower wire between servers.</p>`,
+      `<p>Pipeline parallel (lesson 4.7) cuts the layers into stages. In vLLM's Qwen2 file a stage hands the next one a pair of tensors, written ${code('stage')} in the code, once, not at every layer. Our reading: that is why stages are the split to use across the slower wire between servers.</p>`,
       `<p>Our reading of the whole picture: put the chattiest split on the fastest wire. The fast wire is small (one server), the slow wire is large (many servers), and the layout puts chatter where the speed is. Lessons 4.5 to 4.7 give the byte counts for each split.</p>`,
     ],
     callout: { kind: 'tip', text: 'Tensor parallel in the server on NVLink; pipeline stages across servers.' },

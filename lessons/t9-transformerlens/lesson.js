@@ -144,7 +144,7 @@ const steps = [
     body: [
       `<p>Full names get long. The cache also takes short ones: ${raw(CMD.short)} gives ${raw(CMD.shortFull)}. The source says: "${say('shorthand')}" The layer can be negative: "${say('negLayer')}", so ${raw(CMD.neg)} is the last block's residual.</p>`,
       `<p>One more detail from the source: "${say('noBatch')}". With batch one you may find that dimension missing, so check the shape before you index.</p>`,
-      `<p>The library keeps the kinds apart for you. Its own comment lists them: "${say('cacheKinds')}", and "${say('mlpKinds')}" Those two lines are the whole shape table in the cache's own words.</p>`,
+      `<p>The cache source groups the kinds in comments. The first covers the attention maps and the second the MLP values: "${say('cacheKinds')}", and "${say('mlpKinds')}" The first quote stops where the comment goes on to give the shape.</p>`,
     ],
     callout: { kind: 'tip', text: 'Use the short form for exploring and the full name in saved scripts.' },
     changes: [['+', 'short names with a layer index']], metrics: chips('indexing', 'name and a layer', 'the same tensor'),

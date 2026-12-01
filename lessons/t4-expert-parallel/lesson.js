@@ -51,7 +51,7 @@ const steps = [
     short: 'Placement', chapter: 'concept', title: 'Give each GPU a block of experts',
     body: [
       `<p><b>Expert parallelism</b> (EP) is that split. Hugging Face's docs: "${say('hfIdea')}" In practice each GPU holds several experts: the docs say the expert list is cut into equal blocks (their text: "${say('hfBlocks')}" the group size) and the group size "${say('hfDivide')}".</p>`,
-      `<p>For us: ${FORMULA.experts}. ${EXPR.per} experts on each of ${R} GPUs, ${s.per} each, as in the table: GPU g holds the experts from g × ${s.per} up to the next block. Each GPU then holds ${fmtGB(s.perGpuExp)} of experts instead of ${fmtGB(s.expAll)} (our arithmetic).</p>`,
+      `<p>For us: ${FORMULA.experts}. ${EXPR.per} experts on each of ${R} GPUs, as in the table: GPU g holds the experts from g × ${s.per} up to the next block. Each GPU then holds ${fmtGB(s.perGpuExp)} of experts instead of ${fmtGB(s.expAll)} (our arithmetic).</p>`,
       `<p>The parts that are not experts (attention, embeddings, routers: ${fmtGB(s.other)}) need a plan too. vLLM's docs give an example of eight GPUs split as tensor parallel two times data parallel four: "${say('vllmGroup')}". Our assumption: attention stays whole on every GPU (data parallel attention, as the docs say for tensor parallel size one), so each GPU keeps the full ${fmtGB(s.other)} and adds its block, ${fmtGB(s.perGpu)} in all.</p>`,
     ],
     callout: { kind: 'insight', text: 'Experts are split by block; everything else is kept whole on each GPU (in this layout).' },
@@ -92,7 +92,7 @@ const steps = [
     body: [
       `<p>After the experts run, each result goes back to the GPU that holds the token, along the same paths in reverse, and is added up with the routing weights. That is the second all-to-all. The docs list the cost of this layout: "${say('hfTwo')}" (A CUDA graph is a recorded set of GPU work that replays fast. Our reading: the host sync is the CPU waiting to learn how many tokens arrive.)</p>`,
       `<p>Count the calls: ${FORMULA.calls}. For Qwen3-30B-A3B that is ${EXPR.calls}, a pair in each of ${s.L} layers, in every step of the engine. DeepSeek-V3 has ${s.ds.moe} MoE layers, so ${s.ds.calls} calls (our arithmetic). Every call has a start-up cost whatever its size (lesson 4.4).</p>`,
-      `<p>The docs also name an alternative for the case where the GPUs of a group share one batch: "${say('hfAllReduce')}" The docs say the dispatch way only moves the routed tokens and works for any layout, so it avoids that waste.</p>`,
+      `<p>The docs also name an alternative, the all-reduce way, for the case where the GPUs of a group share one batch: "${say('hfAllReduce')}" The docs say the dispatch way only moves the routed tokens and works for any layout, so it avoids that waste.</p>`,
     ],
     callout: { kind: 'tip', text: 'Two all-to-all calls per MoE layer, so calls per step are twice the layer count.' },
     changes: [['+', `${s.calls} all-to-all calls per step`]], metrics: chips('every step', `${s.calls} calls`, 'dispatch and combine'),

@@ -122,7 +122,7 @@ export function quiz() {
     },
     {
       q: `In that request, how many copies are made in total, and why not one per answer?`,
-      a: `${copiesMade(TOY.prompt, TOY.answers.length, TOY.blockTokens)}: one per answer, minus one. When the last answer writes, the count is already 1, so it writes into the original block.`,
+      a: `${copiesMade(TOY.prompt, TOY.answers.length, TOY.blockTokens)}: one for every answer except the last. When the last answer writes, the count is already 1, so it writes into the original block.`,
     },
     {
       q: `Why did the paper save only ${PAPER.parallelAlpaca[0]}%–${PAPER.parallelAlpaca[1]}% with parallel sampling on Alpaca, when our example saves ${s.saved.toFixed(1)}%?`,

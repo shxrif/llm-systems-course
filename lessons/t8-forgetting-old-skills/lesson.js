@@ -19,8 +19,8 @@ const steps = [
   {
     short: 'The drop', chapter: 'problem', title: 'The model learned the new job and got worse at the old ones',
     body: [
-      `<p>Qwen3-8B is already post-trained: it follows instructions. A team trains it further on internal company documents so that it knows the company. This is the example in a Thinking Machines blog post. They score two things. "Internal QA" is their own knowledge test. IF-eval is a commonly used test of whether a reply obeys the written rules in the prompt.</p>`,
-      `<p>Trained on documents only, knowledge went from ${TM.base.qa} to ${TM.all.qa}. IF-eval went from ${TM.base.ife} to ${TM.all.ife}, a drop of ${s.tm.dropAll} points (${EXPR.ifeDrop}, our arithmetic). The post's table: ${qt('table')} Each row is one run; the post gives one number per row.</p>`,
+      `<p>Qwen3-8B is already post-trained: it follows instructions. A team trains it further on internal company documents so that it knows the company (the post calls this mid-training: more training on a model that is already trained). This is the example in a Thinking Machines blog post. They score two things. "Internal QA" is their own knowledge test. IF-eval is a commonly used test of whether a reply obeys the written rules in the prompt.</p>`,
+      `<p>Trained on documents only, knowledge went from ${TM.base.qa} to ${TM.all.qa}. IF-eval went from ${TM.base.ife} to ${TM.all.ife}, a drop of ${s.tm.dropAll} points (${EXPR.ifeDrop}, our arithmetic). The post's table, read as knowledge then IF-eval for each run ("midtrain" is that document training; the percent in brackets is the share of documents in the data, the rest is chat): ${qt('table')} Each row is one run; the post gives one number per row.</p>`,
       `<p>This is <b>forgetting</b>: training on a new job lowers the scores on old jobs. This lesson asks why, and what four fixes cost: a low learning rate, replay, LoRA and on-policy distillation. We use that real table and a toy matrix of our own. The toy is computed, not measured on any real model.</p>`,
     ],
     callout: { kind: 'insight', text: 'The new skill went up and an old skill fell by almost half. Nobody asked for that.' },
@@ -90,7 +90,7 @@ const steps = [
     short: 'LoRA', chapter: 'concept', title: 'LoRA: let only a thin change be learned',
     body: [
       `<p><b>LoRA</b> freezes the weights and learns a small add-on: the change to a matrix is written as two thin matrices multiplied together, so it can only have a low <i>rank</i> (a count of independent directions). Lesson 8.7 builds it. In our toy the change is one column times one row: rank one.</p>`,
-      `<p>The new job here needs two directions, one per moved weight. After ${TOY.steps} steps the rank-one run learned ${pct(R.lora.gain)} of the new skill, with old error ${f3(R.lora.old)} against ${f3(R.full.old)} for the full run. It forgot less and learned less. Capturing one of the two weights exactly would cost ${f3(s.oneDir)} (${TOY.delta} squared, divided by three); the rest, ${f3(s.leak)}, is our reading of a leak from v's random start.</p>`,
+      `<p>The new job here needs two directions, one per moved weight. After ${TOY.steps} steps the rank-one run learned ${pct(R.lora.gain)} of the new skill, with old error ${f3(R.lora.old)} against ${f3(R.full.old)} for the full run. It forgot less and learned less. Capturing one of the two weights exactly would cost ${f3(s.oneDir)} (${TOY.delta} squared, divided by three); the rest, ${f3(s.leak)}, is our reading of a small leak from the random start of the row in the toy's one-column-times-one-row change.</p>`,
       `<p>The real result is the same two-sided one. In the LoRA paper (Llama-2-7B, trained on code and math): ${qt('loraLess')} But: ${qt('loraUnder')} And: ${qt('tradeoff')} On Qwen3-8B the post reports: ${qt('tmLora')} Also the paper finds ${qt('highRank')} and that ${qt('loraLR')}.</p>`,
       `<p>Cost in memory is low. Our arithmetic from Qwen3-8B's config: a rank-${CFG.rank} adapter on the seven matrices of each block (${raw(EXPR.adapter)}) is ${fmtInt(s.adapter)} weights, ${pct(s.adapterShare, 2)} of the model's ${fmtInt(s.total)}.</p>`,
     ],
@@ -105,7 +105,7 @@ const steps = [
   {
     short: 'Off-policy', chapter: 'concept', title: 'Why the kind of training text matters',
     body: [
-      `<p>Ordinary SFT (supervised fine-tuning, lesson 8.3) trains on text somebody else wrote. The post's definitions: ${qt('onOff')} Hugging Face's TRL docs say it directly: ${qt('sdftOff')}</p>`,
+      `<p>Ordinary SFT (supervised fine-tuning, lesson 8.3) trains on text somebody else wrote. The post's definitions (a rollout is one full answer the model writes; the reward is a score for it): ${qt('onOff')} Hugging Face's TRL docs say it directly: ${qt('sdftOff')}</p>`,
       `<p>The RL's Razor paper studied this, with Qwen 2.5 3B-Instruct on math questions among its tests. Its finding: ${qt('razorKL')} KL divergence is a measure of how far one set of next-token probabilities has moved from another. Its explanation for why on-policy training forgets less: ${qt('razorOn')}, ${qt('razorFar')}</p>`,
       `<p>Two limits. That paper compares reinforcement learning with SFT, not distillation, so for distillation this is our reading. And it does not say why a bigger shift hurts old skills; the paper says that is still open.</p>`,
     ],

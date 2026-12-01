@@ -94,7 +94,7 @@ const steps = [
     short: 'Replace', chapter: 'concept', title: 'Replace: return a value',
     body: [
       `<p>Now return something. PyTorch: "${say('fwdModify')}" The value you return takes the place of the layer's output, and every later layer sees it. Nothing in the model's code changes.</p>`,
-      `<p>Two replacements on our toy, both on l2's output, both run on the clean input. <b>Zero it</b>: the final output moves from ${raw(EXPR.clean)} to ${raw(EXPR.zero)}, a change of ${t.zeroGap}. <b>Patch it</b>: save l2's output from the corrupt run, ${raw(EXPR.saved)}, and put it into the clean run. The final output becomes ${raw(EXPR.patch)}: ${t.patchFromClean} from the clean output and ${t.patchFromCorrupt} from the corrupt one, where those two were ${t.baseGap} apart. (Our arithmetic.)</p>`,
+      `<p>Two replacements on our toy, both on l2's output, both run on the clean input. <b>Zero it</b>: the final output moves from ${raw(EXPR.clean)} to ${raw(EXPR.zero)}, a change of ${t.zeroGap}. <b>Patch it</b>: save l2's output from the corrupt run, ${raw(EXPR.saved)}, and put it into the clean run. The final output becomes ${raw(EXPR.patch)}: ${t.patchFromClean} away from the clean output and ${t.patchFromCorrupt} away from the corrupt one, while those two are ${t.baseGap} apart. (Our arithmetic.)</p>`,
       `<p>It does not become the corrupt output, because the skip still carries the clean l1 output past l2. A hook on one module changes only that module's output. Which replacement value to use (zero, an average, a copy from another run) changes the answer; that is lessons 9.13 and 9.14.</p>`,
     ],
     callout: { kind: 'warn', text: 'A big change after a replacement says this value matters for this input; it does not say it is the whole story.' },
@@ -109,7 +109,7 @@ const steps = [
     short: 'Order', chapter: 'concept', title: 'Two hooks on one layer: order matters',
     body: [
       `<p>Hooks on one layer run in the order you added them, and each gets the result of the one before. PyTorch: "${say('fwdOrder')}" module (a new hook goes last unless you say otherwise). Add a zeroing hook, then a saving hook, and the saver holds ${raw(EXPR.afterZero)}, not the layer's real output. You saved your own edit.</p>`,
-      `<p>To save the real output, put the saver first: "${say('fwdPrepend')}" The flag is ${raw(CMD.prepend)}. Our toy then saved ${raw(EXPR.beforeZero)}, the true l2 output from the reading step, and the zeroing hook still ran after it.</p>`,
+      `<p>To save the real output, put the saver first: "${say('fwdPrepend')}" Prepend means "put this hook first"; the flag is ${raw(CMD.prepend)}. Our toy then saved ${raw(EXPR.beforeZero)}, the true l2 output from the reading step, and the zeroing hook still ran after it.</p>`,
     ],
     callout: { kind: 'tip', text: 'Savers go first (prepend), editors after; or keep one hook per layer.' },
     changes: [['~', 'hooks chain, each sees the last one\'s result']], metrics: chips('same layer', 'registration order', 'saver sees edits'),
@@ -121,7 +121,7 @@ const steps = [
   {
     short: 'Handles', chapter: 'concept', title: 'Registering returns a handle; remove it',
     body: [
-      `<p>A hook stays on the module until you take it off, and runs on every later call. Registering gives back a handle: "${say('handle')}"</p>`,
+      `<p>A hook stays on the module until you take it off, and runs on every later call. Registering gives back a handle. PyTorch's code describes it as "${say('handle')}"</p>`,
       `<p>Our toy shows the pile-up. A hook appended each layer output to a list. After ${NET.runs} runs the list held ${t.leakNoRemove} entries. We called ${raw(CMD.remove)} and ran ${NET.runs} more times: still ${t.leakAfterRemove}, and ${t.hooksLeft} hooks left on the module. A hook left on keeps growing the list, and a hook left on with an edit keeps editing, in every later experiment, including ones where you forgot it was there.</p>`,
       `<p>The safe habit is a block that removes the hooks when it ends, even if the code in it fails (a context manager, in Python's words).</p>`,
     ],
@@ -149,8 +149,8 @@ const steps = [
   {
     short: 'Cut it', chapter: 'concept', title: 'Save less',
     body: [
-      `<p>Three ways to shrink the sum, each a change to one factor. Save fewer layers: the layers factor. Save fewer positions: if you only need the last token, the tokens factor drops from ${fmtInt(GPT2.ctx)} to one, ${fmtKB(b.last)} per pass for all layers instead of ${fmtMB(b.allB)}. Save fewer bytes: float16 is ${BILL.fp16} bytes a number instead of ${BILL.fp32}, half the size.</p>`,
-      `<p>For ${fmtInt(BILL.passes)} passes kept: ${fmtGB(b.kept)} at float32, ${fmtGB(b.halfKept)} at float16, ${fmtGB(b.lastKept)} with the last position only. Smaller numbers are rounded, so check that the result you care about does not move. A fourth way is to save a summary (a mean per layer) instead of the values.</p>`,
+      `<p>You can shrink the sum by changing one factor at a time. Save fewer layers: the layers factor. Save fewer positions: if you only need the last token, the tokens factor drops from ${fmtInt(GPT2.ctx)} to one, ${fmtKB(b.last)} per pass for all layers instead of ${fmtMB(b.allB)}. Save fewer bytes: float16 is ${BILL.fp16} bytes a number instead of ${BILL.fp32}, half the size.</p>`,
+      `<p>For ${fmtInt(BILL.passes)} passes kept: ${fmtGB(b.kept)} at float32, ${fmtGB(b.halfKept)} at float16, ${fmtGB(b.lastKept)} with the last position only. float16 numbers are rounded more coarsely, so check that the result you care about does not move. A fourth way is to save a summary (a mean per layer) instead of the values.</p>`,
     ],
     callout: { kind: 'tip', text: 'Decide what you will look at first, then save only that.' },
     changes: [['-', 'fewer positions'], ['-', 'fewer bytes']], metrics: chips('before saving', 'pick the factor', `${fmtGB(b.lastKept)} last position`),
@@ -165,7 +165,7 @@ const steps = [
     body: [
       `<p>A hook sits on a module. In our toy the skip add is plain code, so no hook sees the sum of l1's output and l2's output; you see the two parts, not the sum. The same holds in a real transformer for anything computed inside a layer's code without being its own module, such as the attention scores (our reading of how the hook is attached). Tools that wrap those values as hook points exist for this reason (lesson 9.3).</p>`,
       `<p>Libraries also give a no-hook route. Hugging Face says what you miss without the flags: "${say('hfNoHidden')}" And take care with the last hidden state: "${say('hfLast')}"</p>`,
-      `<p>Backward hooks see gradients: ${raw(say('backSig'))}. The older one is deprecated (still there, but not advised): "${say('oldBack')}" so use ${raw(CMD.fullBack)}. And "${say('backInplace')}"</p>`,
+      `<p>Backward hooks see gradients: ${raw(say('backSig'))}. The older backward hook is deprecated (still there, but not advised). PyTorch's code says "${say('oldBack')}" so use ${raw(CMD.fullBack)}. PyTorch also warns: "${say('backInplace')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'A hook only reaches a module\'s input and output; check the value you want is one of them.' },
     changes: [['~', 'hooks reach modules only']], metrics: chips('module boundary', 'know the edge', 'built-in outputs help'),

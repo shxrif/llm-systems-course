@@ -62,7 +62,7 @@ const steps = [
     short: 'Interference', chapter: 'concept', title: 'The price: interference',
     body: [
       `<p>Almost orthogonal is not orthogonal. The paper: ${q('interf')} That overlap is <b>interference</b>: reading feature A also picks up a little of feature B.</p>`,
-      `<p>Our smallest example: five arrows in two dimensions, evenly spaced like the corners of a pentagon. A neighbour's cosine is ${f2(s.cosNear)}; the next one round is minus ${f2(s.cosFarAbs)}. Every arrow overlaps all the others. (This five-in-two shape is one the paper finds too, among others.)</p>`,
+      `<p>Our smallest example: five arrows in two dimensions, evenly spaced like the corners of a pentagon. A neighbour's cosine is ${f2(s.cosNear)}; the pair two places apart is minus ${f2(s.cosFarAbs)}. Every arrow overlaps all the others. (This five-in-two shape is one the paper finds too, among others.)</p>`,
       `<p>Interference only hurts when the other feature is really on. If two features are never on together, they cannot disturb each other, however close their arrows.</p>`,
     ],
     callout: { kind: 'insight', text: 'Interference costs only when two overlapping features are on at the same time.' },
@@ -148,7 +148,7 @@ const steps = [
     body: [
       `<p>If a feature's arrow leans across several axes, and several features lean on the same axis, then one neuron fires for several unrelated features. That is a <b>polysemantic</b> neuron (lesson 9.11). The paper's abstract: polysemanticity is ${q('abstract')}</p>`,
       `<p>The paper's toy results fit this: ${q('mono')} It also reports that in its experience ${q('firstMlp')} This is the paper's own account, not our measurement.</p>`,
-      `<p>For scale, Qwen3-8B's MLP layer has ${fmtInt(QW.mlp)} units, ${EXPR.mlp} = ${times(s.mlpRatio, 0)} the width of the residual stream. Counting units does not tell you how many features are stored or how they overlap. The paper offers superposition as one explanation of polysemantic neurons; the next lesson looks at how to test a neuron's label.</p>`,
+      `<p>For scale, Qwen3-8B's MLP layer (the block of neurons that follows attention in each layer) has ${fmtInt(QW.mlp)} units, ${EXPR.mlp} = ${times(s.mlpRatio, 0)} the width of the residual stream. Counting units does not tell you how many features are stored or how they overlap. The paper offers superposition as one explanation of polysemantic neurons; the next lesson looks at how to test a neuron's label.</p>`,
     ],
     callout: { kind: 'warn', text: 'A neuron firing for several things can come from superposition, but the paper does not say it is the only cause.' },
     changes: [['~', 'neurons are not features']], metrics: chips('a layer', `${fmtInt(QW.mlp)} MLP units`, 'features overlap'),

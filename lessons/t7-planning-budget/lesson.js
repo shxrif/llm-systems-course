@@ -20,7 +20,7 @@ const steps = [
   {
     short: 'One bug', chapter: 'problem', title: 'One run, all the money, one bug',
     body: [
-      `<p>A big training run is one bet. If a bug sits in it, you may find out late. The Hugging Face team that trained SmolLM3 (a ${fmtCount(CASE.n)}-parameter model, ${fmtCount(CASE.d)} tokens, H100 GPUs, their own cluster) wrote: "${say('restarted')}".</p>`,
+      `<p>A big training run is one bet. If a bug sits in it, you may find out late. The Hugging Face team that trained SmolLM3 (a ${fmtCount(CASE.n)}-parameter model, ${fmtCount(CASE.d)} tokens, H100 GPUs, their own cluster) report a late restart: "${say('restarted')}".</p>`,
       `<p>That was ${pct(s.restart.share)} of the planned tokens. Our reading: a restart that late is only possible if GPU time was kept in hand. A plan with no such time ends there.</p>`,
       `<p>This lesson plans a budget in four parts: how big the main run can be, what the pilots (small test runs before the big one) cost, how much to keep back for a restart, and which signals say stop. A <b>GPU-hour</b> is one GPU running for one hour. We use SmolLM3's own table as the one real case, and label our reading and our arithmetic.</p>`,
     ],
@@ -31,7 +31,7 @@ const steps = [
   {
     short: 'Size it', chapter: 'concept', title: 'Size the main run: parameters, tokens, GPUs',
     body: [
-      `<p>Training a transformer costs about six floating-point operations per parameter per token (Hoffmann et al.; lesson 7.5), so ${FORMULA.six}. N is the parameter count and D the token count. For SmolLM3 the playbook gives the inputs: "${say('inputs')}" The sum: ${EXPR.flops}.</p>`,
+      `<p>Training a transformer costs about six floating-point operations per parameter per token (Hoffmann et al.; lesson 7.5), so ${FORMULA.six}. N is the parameter count and D the token count. For SmolLM3 the playbook gives the inputs (MFU, defined next, is how much of a GPU's speed the run really uses): "${say('inputs')}" The sum: ${EXPR.flops}.</p>`,
       `<p>Next, how much one GPU delivers. <b>MFU</b> is the share of a GPU's speed that the run really uses (lesson 7.9 turns FLOPs into dollars). The authors apply their ${pct(CASE.mfu, 0)} to a starting figure of ${CASE.perGpu / 1e12} TFLOPs per GPU (a TFLOP is a million million operations per second): ${EXPR.eff}. Then ${FORMULA.gpus}: ${EXPR.gpus}.</p>`,
       `<p>The authors write: "${say('booked')}". They add that ${CASE.booked} fitted their parallelism strategy and left a buffer for node failures and restarts. The sum does not say where ${CASE.perGpu / 1e12} TFLOPs comes from, and the ${pct(CASE.mfu, 0)} is their guess from similar runs, not a measurement of this one.</p>`,
     ],
@@ -47,9 +47,9 @@ const steps = [
   {
     short: 'Real split', chapter: 'concept', title: 'What the real split looked like',
     body: [
-      `<p>The playbook prints the whole bill in GPU-hours: "${say('table')}". A row is GPUs × days × hours in a day, such as ${EXPR.hours} = ${fmtInt(mainR.hours)}. The reset row has two parts, so it adds two such products.</p>`,
-      `<p>Shares of the ${fmtInt(s.total)} GPU-hours: main run ${pct(mainR.share)}, pretraining ablations ${pct(preR.share)}, mid-training ablations ${pct(midR.share)}, reset and debugging ${pct(resetR.share)}. An <b>ablation</b> is a small run that changes one thing to see its effect. Our arithmetic: ablations plus the reset are ${gph(s.side)}, ${pct(s.sideOverMain, 0)} of the main run. The authors say the same: "${say('half')}".</p>`,
-      `<p>Two more notes. The authors write that they ran "${say('hundred')}". Evaluation is not in the table: "${say('evalCost')}", ${pct(s.evalShare)} of the total (our arithmetic). This is one team, one model and one bug. Treat the shares as one data point, not a rule.</p>`,
+      `<p>The playbook prints the whole bill in GPU-hours. An <b>ablation</b> is a small run that changes one thing to see its effect. Here is the table: "${say('table')}". A row is GPUs × days × hours in a day, such as ${EXPR.hours} = ${fmtInt(mainR.hours)}. The reset row has two parts, so it adds two such products.</p>`,
+      `<p>Shares of the ${fmtInt(s.total)} GPU-hours: main run ${pct(mainR.share)}, pretraining ablations ${pct(preR.share)}, mid-training ablations ${pct(midR.share)}, reset and debugging ${pct(resetR.share)}. Our arithmetic: ablations plus the reset are ${gph(s.side)}, ${pct(s.sideOverMain, 0)} of the main run. The authors say the same: "${say('half')}".</p>`,
+      `<p>Two more notes. The authors give the count: "${say('hundred')}". Evaluation is not in the table: "${say('evalCost')}", ${pct(s.evalShare)} of the total (our arithmetic). This is one team, one model and one bug. Treat the shares as one data point, not a rule.</p>`,
     ],
     callout: { kind: 'insight', text: `The authors' advice: "${say('plan')}"` },
     changes: [['+', `${pct(s.sideShare, 0)} of GPU-hours outside the main run`]], metrics: chips(`${pct(mainR.share, 0)} main run`, gph(s.side), 'one real split'),

@@ -67,8 +67,8 @@ const steps = [
     body: [
       `<p>Say you make the batch bigger and keep the same number of examples. Each step now uses more of them, so there are fewer steps. If each step still moves the weights by the same amount, training covers less ground. The fix that Goyal and colleagues tested on ImageNet: "${say('linear')}" That is ${FORMULA.linear}.</p>`,
       `<p>Our reading of why: k steps of size η on small batches, with the gradient hardly changing between them, add up to about one step of size k times η on a batch k times bigger. Same distance per example seen.</p>`,
-      `<p>Their setup was ResNet-50 on ImageNet, where "${say('refSetup')}" make the batch; the starting rate was ${GOYAL.refLr} at batch ${GOYAL.refBatch}. Our arithmetic: at batch ${fmtInt(GOYAL.big)} the rule gives ${s.refAtBig}. They report: "${say('upTo')}".</p>`,
-      `<p>Our toy, ${fmtInt(RUN.budget)} examples in each run, mean over ${RUN.reps} runs. Batch ${r8.B} at rate ${r8.lr} (${r8.steps} steps): excess loss ${f4(r8.excess)}. Batch ${r64slow.B}, same rate (${r64slow.steps} steps): ${f4(r64slow.excess)}, too slow. Batch ${r64.B} with the rate multiplied by ${r64.B / r8.B}, to ${r64.lr}: ${f4(r64.excess)}, back near the first.</p>`,
+      `<p>Their setup was ResNet-50 (an image-recognition network) trained on ImageNet (a large set of labelled photos), where "${say('refSetup')}" make the batch; the starting rate was ${GOYAL.refLr} at batch ${GOYAL.refBatch}. Our arithmetic: at batch ${fmtInt(GOYAL.big)} the rule gives ${s.refAtBig}. They report: "${say('upTo')}".</p>`,
+      `<p>Our toy, ${fmtInt(RUN.budget)} examples in each run, mean over ${RUN.reps} runs. Batch ${r8.B} at rate ${r8.lr} (${r8.steps} steps): excess loss (how far the final loss sits above the best possible) ${f4(r8.excess)}. Batch ${r64slow.B}, same rate (${r64slow.steps} steps): ${f4(r64slow.excess)}, too slow. Batch ${r64.B} with the rate multiplied by ${r64.B / r8.B}, to ${r64.lr}: ${f4(r64.excess)}, back near the first.</p>`,
     ],
     callout: { kind: 'tip', text: 'Bigger batch, fewer steps: raise the learning rate in proportion, for plain SGD.' },
     changes: [['~', 'learning rate times the batch ratio']], metrics: chips(`${r8.B} to ${r64.B}`, `${r8.lr} to ${r64.lr}`, `${f4(r64.excess)} loss`),
@@ -79,9 +79,9 @@ const steps = [
     short: 'It breaks', chapter: 'concept', title: 'Where the rule stops working',
     body: [
       `<p>Three limits, from three different causes. First, the start of training. The same paper: "${say('warmFail')}" Their remedy is a warmup that "${say('gradual')}" (lesson 1.8).</p>`,
-      `<p>Second, the step size itself. Our toy has one curvature number, ${f3(s.h)}, and the step is ${FORMULA.stable}; here that limit is ${f2(s.rn.limit)}. Taken at its word, the rule for batch ${r512.B} gives ${r512bad.lr}, past that limit: the run ends worse than it started in ${r512bad.worse} of ${RUN.reps} runs (excess loss ${f4(r512bad.excess)}). Half of it, ${r512.lr}, works (${f4(r512.excess)}). Our arithmetic, on one weight.</p>`,
+      `<p>Second, the step size itself. Our toy has one curvature number (how sharply the loss bends), ${f3(s.h)}, and the step is ${FORMULA.stable}; here that limit is ${f2(s.rn.limit)}. Taken at its word, the rule for batch ${r512.B} gives ${r512bad.lr}, past that limit: the run ends worse than it started in ${r512bad.worse} of ${RUN.reps} runs (excess loss ${f4(r512bad.excess)}). Half of it, ${r512.lr}, works (${f4(r512.excess)}). Our arithmetic, on one weight.</p>`,
       `<p>Third, the batch past the noise scale. There the paper says more examples buy little. And on ImageNet: "${say('limit')}"</p>`,
-      `<p>One more thing to know: the linear rule is for plain SGD. For Adam the noise paper gets a gentler rule: "${say('sqrtAdam')}" (Adam is lesson 1.6).</p>`,
+      `<p>The linear rule is for plain SGD (the basic step from lesson 1.1). For Adam the noise paper gets a gentler rule: "${say('sqrtAdam')}" (Adam is lesson 1.6).</p>`,
     ],
     callout: { kind: 'warn', text: 'Do not scale the rate blindly. Warm up first, and check the curve at the new batch.' },
     changes: [['-', 'blind scaling of the rate'], ['+', 'warmup and a check']], metrics: chips(`${r512.B}`, `${r512bad.lr} is too big`, `${r512bad.worse} of ${RUN.reps} worse`),

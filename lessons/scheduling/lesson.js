@@ -145,7 +145,7 @@ const steps = [
   {
     short: 'Fairness', chapter: 'insight', title: 'Measuring fairness',
     body: [
-      `<p>Jain's fairness index scores how evenly something is shared among n users: (sum of x)² ÷ (n × sum of x²). RFC 5166: "${QUOTES.jainRange}" "${QUOTES.kn}"</p>`,
+      `<p>Jain's fairness index scores how evenly something is shared among n users, where x is each user's share: (sum of x)² ÷ (n × sum of x²). RFC 5166: "${QUOTES.jainRange}" "${QUOTES.kn}"</p>`,
       `<p>Take each request's rate: answer tokens ÷ the step it finished, counting from the start. First-come: ${rateList(s.ratesFc, fcfsOrder())}; index <b>${f2(s.jainFc)}</b>. Shortest-first: ${rateList(s.ratesSj, fcfsOrder())}; index <b>${f2(s.jainSj)}</b>. The index judges each rate relative to the request's own size, so it can call shortest-first fairer even though ${longest} waited longer.</p>`,
       `<p><b>Max-min fairness</b> instead raises the worst-off first: ${MAXMIN.demands.length} users asking for ${MAXMIN.demands.join(', ')} of ${MAXMIN.capacity} get ${s.maxmin.join(', ')}.</p>`,
     ],
@@ -188,7 +188,7 @@ const steps = [
       <li>A full server queues requests; the order decides who waits.</li>
       <li>First-come is simple and starvation-free, but long answers block short ones: average wait ${f2(fc.avgWait)} steps in the toy. Shortest-first cuts it to ${f2(sj.avgWait)}, needs only a ranking of lengths, and can starve long requests; a boost fixes that.</li>
       <li>Fairness can be measured (Jain's index, max-min), and priorities can invert or be gamed.</li>
-      <li>Picking a policy: for interactive chat, shortest-first with a boost; for batch jobs, whatever keeps the seats full; for paid tiers, priorities with a boost or reserved seats. Pick the one whose failure mode you can live with.</li>
+      <li>Every policy has a failure mode: first-come blocks short requests, shortest-first starves long ones, priorities can invert or be gamed. A boost or a reserved seat covers the first gaps.</li>
     </ul>`],
     callout: { kind: 'next', text: `Next: 5.15 Why p99 explodes near full load.` },
     changes: [], metrics: better,
