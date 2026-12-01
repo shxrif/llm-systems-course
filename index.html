@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Sizing the KV cache · LLM Systems, Step by Step</title>
+  <meta name="description" content="LLM inference, step by step: animated lessons where every number is computed from its source." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    // apply a saved theme before first paint so the page never flashes
+    try { const t = localStorage.getItem('fc:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    if (/[?&]still\b/.test(location.search)) document.documentElement.classList.add('still');
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/5.7/1"><span class="brand-mark" aria-hidden="true"></span>LLM Systems, <b>Step by Step</b><span class="wip">working title</span></a>
+    <nav class="crumbs" id="crumbs"></nav>
+    <button class="icon-btn" id="theme-btn" aria-label="Switch light or dark theme" title="Light / dark"></button>
+  </header>
+
+  <div class="layout">
+    <aside class="tree" id="tree" aria-label="Course"></aside>
+
+    <main class="lesson" id="lesson">
+      <section class="lesson-head" id="lesson-head"></section>
+      <section class="stage-card">
+        <div class="metrics" id="metrics" aria-live="polite"></div>
+        <div class="stage-wrap">
+          <svg class="stage" id="stage" viewBox="0 0 900 560" role="img" aria-label="Animated diagram for the current step"></svg>
+          <div class="stage-tools">
+            <button class="chip-btn" id="replay-btn" title="Replay the animation (R)">Replay</button>
+          </div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </section>
+      <section class="stepper-card">
+        <div class="stepper-head"><span>In this lesson</span><span id="step-count"></span></div>
+        <ol class="stepper" id="stepper"></ol>
+      </section>
+
+      <section class="extra" id="tryit"></section>
+      <section class="extra" id="atwork"></section>
+      <section class="extra" id="deeper"></section>
+      <section class="extra" id="code"></section>
+      <section class="extra" id="quiz"></section>
+      <section class="extra" id="sources"></section>
+    </main>
+
+    <aside class="side" id="side">
+      <div class="sr-only" id="sr-step" aria-live="polite"></div>
+      <div class="step-card" id="step-card"></div>
+      <div class="goals-card" id="goals"></div>
+    </aside>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
