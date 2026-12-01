@@ -127,6 +127,7 @@ export const CMD = { tie: 'tie_word_embeddings', vocab: 'vocab_size', hidden: 'h
 
 // ---- quotes: [text, file under sources/] ----
 const D = 't2-vocabulary-size/';
+const SB = D + 'arxiv-2503.13423-abs.txt', BL = D + 'arxiv-2412.09871-abs.txt';
 const L3 = D + 'arxiv-2407.21783.txt', PW = D + 'arxiv-1608.05859.txt', VQ = D + 'vllm-v0.34.0-qwen3.py';
 export const Q = {
   l3vocab: ['We use a vocabulary with 128K tokens.', L3],
@@ -146,11 +147,18 @@ export const Q = {
   vocabMistral: ['"vocab_size": 32000', 'mistralai_Mistral-7B-v0.1-config.json'],
   vocabLlama2: ['"vocab_size": 32000', 'NousResearch_Llama-2-70b-hf-config.json'],
   vocabLlama3: ['"vocab_size": 128256', 'NousResearch_Meta-Llama-3.1-8B-config.json'],
+  sbFewer: ['SuperBPE encodes a fixed piece of text with up to 33% fewer tokens than BPE on average', SB],
+  sbSetup: ['when fixing the vocabulary size to 200k', SB],
+  sbInfer: ['requiring 27% less compute at inference time', SB],
+  bltClaim: ['Our results demonstrate the feasibility of scaling models trained on raw bytes without a fixed vocabulary.', BL],
+  bltEntropy: ['Patches are segmented based on the entropy of the next byte', BL],
 };
 export const say = (k) => Q[k][0];
 
 export const SOURCES = {
   llama3: { label: 'Llama Team, The Llama 3 Herd of Models (arXiv 2407.21783): the 128K vocabulary and the 3.17 to 3.94 compression', url: 'https://arxiv.org/abs/2407.21783' },
+  superbpe: { label: 'SuperBPE: Space Travel for Language Models (arXiv 2503.13423), abstract', url: 'https://arxiv.org/abs/2503.13423' },
+  blt: { label: 'Byte Latent Transformer: Patches Scale Better Than Tokens (arXiv 2412.09871), abstract', url: 'https://arxiv.org/abs/2412.09871' },
   tying: { label: 'Press and Wolf, Using the Output Embedding to Improve Language Models (arXiv 1608.05859)', url: 'https://arxiv.org/abs/1608.05859' },
   vllmQwen3: { label: `vLLM ${VERSION}: vllm/model_executor/models/qwen3.py (how the output layer is tied)`, url: `https://github.com/vllm-project/vllm/blob/${VERSION}/vllm/model_executor/models/qwen3.py` },
   qwen3Config: SC.qwen3Config,

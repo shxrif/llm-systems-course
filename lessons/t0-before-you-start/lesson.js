@@ -2,7 +2,7 @@
 // (tests/check-t0-before-you-start.mjs fails if one is).
 import {
   story, quiz, say, EXPR, FORMULA, CMD, RNG, DEMO, QW, H100, LAPTOP_GB, TOY,
-  SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtGB, fmtGiB, pct, ms2, sec,
+  SOURCES, CHECKED, WORK, DEEPER, GLOSSARY, fmtInt, fmtGB, fmtGiB, pct, ms2, sec,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -142,6 +142,16 @@ const steps = [
       ['bandwidth', `${H100.bandwidthTBs} TB/s`],
       ['time to read once', ms2(s.sweepMs)],
     ], 'bytes ÷ bandwidth'),
+  },
+  {
+    short: 'Glossary', chapter: 'concept', title: 'One page of words, and where each is taught',
+    body: [
+      `<p>Some words come up before the lesson that teaches them. Here they are in one place, with the lesson to open. The plain wording is ours; the lesson numbers come from the course contents.</p>`,
+      `<ul>${GLOSSARY.map((g) => `<li><b>${g.word}</b>: ${g.plain} Lesson: ${g.lessons}.</li>`).join('')}</ul>`,
+    ],
+    callout: { kind: 'tip', text: 'Come back to this page when a word in a later lesson is new to you.' },
+    changes: [['+', 'glossary']], metrics: chips('glossary', 'words and lessons', 'where to look'),
+    scene: () => tableCard('Word and lesson', [['word', 14, 'start'], ['lesson', 406, 'end']], GLOSSARY.map((g) => [g.word, g.lessons]), 'where each word is taught'),
   },
   {
     short: 'Layout', chapter: 'concept', title: 'How each lesson is laid out',

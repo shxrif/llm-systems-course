@@ -168,6 +168,7 @@ const steps = [
     body: [
       `<p>The cost model is short: passes = steps times passes per step (${fmtInt(GUIDE.passesPerStep)} with guidance), and time = passes times the time of one pass on your hardware. We have no measured pass time for a real model here, so we give no seconds.</p>`,
       `<p>Compare it with text. A language model's pass adds one token, and each pass reads a growing cache. A diffusion pass works on the whole grid and the steps depend on each other, so you cannot run them side by side for one picture (our reading). The levers are the same in spirit as in text serving: fewer passes (a few-step sampler, ${times(s.cut10)} fewer at ${fmtInt(D10.passes)} passes in the toy, with the blur risk from step six), less work per pass (the latent grid), and no extra pass you do not need (guidance).</p>`,
+      `<p><b>Research:</b> text can be made this way too. The LLaDA authors write: "${say('lladaView')}" They say they built a diffusion model instead: "${say('lladaHow')}" Their claim, not ours and not tested here: it shows that predicting the next token, left to right, is a choice and not the only way to make a language model. Our reading: the cost counting in this lesson then applies to text as well, as passes per reply.</p>`,
       `<p>Next: audio as tokens (lesson 11.3).</p>`,
     ],
     callout: { kind: 'tip', text: 'Count the passes first: steps, times passes per step; then time one pass.' },

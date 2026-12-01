@@ -147,7 +147,7 @@ export const EXPR = {
 // ---- quotes: [text, file under sources/] ----
 const D = 't11-diffusion-flow/', P = D + 'papers/';
 const DDPM = P + 'arxiv-2006.11239.txt', DDIM = P + 'arxiv-2010.02502.txt', FM = P + 'arxiv-2210.02747.txt', LDM = P + 'arxiv-2112.10752.txt', CFG = P + 'arxiv-2207.12598.txt';
-const HF = D + 'hf/unit1-README.md';
+const HF = D + 'hf/unit1-README.md', LLADA = P + 'arxiv-2502.09992.txt';
 export const Q = {
   hfStart: ['Generation begins with random noise, but this is gradually refined over a number of steps until an output image emerges.', HF],
   hfEstimate: ['At each step, the model estimates how we could go from the current input to a completely denoised version.', HF],
@@ -175,6 +175,8 @@ export const Q = {
   ldmCross: ['By introducing cross-attention layers into the model architecture, we turn diffusion models into powerful and flexible generators for general conditioning inputs such as text or bounding boxes', LDM],
   cfgDef: ['we jointly train a conditional and an unconditional diffusion model, and we combine the resulting conditional and unconditional score estimates', CFG],
   cfgDrop: ['Randomly discard conditioning to train unconditionally', CFG],
+  lladaView: ['The capabilities of large language models (LLMs) are widely regarded as relying on autoregressive models (ARMs).', LLADA],
+  lladaHow: ['LLaDA employs a forward data masking process and a reverse generation process, parameterized by a Transformer to predict masked tokens.', LLADA],
   cfgTwice: ['each sampling step for our method requires evaluating the denoising model twice', CFG],
 };
 export const say = (k) => Q[k][0];
@@ -185,6 +187,7 @@ export const SOURCES = {
   fm: { label: 'Lipman et al., Flow Matching for Generative Modeling (arXiv 2210.02747)', url: 'https://arxiv.org/abs/2210.02747' },
   ldm: { label: 'Rombach et al., High-Resolution Image Synthesis with Latent Diffusion Models (arXiv 2112.10752)', url: 'https://arxiv.org/abs/2112.10752' },
   cfg: { label: 'Ho and Salimans, Classifier-Free Diffusion Guidance (arXiv 2207.12598)', url: 'https://arxiv.org/abs/2207.12598' },
+  llada: { label: 'Nie et al., Large Language Diffusion Models (arXiv 2502.09992)', url: 'https://arxiv.org/abs/2502.09992' },
   hf: { label: 'Hugging Face Diffusion Models Course, unit 1 introduction (repo commit 72bf3dd7)', url: 'https://github.com/huggingface/diffusion-models-class/blob/72bf3dd739da641075dcff0ee54ce28e7a38a8ab/unit1/README.md' },
 };
 

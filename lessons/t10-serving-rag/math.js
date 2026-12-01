@@ -143,7 +143,7 @@ export const EXPR = {
 
 // ---- quotes: [text, file under sources/] ----
 const T = 't10-serving-rag/';
-const RP = T + 'arxiv-2005.11401.txt', LM = T + 'arxiv-2307.03172.txt', CB = T + 'hf-cookbook-advanced-rag.txt', SB = T + 'sbert-retrieve-rerank.txt', FA = T + 'faiss-wiki-indexes.md';
+const RP = T + 'arxiv-2005.11401.txt', LM = T + 'arxiv-2307.03172.txt', CB = T + 'hf-cookbook-advanced-rag.txt', SB = T + 'sbert-retrieve-rerank.txt', FA = T + 'faiss-wiki-indexes.md', PM = T + 'vllm-v0.34.0-docs-pooling_models.txt';
 export const Q = {
   ragDef: ['models which combine pre-trained parametric and non-parametric memory for language generation.', RP],
   cookQuery: ['When the user types in a query, it gets embedded by the same model previously used, and a similarity search returns the closest documents from the vector database.', CB],
@@ -168,6 +168,8 @@ export const Q = {
   litmReader: ['We evaluate retriever recall and reader accuracy (whether any of the annotated answers appear in the predicted output)', LM],
   litmCost: ['while significantly increasing the input context length (and thus latency and cost).', LM],
   litmExtended: ['extended-context models are not necessarily better than their non-extended counterparts at using their input context.', LM],
+  poolNoGen: ['They do not require content generation.', PM],
+  poolNote: ['This is not guaranteed to provide any performance\nimprovements over using Hugging Face Transformers or Sentence Transformers directly.', PM],
   apc: ['so that a new query can directly reuse the KV cache if it shares the same prefix with one of the existing queries', T + 'vllm-v0.34.0-docs-automatic_prefix_caching.md'],
   bandwidth: ['GPU Memory Bandwidth 3.35TB/s 3.9TB/s', T + 'nvidia-h100.txt'],
   fp16: ['FP16 Tensor Core* 1,979 teraFLOPS 1,671 teraFLOPS', T + 'nvidia-h100.txt'],
@@ -182,6 +184,7 @@ export const SOURCES = {
   faiss: { label: 'FAISS wiki: Faiss indexes (bytes per vector, exhaustive or not)', url: 'https://github.com/facebookresearch/faiss/wiki/Faiss-indexes' },
   gteConfig: { label: 'thenlper/gte-small config.json (the cookbook\'s embedding model)', url: 'https://huggingface.co/thenlper/gte-small/blob/main/config.json' },
   apc: { label: `vLLM ${VERSION} docs: automatic prefix caching`, url: `https://github.com/vllm-project/vllm/blob/${VERSION}/docs/features/automatic_prefix_caching.md` },
+  pooling: { label: `vLLM ${VERSION} docs: pooling models (saved text of the docs page)`, url: `https://docs.vllm.ai/en/${VERSION}/models/pooling_models/` },
   h100: SC.h100, qwen3Config: SC.qwen3Config,
 };
 

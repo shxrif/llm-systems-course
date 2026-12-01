@@ -152,6 +152,7 @@ const steps = [
     body: [
       `<p>A bigger vocabulary pays when it cuts tokens by more than it lengthens the step. On Qwen3-8B's shape the Llama-3-sized change did (${pct(s.big.faster)} less time); on Qwen3-0.6B's shape it did by less (${pct(s.small.faster)}). Check it with your own text and your own tokenizer.</p>`,
       `<p>Our reading: tying pays where memory is short and the table is a big share, which means small models. In the configs we saved, ${s.mis.name}, ${s.l3.name} and ${q8.name} are untied and ${q06.name} is tied. We saw the choice in the configs, not the reason for it.</p>`,
+      `<p><b>Reading box: the tokenizer is a choice too.</b> Two papers, abstracts only, the authors' own claims. SuperBPE: "${say('sbFewer')}" The authors set it up this way: "${say('sbSetup')}" They also report "${say('sbInfer')}". Byte Latent Transformer: "${say('bltClaim')}" Its patches are cut by a rule: "${say('bltEntropy')}". Our reading: the vocabulary is not fixed by nature. It can be learned, and one paper drops it. We did not test either claim, and their models are not Qwen3.</p>`,
       `<p>What this lesson did not do: it measured nothing on a GPU, it did not compare model quality at different vocabulary sizes, and the paper's characters per token are for English. Next: attention and its heads (lesson 2.4).</p>`,
     ],
     callout: { kind: 'tip', text: 'Compare tokens per text first, then the share the table adds to each step.' },

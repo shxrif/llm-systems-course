@@ -125,6 +125,17 @@ export const DEEPER = [
   { title: 'Hugging Face glossary', url: SOURCES.glossary.url, why: 'Short definitions of many words used around language models, from the library most people load them with.' },
 ];
 
+// Glossary step: the plain wording is ours; each lesson number is from the lesson titles in js/course.js.
+export const GLOSSARY = [
+  { word: 'tensor', plain: 'A block of numbers with any number of directions: a list, a table, a stack of tables.', lessons: '0.10' },
+  { word: 'batch', plain: 'Several examples (in training) or requests (in serving) handled together in one step.', lessons: '1.5 and 5.3' },
+  { word: 'epoch', plain: 'One pass over the whole training data. No lesson title names it, so it has no lesson of its own.', lessons: 'none' },
+  { word: 'parameter vs activation', plain: 'A parameter is a learned number stored in the model. An activation is a number worked out on the way, for one input, and thrown away after.', lessons: '0.0 and 3.4' },
+  { word: 'FLOP vs FLOPS', plain: 'A FLOP is one floating-point operation, or a count of them. FLOPS, with a capital S, is how many a chip does per second.', lessons: '0.2 and 3.1' },
+  { word: 'logits', plain: 'The raw scores the model gives each token before softmax turns them into probabilities.', lessons: '0.5' },
+  { word: 'token', plain: 'What the model reads and writes: a word, part of a word, or a punctuation mark.', lessons: '2.1 and 2.2' },
+];
+
 export function quiz() {
   const s = story(), m = s.mem;
   return [

@@ -58,6 +58,8 @@ export const QUOTES = {
   splitKV: 'If > 1, split the key/value into this many chunks along the sequence.',
   hfDecode: 'handles decode-only batches where each sequence has exactly one query token',
   hfScattered: 'blocks are not necessarily contiguous, which is the key advantage of paged cache',
+  mlaLatent: 'MLA guarantees efficient inference through significantly compressing the Key-Value (KV) cache into a latent vector',
+  mlaLoop: 'call get_mla_metadata once before the decoding loop to get the tile scheduler metadata. Then, call flash_mla_with_kvcache in each decoding step.',
   coalesce: 'the concurrent accesses of the threads of a warp will coalesce into a number of transactions equal to the number of 32-byte transactions necessary to service all of the threads of the warp',
 };
 
@@ -73,6 +75,8 @@ export const SOURCES = {
   hfPaged: { label: 'Hugging Face Transformers docs, Paged attention: decode-only batches use flash_attn_with_kvcache with a block table', url: 'https://huggingface.co/docs/transformers/paged_attention' },
   hopper: { label: `NVIDIA, Hopper architecture in-depth: the H100 SXM5 has ${H100.sms} SMs and up to ${H100.smemKB} KB of shared memory per SM`, url: 'https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/' },
   cudaGuide: { label: `CUDA C++ Best Practices Guide, coalesced access: one transaction per ${CUDA.transaction}-byte piece a warp touches (compute capability ${CUDA.fromCC} and up)`, url: 'https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html' },
+  deepseekV2: { label: 'DeepSeek-V2 (arXiv 2405.04434), Multi-head Latent Attention (MLA): what the cache keeps (a compressed latent vector)', url: 'https://arxiv.org/abs/2405.04434' },
+  flashMla: { label: 'FlashMLA README (DeepSeek, at commit ba89a34): the dense MLA decode kernel, called once per decoding step with flash_mla_with_kvcache', url: 'https://github.com/deepseek-ai/FlashMLA/blob/ba89a3466e9470ad08ab39738d4e7bb66989e1e7/README.md' },
   qwen3Config: S8.qwen3Config, llama31Config: S8.llama31Config, llama31_70bConfig: S8.llama31_70bConfig, h100Smi: S8.h100Smi,
 };
 
