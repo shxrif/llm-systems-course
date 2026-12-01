@@ -58,7 +58,7 @@ export function story() {
     guide, rows, worst: rows.at(-1),
     residentThreads: HW.sms * HW.maxThreadsSm, residentWarps: HW.sms * HW.maxWarpsSm, warpsPerBlock: DEMO.block / HW.warp,
     grid: { blocks, busy: blocks / HW.sms, idle: HW.sms - blocks, perSm: HW.maxThreadsSm / DEMO.block },
-    occ: { tileThreads, tileBytes, byThreads, bySmem, resident, warpsActive, share: warpsActive / HW.maxWarpsSm, regs: HW.regsSm / (resident * tileThreads), regKB: HW.regsSm * 4 / 1024 },
+    occ: { tileThreads, tileBytes, tileOne: tileBytes / 2, byThreads, bySmem, resident, warpsActive, share: warpsActive / HW.maxWarpsSm, regs: HW.regsSm / (resident * tileThreads), regKB: HW.regsSm * 4 / 1024 },
     div: { threads: tileThreads, warps: tileThreads / HW.warp, parity: divergentWarps(tileThreads, (t) => t % 2 === 0), aligned: divergentWarps(tileThreads, (t) => Math.floor(t / HW.warp) % 2 === 0) },
     tile: { naive: DEMO.hidden, tiled: DEMO.hidden / DEMO.tile, reuse: DEMO.tile },
     banks: { column: bankDegree(DEMO.tile), padded: bankDegree(DEMO.tile + 1), row: bankDegree(1), pairs: bankDegree(2), padBytes: DEMO.tile * (DEMO.tile + 1) * DEMO.fp32, plainBytes: DEMO.tile * DEMO.tile * DEMO.fp32, padCost: 1 / DEMO.tile },
@@ -95,6 +95,7 @@ export const Q = {
   multiple32: ['The number of threads per block should be a multiple of 32 threads, because this provides optimal computing efficiency and facilitates coalescing.', CUDA],
   moreBlocks: ['The number of blocks in a grid should be larger than the number of multiprocessors so that all multiprocessors have at least one block to execute.', CUDA],
   hundreds: ['there is a latency of hundreds of clock cycles to read data from global memory', CUDA],
+  hideGlobal: ['Much of this global memory latency can be hidden by the thread scheduler if there are sufficient independent arithmetic instructions that can be issued while waiting for the global memory access to complete.', CUDA],
   hidden: ['this latency can be completely hidden by the execution of threads in other warps', CUDA],
   occupancy: ['Occupancy is the ratio of the number of active warps per multiprocessor to the maximum number of possible active warps.', CUDA],
   full: ['for a multiprocessor to have 100% occupancy, each thread can use at most 32 registers', CUDA],
@@ -132,7 +133,7 @@ export const SOURCES = {
 };
 
 export const WORK = {
-  lead: 'Use this when a kernel is slower than the floor from lesson 3.5, or before you trust a first kernel you wrote.',
+  lead: 'Use this when a kernel is slower than the floor from the roofline lesson, or before you trust a first kernel you wrote.',
   rows: [
     { want: 'Know if the launch fills the GPU.', do: 'Write down blocks and threads per block. Compare blocks with the number of SMs, and check that threads per block is a multiple of the warp size.', check: 'The profiler\'s launch table shows at least as many blocks as SMs, ideally many more.' },
     { want: 'Know if loads are coalesced.', do: 'For each global load, write the address as a function of the thread index. Neighbouring threads should touch neighbouring words. Count sectors per warp by hand once.', check: 'The profiler\'s global load efficiency is near full. A low value points to a stride or to misaligned rows.' },
