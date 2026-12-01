@@ -165,7 +165,7 @@ export const WORK = {
     { want: 'Check that a long input fits.', do: 'Divide the context window by the tokens per input and keep room for the text prompt and the reply.', check: 'Run one real input through the serving stack and read the prompt length it reports.' },
     { want: 'Use a text rule on image or audio data.', do: 'Treat the tokens-per-parameter ratio from text as a first guess, then measure a few small runs on your own data.', check: 'The fitted exponents come from your runs, not from a paper on other data.' },
     { want: 'Forecast a bigger run.', do: 'Fit a curve with a floor on at least five sizes that span a wide range, then predict one size past the largest and compare once it is trained.', check: 'Keep the fit that uses a floor term next to a plain straight line, and say how far apart they are at the target size.' },
-    { want: 'Choose between a frozen encoder and training everything together.', do: 'Compare both at your budget on small runs: the frozen route is cheaper to start, the joint route may scale as well or better.', check: 'Report loss per data type, not one average.' },
+    { want: 'Choose between a frozen encoder and training everything together.', do: 'Compare both at your budget on small runs: the frozen route reuses trained parts, and one study found the joint route no worse and more efficient to train.', check: 'Report loss per data type, not one average.' },
   ],
 };
 

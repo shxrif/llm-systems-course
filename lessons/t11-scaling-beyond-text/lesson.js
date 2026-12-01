@@ -33,7 +33,7 @@ const steps = [
   {
     short: 'Image', chapter: 'concept', title: 'An image costs its patch count',
     body: [
-      `<p>The vision transformer cuts the image into squares. The paper says: "${say('vitWords')}" With image height and width times channels, patch size P, "${say('vitPatches')}" It is the image side divided by the patch side, squared. For ${VITB.name}: ${raw(EXPR.vit)}.</p>`,
+      `<p>The vision transformer cuts the image into squares. The paper says: "${say('vitWords')}" The paper splits the image into patches of side P and says N "${say('vitPatches')}" as the input length of the Transformer. In our words, N is the image side divided by the patch side, squared. For ${VITB.name}: ${raw(EXPR.vit)}.</p>`,
       `<p>LLaVA-1.5 uses CLIP ViT-L/14 at ${LLAVA.image} pixels (the saved config says image size and patch size): ${raw(EXPR.llava)}. The encoder also makes one extra class position; the Transformers code drops it with the default setting: ${raw(say('llavaDrop'))}. So ${s.imgLlava} tokens enter the language model per image (our reading of that code path, lesson 11.1).</p>`,
       `<p>Cost grows with the square of the resolution: the same patch size at twice the side gives four times the tokens. The count is a property of the encoder and its setting, not of the photo.</p>`,
     ],
@@ -95,7 +95,7 @@ const steps = [
     body: [
       `<p>The text rule is about ${s.ratio} tokens per parameter (${EXPR.ratio}, from Chinchilla's own run). Qwen3-8B's weights file is ${fmtInt(QWEN.bytes)} bytes in BF16, two bytes each: ${raw(EXPR.params)} parameters (our arithmetic; the file also holds the embedding tables). At the text rule that is ${fmtB(s.budget)} tokens.</p>`,
       `<p>Counted in LLaVA-1.5 images that is ${fmtM(s.budgetImages)} images with no text at all. The rule was fitted on text; nothing here says it holds for images, which is the question of the next steps.</p>`,
-      `<p>For scale: LLaVA's alignment set is "${say('llavaPairs')}", ${fmtInt(s.llavaTokens)} image tokens at ${s.imgLlava} each, ${pct(s.llavaShare, 2)} of that budget. LLaVA's first stage does not train a model from scratch: "${say('llavaFrozen')}" and trains only the small projection. So it is no test of the text rule; we show it for size only (different models: our comparison, not the paper's).</p>`,
+      `<p>For scale: the alignment set in the first LLaVA paper is "${say('llavaPairs')}"; at ${s.imgLlava} tokens each (LLaVA-1.5's count, our assumption) that is ${fmtInt(s.llavaTokens)} image tokens, ${pct(s.llavaShare, 2)} of that budget. LLaVA's first stage does not train a model from scratch: "${say('llavaFrozen')}" and trains only the small projection. So it is no test of the text rule; we show it for size only (different models: our comparison, not the paper's).</p>`,
     ],
     callout: { kind: 'warn', text: 'A tokens-per-parameter rule fitted on text is a first guess for images, not a law for them.' },
     changes: [['+', `${fmtM(s.budgetImages)} images at the text rule`]], metrics: chips('data budget', `${fmtB(s.budget)} tokens`, `${fmtM(s.budgetImages)} images`),
@@ -108,7 +108,7 @@ const steps = [
     short: 'Same law', chapter: 'concept', title: 'The shape carries over; the exponents move',
     body: [
       `<p>Shukor and colleagues fitted laws to a large set of models, "${say('shuModels')}". Their summary: "${say('shuMix')}".</p>`,
-      `<p>Their Table 2 fits ${raw(FORMULA.loss)}-style laws per data type for a model trained from scratch on text and images together. The exponent on size, then on data: ${NMM.map((m) => `${m.name} ${f4(m.alpha)} and ${f4(m.beta)}`).join('; ')}. The Chinchilla row of the same table: ${f3(NMM_CHIN.alpha)} and ${f3(NMM_CHIN.beta)}. Our reading: these are close, so how the loss falls with size and with data looks alike across data types.</p>`,
+      `<p>Their table lists fits of the form ${raw(FORMULA.loss)} per data type for a model trained from scratch on text and images together. The exponent on size, then on data: ${NMM.map((m) => `${m.name} ${f4(m.alpha)} and ${f4(m.beta)}`).join('; ')}. The Chinchilla row of that table: ${f3(NMM_CHIN.alpha)} and ${f3(NMM_CHIN.beta)}. Our reading: all of these are close to one another, so the loss falls at a similar rate with size and with data across data types.</p>`,
       `<p>What moves is the exponent of loss against compute, ${raw(FORMULA.compute)}: ${NMM.map((m) => `${m.name} ${f4(m.c)}`).join(', ')}. For a loss ${pct(LOSS_CUT, 0)} lower, ${raw(EXPR.factor)}: ${s.factors.map((f) => `${times(f.x, 1)} compute for ${f.name}`).join(', ')} (our arithmetic). The losses are measured on different data, so their floors differ and the exponents are not a ranking of difficulty; they say why you fit each data type on its own.</p>`,
     ],
     callout: { kind: 'insight', text: 'Same kind of curve, different exponents: fit each data type instead of borrowing text numbers.' },
@@ -119,7 +119,7 @@ const steps = [
     short: 'Data matters', chapter: 'concept', title: 'The training data changes the fitted law',
     body: [
       `<p>Cherti and colleagues trained image-text models (CLIP) on public data. They "${say('cheAbs')}". Then: "${say('cheData')}"; two models with the same design, one trained on private data, one on open data, did not scale alike: "${say('cheTask')}"</p>`,
-      `<p>For zero-shot retrieval they fit the coefficient of the power law, here as magnitudes. On MS-COCO: ${f2(CLIPFIT.coco.open)} for the open-data model and ${f2(CLIPFIT.coco.openai)} for the private-data one; on Flickr: ${f2(CLIPFIT.flickr.open)} and ${f2(CLIPFIT.flickr.openai)}. The authors suspect the data: they follow the same recipe and design, so the filtering and sources are the difference they point to.</p>`,
+      `<p>For zero-shot retrieval they fit the coefficient of the power law, here as magnitudes. On MS-COCO: ${f2(CLIPFIT.coco.open)} for the open-data model and ${f2(CLIPFIT.coco.openai)} for the private-data one; on Flickr: ${f2(CLIPFIT.flickr.open)} and ${f2(CLIPFIT.flickr.openai)}. The paper says the two models have identical architectures and similar training recipes. Our reading: that leaves the training data as the main difference.</p>`,
       `<p>Our reading for planning: an exponent belongs to a model, a task and a dataset together. A number copied from another dataset is a guess about yours.</p>`,
     ],
     callout: { kind: 'insight', text: 'Change the data and the exponent can change, even when the model is the same.' },
@@ -150,15 +150,15 @@ const steps = [
     body: [
       `<p>The LLaVA recipe is <b>late fusion</b>: a separate vision encoder, a language model and a small projection between them, reusing each part's earlier training. Its first stage keeps the encoder and the language model fixed. <b>Early fusion</b> feeds image patches and text into one transformer from the start.</p>`,
       `<p>The Shukor study compared both, "${say('shuModels')}". Its abstract: "${say('shuNoAdv')}", and "${say('shuEarly')}". It also grants that grafting parts has a strength: "${say('shuSample')}".</p>`,
-      `<p>Our reading: the choice depends on how much compute and data you have. With little, reusing trained parts is cheap and efficient; with a large budget the same paper finds no lasting edge for it. These runs are smaller than frontier models, so how far the result carries is open.</p>`,
+      `<p>Our reading: reusing trained parts saves you from training them again, but in this study it was no sure win, since the from-scratch design did as well and was stronger at lower parameter counts. These runs are smaller than frontier models, so how far the result carries is open.</p>`,
     ],
-    callout: { kind: 'insight', text: 'Frozen parts save compute early; one model from scratch caught up in this study as the budget grew.' },
+    callout: { kind: 'insight', text: 'Reusing trained parts is sample-efficient, but in this study it showed no inherent edge over one model trained from scratch.' },
     changes: [['~', 'late and early fusion compared']], metrics: chips('architecture', 'reuse or train together', 'no fixed winner'),
     scene: () => textCard('Two ways to build it', [
       'late: encoder + projection + language model',
       'early: patches and text in one model',
       'late reuses trained parts',
-      'early gets better at larger budgets',
+      'early: stronger when small',
     ], 'reuse against scratch'),
   },
   {
