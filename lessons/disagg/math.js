@@ -86,6 +86,11 @@ export const SPLITS = [[1, 1], [2, 1], [3, 2], [7, 4]];
 export const splitRate = (p, d) => Math.min(p * DIST.prefillOnly, d * DIST.decodeOnly);
 export const perGpu = (p, d) => splitRate(p, d) / (p + d);
 export const bestPerGpu = () => (DIST.prefillOnly * DIST.decodeOnly) / (DIST.prefillOnly + DIST.decodeOnly);   // p x rp = d x rd
+// Same GPUs, two ways: all mixed, or split. The pool that can serve fewer requests per second sets the rate of the split.
+export function goodputDemo(p, d) {
+  const prefillPool = p * DIST.prefillOnly, decodePool = d * DIST.decodeOnly;
+  return { p, d, gpus: p + d, mixed: (p + d) * DIST.colocated, prefillPool, decodePool, split: Math.min(prefillPool, decodePool), limit: prefillPool < decodePool ? 'prefill' : 'decode' };
+}
 export const bestRatio = () => DIST.decodeOnly / DIST.prefillOnly;                  // prefill GPUs per decode GPU
 
 // ---- prefill with tensor parallel: compute floor against the all-reduce floor (large messages) ----------------------------------
@@ -156,6 +161,7 @@ export function story() {
     flop: bytesPerFlop(), ingress: INGRESS.steps.map((s) => ingress(q, s)),
     toy: { ...toy(), share: TOY.perThousand / 1000 },
     splits: SPLITS.map(([p, d]) => ({ p, d, rate: splitRate(p, d), per: perGpu(p, d), gain: perGpu(p, d) / DIST.colocated })),
+    goodput: goodputDemo(SPLITS[1][0], SPLITS[1][1]),
     best: bestPerGpu(), bestRatio: bestRatio(), bestGain: bestPerGpu() / DIST.colocated,
     prefillTp: PREFILL_TP.map(({ n, tp }) => ({ ...prefillTp(q, n, tp), withLat: LATS.map((u) => prefillTp(q, n, tp, u)) })),
     kvEq: DEC_BATCHES.map((B) => ({ B, ctx: kvEqualsWeights(q, B) })),
@@ -208,6 +214,8 @@ export const Q = {
   dsTargets: ['the time to first token (TTFT), which is the duration of the prefill phase, and the time per output token (TPOT), which represents the average time taken to generate a token for each request (except for the first token)', DS],
   dsGoodput: ['defined as the maximum request rate that can be served adhering to the SLO attainment goal (say, 90%) for each GPU provisioned', DS],
   dsDelayed: ['When batched together, decoding steps in the batch are delayed by the prefill steps, significantly elongating their TPOT', DS],
+  dsOver: ['we find these systems must over-provision compute resources', DS],
+  vllmTail: ['Disaggregated prefilling helps you solve this issue and control tail ITL.', VDP],
   dsFig1: ['the maximum achievable goodput on a single A100 GPU, which is constrained by the more stringent one of TTFT and TPOT requirements, is about 1.6 requests per second (rps)', DS],
   dsRates: ['which achieve per-GPU goodput of 5.6 rps for the prefill phase and 10 rps for decoding', DS],
   dsTwoOne: ['by allocating 2 GPUs for prefill and 1 GPU for decoding, we can effectively serve the model with an overall goodput of 10 rps, or equally 3.3 rps per GPU, which is 2.1x higher than existing systems', DS],
@@ -312,6 +320,7 @@ export const WORK = {
     { want: 'Decide whether to split at all.', do: 'Write down both targets (time to first token and time per token) and measure how often each is missed today with your real prompts on one pool.', check: 'If only one target is ever missed, or the work is offline, stay colocated and tune chunk size first.' },
     { want: 'Find out what the copy costs for your model.', do: 'Compute the KV bytes per token from the config (layers, KV heads, head size) and divide by the link each GPU really gets.', check: 'Compare with the prefill time of your typical prompt; measure the transfer on your own network before trusting a floor.' },
     { want: 'Try it in vLLM.', do: 'Start one instance as producer and one as consumer with the KV transfer flag, and put a proxy in front.', check: 'The page for the feature calls itself experimental, and its connector list and count disagree: read the page for your exact version.' },
+    { want: 'Say what you are buying.', do: 'Report goodput per GPU for both targets, before and after the split, and not tokens per second.', check: 'If goodput stays flat and nobody feels the slow steps, the second pool bought nothing.' },
     { want: 'Size the two pools.', do: 'Measure per-GPU goodput of a prefill-only and a decode-only instance on your workload, then pick the ratio that balances them.', check: 'Re-check when prompt length or answer length shifts: the right ratio moves with the traffic.' },
     { want: 'Plan for the failure of one pool.', do: 'Treat the two pools as coupled: ask what happens to waiting requests when one side is slow or down.', check: 'Test a slow decode pool and see where the waiting KV sits.' },
   ],

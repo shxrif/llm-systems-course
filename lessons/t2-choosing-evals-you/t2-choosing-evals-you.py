@@ -55,3 +55,11 @@ for n in ns:
 for k in (1, 2, 4, 6):
     f = (1 + 2 / k) / 3
     print(f"K={k}: variance factor {f:.3f}, cut {1 - f:.3f}")
+# Reporting rules: an interval over questions, a paired gap at assumed correlations, a range over assumed prompt-format shifts.
+pf = p_of('cf', ability(final)); ef = se(pf, demo_n); gap_score = slope('cf', ability(final)) * delta
+print(f"cloze, last checkpoint, {demo_n} questions: score {pf * 100:.1f}, standard error {ef * 100:.2f}, 95% range {(pf - z95 * ef) * 100:.1f} to {(pf + z95 * ef) * 100:.1f}, recipe gap {gap_score * 100:.1f}")
+for rho in (0, 0.5, 0.8):
+    half = z95 * math.sqrt(2 * ef * ef * (1 - rho))
+    print(f"correlation {rho}: the gap must beat {half * 100:.1f} points, clears: {half < gap_score}")
+scores = [pf + d for d in (-0.04, -0.01, 0, 0.02, 0.05)]
+print(f"five prompt formats: {min(scores) * 100:.1f} to {max(scores) * 100:.1f}, spread {(max(scores) - min(scores)) * 100:.1f}")

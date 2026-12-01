@@ -1,7 +1,7 @@
 // Lesson 1.13: stability by design. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t1-stability-by-design.mjs fails if one is).
 import {
-  story, quiz, say, EXPR, FORMULA, CMD, SP, QK, ZL, ED, QW, OLMO_Z,
+  story, quiz, say, EXPR, FORMULA, CMD, SP, QK, QC, ZL, ED, QW, OLMO_Z,
   SOURCES, CHECKED, WORK, DEEPER, fmtInt, f2, f3, f4, f6, times, pct,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
@@ -93,6 +93,23 @@ const steps = [
     ], 'tiny next to the model', 2),
   },
   {
+    short: 'QK-clip', chapter: 'concept', title: 'QK-clip: when you cannot normalise, clip the weights',
+    body: [
+      `<p>QK-norm needs the query and key vectors to be there to divide. The Kimi K2 report (Kimi Team; a very large mixture-of-experts model) says it cannot use it: "${say('kimiNoQkNorm')}" (MLA, multi-head latent attention, is a design that stores a compressed key instead of the full one, to save memory.) Its instability came from the optimizer: "${say('kimiWhy')}" (Muon is a different optimizer from Adam; the report prefers it for using tokens well.)</p>`,
+      `<p>A second tool exists, the logit soft-cap, but the report finds it too late: "${say('kimiSoft')}" So they act on the weights instead. <b>QK-clip</b>: "${say('kimiClip')}" For each head it takes the <b>max logit</b>, the largest score that head produced in the batch, and compares it with a limit the report calls tau. If the max logit is under tau, nothing happens. If it is over, the query and key weights of that head are scaled down. The report says the step "${say('kimiNoChange')}" and applies it "${say('kimiPerHead')}" because "${say('kimiSubset')}"</p>`,
+      `<p>Our toy, one head at weights scaled by ${s.qc.scale}: the largest score is ${f2(s.qc.S)}. With tau at ${QC.tau}, the factor gamma is tau divided by that score, ${f4(s.qc.gamma)}. Queries and keys are each scaled by the square root of gamma, ${f4(s.qc.each)} (the report's balancing choice of one half), so the score, which uses both, is scaled by gamma and lands on ${f2(s.qc.after)}. In code: ${raw(CMD.qclip)} (our arithmetic; the report's clip is applied after each optimizer update, ours is one step of it).</p>`,
+      `<p>Our reading: QK-norm and QK-clip both stop the scores from running away, but at different places. QK-norm sits inside every forward pass and changes the model. QK-clip sits in the optimizer, does nothing while scores are small, and shrinks only the heads that grew too much. Qwen3 and OLMo, which we saved, use the first; the second is the report's own answer to a model where the first does not fit.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'QK-norm divides the vectors inside every pass; QK-clip shrinks the weights of only the heads whose scores grew past a limit.' },
+    changes: [['+', 'per-head weight clip after each update']], metrics: chips('max logit vs a limit', 'a check per head', 'scores at the limit'),
+    scene: () => tableCard('QK-clip on one head (toy)', T2, [
+      ['largest score', f2(s.qc.S)],
+      ['limit', f2(QC.tau)],
+      ['factor on q and k', f4(s.qc.each)],
+      ['score after', f2(s.qc.after)],
+    ], 'held at the limit', 3),
+  },
+  {
     short: 'Z-loss', chapter: 'concept', title: 'Guard two: z-loss keeps the output scores near zero',
     body: [
       `<p>At the end, the model gives one score (logit) per vocabulary token, and softmax turns them into probabilities by dividing by <b>Z</b>, the sum of the exponentiated scores. Add the same number to every score and nothing changes: the probabilities, and the cross-entropy loss (lesson 0.6), stay the same. So nothing in the plain loss stops all the scores from drifting.</p>`,
@@ -175,8 +192,8 @@ export const lesson = {
   goals: [
     { text: 'The two kinds of loss spike', step: 2 },
     { text: 'What QK-norm and z-loss stop', step: 4 },
-    { text: 'Why embeddings skip weight decay', step: 7 },
-    { text: 'When to clip, rewind or change the setup', step: 9 },
+    { text: 'Why embeddings skip weight decay', step: 8 },
+    { text: 'When to clip, rewind or change the setup', step: 10 },
   ],
   steps,
   extras: {

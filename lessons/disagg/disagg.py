@@ -53,3 +53,7 @@ for n, tp in [(4096, 4), (8192, 8)]:
     comp, bw, _ = allreduce(n, tp)
     print(f"{n} tokens on {tp} GPUs: compute {comp * 1000:.1f} ms, all-reduce {bw * 1000:.1f} ms ({bw / comp * 100:.0f}%), {prefill_s(n, 1) / (comp + bw):.2f}x one GPU; "
           + ", ".join(f"{allreduce(n, tp, u)[2] * 1000:.2f} ms at {u} us" for u in (10, 30, 60)))
+
+# Same GPUs, mixed or split: the smaller pool sets the rate
+p, d = 2, 1
+print(f"goodput: {p + d} mixed GPUs {(p + d) * colo:.1f} requests/s; {p} prefill : {d} decode, pools {p * pre:.1f} and {d * dec:.1f}, split {min(p * pre, d * dec):.1f} requests/s")

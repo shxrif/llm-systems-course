@@ -3,7 +3,7 @@
 // tests/check-t1-beyond-adamw.mjs finds every quote below, word for word, in its saved file.
 export const CHECKED = '27 Nov 2026';
 const D = 't1-beyond-adamw/';
-const JB = D + 'keller-jordan-muon-blog.txt', MO = D + 'arxiv-2502.16982-muon-scalable.txt', K2 = D + 'arxiv-2507.20534-kimi-k2.txt', B8 = D + 'arxiv-2110.02861-8bit-optimizers.txt';
+const JB = D + 'keller-jordan-muon-blog.txt', MO = D + 'arxiv-2502.16982-muon-scalable.txt', K2 = D + 'arxiv-2507.20534-kimi-k2.txt', B8 = D + 'arxiv-2110.02861-8bit-optimizers.txt', WN = D + 'arxiv-2509.02046-fantastic-optimizers.txt';
 
 // ---- quotes: [text, path under sources/] ---------------------------------------------------------------------------------
 export const Q = {
@@ -35,6 +35,15 @@ export const Q = {
   eShare: ['these optimizer states use 33-75% of the total memory footprint during training.', B8],
   eSame: ['we develop the first optimizers that use 8-bit statistics while maintaining the performance levels of using 32-bit optimizer states.', B8],
   eCut: ['Our 8-bit non-linear quantization reduces these costs to 1 GB and 2 GB.', B8],
+  wBase: ['Many reported speedups of 2 × simply reflect a weak baseline.', WN],
+  wCap: ['Against our well-tuned AdamW baseline, the speedup of alternative optimizers does not exceed 1.4 × ( Figure 3 ).', WN],
+  wMeth: ['We estimate the speedup of different optimizers by fitting a scaling law for AdamW and then map the loss of different optimizers to the corresponding equivalent data budget.', WN],
+  wKimi: ['the Kimi version utilizes a notably low learning rate for AdamW', WN],
+  wEss: ['Muon’s token efficiency compared to AdamW is only 1.1 to 1.2 × .', WN],
+  wDecay: ['decreasing from 1.4 × over AdamW for 0.1B parameter models to merely 1.1 × for 1.2B parameter models.', WN],
+  wSmall: ['the greatest gains occur on the 130M model, after which the speedup decreases to roughly 1.3× for larger model sizes.', WN],
+  wAt: ['the speedups diminish to around 1.1 × for 1.2B parameter models at 8 × Chinchilla Ratio', WN],
+  wSeven: ['our scaling law predicts that Muon will result in a slightly higher loss than AdamW in the 7 B and 1 × Chinchilla regime.', WN],
 };
 export const say = (k) => Q[k][0];
 
@@ -43,6 +52,7 @@ export const SOURCES = {
   moonlight: { label: 'Liu et al., Muon is Scalable for LLM Training (arXiv, v1, Moonshot AI)', url: 'https://arxiv.org/abs/2502.16982' },
   k2: { label: 'Kimi Team, Kimi K2: Open Agentic Intelligence (arXiv)', url: 'https://arxiv.org/abs/2507.20534' },
   bit8: { label: 'Dettmers et al., 8-bit Optimizers via Block-wise Quantization (arXiv)', url: 'https://arxiv.org/abs/2110.02861' },
+  wen: { label: 'Wen et al., Fantastic Pretraining Optimizers and Where to Find Them (arXiv)', url: 'https://arxiv.org/abs/2509.02046' },
   qwenConfig: { label: 'Qwen3-8B config.json (Hugging Face)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json' },
 };
 
@@ -106,6 +116,16 @@ export const rmsOf = (X) => Math.sqrt(X.reduce((s, r) => s + r.reduce((u, v) => 
 export const CFG = { hidden: 4096, inter: 12288, layers: 36, heads: 32, kv: 8, headDim: 128, vocab: 151936, tied: false, bytesBf16: 2 };
 export const BATCH_TOKENS = 4194304;      // our assumption for one step's batch, in tokens (not Qwen's)
 export const STATE = { adam32: 8, mom32: 4, adam8: 2 };   // bytes per parameter: the 8-bit paper's accounting for 32-bit and 8-bit states
+// Speed-up of Muon-like (matrix-based) optimizers over a well-tuned AdamW, as the Wen et al. text states it (not a table in the paper;
+// the rows are our collection of its stated numbers). 'claimed' is the speed-up they say many papers report.
+export const SPEEDUP = [
+  { model: '130M', mil: 130, x: 1.4, note: 'best matrix-based' },
+  { model: '300M', mil: 300, x: 1.3, note: 'roughly' },
+  { model: '520M', mil: 520, x: 1.3, note: 'roughly' },
+  { model: '1.2B', mil: 1200, x: 1.1, note: 'about, at 8 x Chinchilla' },
+];
+export const CLAIMED = 2, CHIN = 8;
+export const fx = (x) => `${x.toFixed(1)}x`;
 export const JB_NUM = { muonHours: 10, adamHours: 13.3, record: '1.35x', nsSteps: 5 };
 
 export function story() {
@@ -128,7 +148,7 @@ export function story() {
   return {
     rows, scal, first, last, spread, exactRms, nrm, perLayerMat, emb, mat, rest, total, matShare: mat / total, mem,
     savedHybrid: 1 - mem.hybrid / mem.adamw, shapes, over, weightsBytes: c.bytesBf16 * total,
-    spreads: rows.map(spread), restShare: 1 - mat / total, hoursRatio: JB_NUM.adamHours / JB_NUM.muonHours, tied: c.tied,
+    speed: SPEEDUP, claimed: CLAIMED, chin: CHIN, spreads: rows.map(spread), restShare: 1 - mat / total, hoursRatio: JB_NUM.adamHours / JB_NUM.muonHours, tied: c.tied,
   };
 }
 
@@ -152,10 +172,12 @@ export const WORK = {
     { want: 'Know what the optimizer state costs you.', do: 'Count bytes per parameter for each group (two numbers per weight for AdamW, one for Muon) and multiply by the group sizes.', check: 'Compare your sum with the optimizer memory your framework reports at the first step.' },
     { want: 'Move a tuned recipe to Muon without a new search.', do: 'Rescale each matrix update to the size AdamW updates have, so the learning rate and weight decay carry over, and keep weight decay on.', check: 'Plot the update size per matrix for a few steps; it should be similar across shapes.' },
     { want: 'Watch for the failure the big runs reported.', do: 'Log the largest attention score per layer. If it grows without bound, add a guard before the run is lost.', check: 'A flat or slowly rising maximum is fine; a steady climb is the warning.' },
+    { want: 'Judge a claimed speed-up before you plan around it.', do: 'Ask which AdamW it beat and how that run was tuned. Tune your own AdamW first (learning rate, weight decay, warmup), then compare.', check: 'Give both optimizers the same tuning effort; trust the gap only if it holds against your tuned baseline.' },
   ],
 };
 
 export const DEEPER = [
+  { title: 'Wen et al., Fantastic Pretraining Optimizers', url: SOURCES.wen.url, why: 'A fair comparison of ten optimizers against a tuned AdamW, and how the speed-up changes with model size.' },
   { title: 'Keller Jordan, the Muon post', url: SOURCES.jordan.url, why: 'The definition, the Newton-Schulz code, the cost analysis and the design reasoning, from the author.' },
   { title: 'Liu et al., Muon is Scalable for LLM Training', url: SOURCES.moonlight.url, why: 'Weight decay, the update-size fix, the scaling comparison with AdamW and the memory comparison.' },
   { title: 'Kimi K2 technical report', url: SOURCES.k2.url, why: 'Exploding attention scores under Muon and the QK-Clip guard used in a large run.' },

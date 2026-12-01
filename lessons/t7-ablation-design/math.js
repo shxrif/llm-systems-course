@@ -28,6 +28,7 @@ export const MADAAN = [{ name: 'HellaSwag', n: 10042, p: 0.7008, ci: 0.93, seedS
 
 // ---- the toy: two arms, seed noise, how often is the call right? (made-up spread, our arithmetic) -----------------------------
 export const TOY = { seedSd: 1.0, runs: 20000, seed: 7, seedsList: [1, 3], gaps: [0, 1], z: 1.96 };   // points of accuracy
+export const GAPSEEDS = [1, 3, 10];   // seeds per arm shown in the gap table
 export const RNG = { mul: 48271, mod: 2147483647 };   // Park-Miller, the same in the Python cell
 function stream(seed) {
   let x = seed;
@@ -94,6 +95,12 @@ export function story() {
     net: CHANGES.one + CHANGES.two, abl, ablShareMain: abl / byKey('main').hours, ablShareTotal: abl / byKey('total').hours, sumOk: byKey('main').hours + byKey('pre').hours + byKey('mid').hours + byKey('reset').hours,
     resetHours: (RESET.a[0] * RESET.a[1] + RESET.b[0] * RESET.b[1]) * 24,
     oneRunSd: TOY.seedSd * Math.SQRT2,
+    gapRows: GAPSEEDS.map((k) => {
+      const seedOnly = EVAL.z * Math.sqrt(2 / k) * TOY.seedSd, both = EVAL.z * Math.sqrt(2 * TOY.seedSd ** 2 / k + 2 * (se * 100) ** 2);
+      return { k, seedOnly, both, qShare: 1 - seedOnly ** 2 / both ** 2 };
+    }),
+    floor: EVAL.z * Math.SQRT2 * se * 100,
+    seedShare: MADAAN.map((m) => ({ name: m.name, share: m.seedSd ** 2 / (m.seedSd ** 2 + (m.ci / EVAL.z) ** 2) })),
   };
 }
 
@@ -111,6 +118,7 @@ export const EXPR = {
   se: 'sqrt(p × (1 − p) ÷ n)',
   diff: 'sqrt(2) × the standard error of one score',
   band: 'z × sqrt(2 ÷ seeds) × seed spread',
+  both: 'z × sqrt(2 × seed spread² ÷ seeds + 2 × standard error²)',
   need: '(z × sqrt(p × (1 − p)) ÷ gap)²',
   cross: '(c of arm A ÷ c of arm B) ^ (1 ÷ (α of A − α of B))',
 };
@@ -153,6 +161,7 @@ export const Q = {
   seedTokens: ['We train these models for 210 billion tokens', MAD],
   seedWant: ['we would want the performance increase to be larger than that due to random seed variance across different models trained in setup A.', MAD],
   seedBelow: ['Generally, the 7B seed variance is well below the 95% CI for the same benchmark', MAD],
+  seedGround: ['To ground the seed variance numbers, we compare them with bootstrapped 95% confidence intervals on individual models', MAD],
   rowHella: ['Hellaswag 10042 25 70.08 0.21 0.93 0.99 0.99', MAD],
   rowCopa: ['COPA 100 50 78.80 2.15 8.30 0.56 0.90', MAD],
 };

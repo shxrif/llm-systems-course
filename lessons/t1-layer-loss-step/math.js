@@ -8,6 +8,7 @@ export const CHECKED = '27 Nov 2026';
 export const TF = 'v4.57.0';
 const D = 't1-layer-loss-step/';
 const TUT = D + 'pytorch-tutorial-optimization.txt', LIN = D + 'pytorch-2.9-nn-Linear.txt', SGD = D + 'pytorch-2.9-optim-SGD.txt';
+const D2L = D + 'd2l-generalization.txt';
 const HF = D + 'hf-course-ch3-4-full-training.mdx', MOD = D + 'transformers-v4.57.0-modeling_qwen3.py';
 
 // ---- quotes: [text, path under sources/] ---------------------------------------------------------------------------------
@@ -25,6 +26,9 @@ export const Q = {
   order: ['forward → backward → optimizer step → scheduler step → zero gradients', HF],
   head: ['self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)', MOD],
   logits: ['logits = self.lm_head(hidden_states[:, slice_indices, :])', MOD],
+  heldOut: ['that played no role in fitting its parameters', D2L],
+  overfit: ['it fits the random noise in the training examples in addition to the signal', D2L],
+  gap: ['training error becomes tiny while validation error climbs much higher, opening a large generalization gap', D2L],
 };
 export const say = (k) => Q[k][0];
 
@@ -33,6 +37,7 @@ export const SOURCES = {
   linear: { label: 'PyTorch 2.9 documentation, torch.nn.Linear', url: 'https://pytorch.org/docs/2.9/generated/torch.nn.Linear.html' },
   sgd: { label: 'PyTorch 2.9 documentation, torch.optim.SGD', url: 'https://pytorch.org/docs/2.9/generated/torch.optim.SGD.html' },
   hfCourse: { label: 'Hugging Face LLM course, A full training', url: 'https://huggingface.co/learn/llm-course/chapter3/4' },
+  d2l: { label: 'Dive into Deep Learning, Generalization', url: 'https://d2l.ai/chapter_linear-regression/generalization.html' },
   qwenModel: { label: 'Transformers v4.57.0, modeling_qwen3.py', url: 'https://github.com/huggingface/transformers/blob/v4.57.0/src/transformers/models/qwen3/modeling_qwen3.py' },
   qwenConfig: { label: 'Qwen3-8B config.json (Hugging Face)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json' },
   qwenIndex: { label: 'Qwen3-8B model.safetensors.index.json (Hugging Face)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/model.safetensors.index.json' },
@@ -43,6 +48,9 @@ export const DATA = {
   x: [[1.0, 0.2], [0.8, -0.1], [0.1, 1.0], [-0.2, 0.9], [-1.0, -0.8], [-0.9, -1.1]],
   y: [0, 0, 1, 1, 2, 2],
 };
+// Held-out examples (ours, invented): the last one sits among class B's examples but is labelled A, chosen so the effect shows.
+export const VAL = { x: [[0.7, 0.1], [0.1, 0.9], [-0.6, -0.7], [-0.1, 0.4]], y: [0, 1, 2, 0] };
+export const OVER = { steps: 1000, show: [0, 10, 50, 100, 300, 1000] };
 export const NET = { inputs: 2, classes: 3, seed: 12345, scale: 0.6, lr: 0.5, steps: 30, show: [0, 1, 5, 10, 20, 30], watchStep: 10, tol: 0.0001, h: 0.00001 };
 export const RNG = { mul: 48271, mod: 2147483647 };   // Park-Miller, the same in the Python cell
 export const QW = { bytes: 16381470720, bytesPer: 2, hidden: 4096, vocab: 151936 };
@@ -122,18 +130,36 @@ function train(zeroEach) {
   return { p, losses, norms };
 }
 
+function lossOn(p, X, Y) {
+  const probs = forward(p, X).map(softmax);
+  return -probs.reduce((s, pr, i) => s + Math.log(pr[Y[i]]), 0) / probs.length;
+}
+function longRun() {
+  let p = init();
+  const tr = [lossOf(p)], va = [lossOn(p, VAL.x, VAL.y)];
+  for (let t = 0; t < OVER.steps; t++) { p = apply(p, backward(p)); tr.push(lossOf(p)); va.push(lossOn(p, VAL.x, VAL.y)); }
+  const best = va.indexOf(Math.min(...va));
+  return { tr, va, best, p };
+}
+
 export function story() {
   const p0 = init(), z = forward(p0), probs = z.map(softmax), l0 = lossOf(p0), g0 = backward(p0);
   const p1 = apply(p0, g0), l1 = lossOf(p1);
   const good = train(true), forgot = train(false);
   const g1 = backward(p1);
   const knobs = p0.W.flat().length + p0.b.length;
+  const lr = longRun();
+  const over = {
+    valN: VAL.x.length, best: lr.best, valBest: lr.va[lr.best], valEnd: lr.va[OVER.steps], trainEnd: lr.tr[OVER.steps],
+    trainAt: OVER.show.map((t) => lr.tr[t]), valAt: OVER.show.map((t) => lr.va[t]),
+    trainFalls: lr.tr.every((l, i, a) => i === 0 || l < a[i - 1]), valRises: lr.va.slice(lr.best).every((l, i, a) => i === 0 || l > a[i - 1]),
+  };
   const n = QW.bytes / QW.bytesPer, head = QW.hidden * QW.vocab;
   return {
     p0, z0: z[0], pr0: probs[0], l0, g0, gn0: norm(g0), p1, l1, gn1: norm(g1), acc0: accuracy(p0), acc1: accuracy(p1),
     examples: DATA.x.length, knobs, uniform: Math.log(NET.classes), nudge: nudge(p0),
     good, forgot, watchGood: good.norms[NET.watchStep - 1], watchForgot: forgot.norms[NET.watchStep - 1], lossAt: NET.show.map((t) => good.losses[t]), accEnd: accuracy(good.p), forgotAt: NET.show.map((t) => forgot.losses[t]),
-    n, gradBytes: n * QW.bytesPer, gradGB: n * QW.bytesPer / 1e9, head, headShare: head / n,
+    over, n, gradBytes: n * QW.bytesPer, gradGB: n * QW.bytesPer / 1e9, head, headShare: head / n,
   };
 }
 
@@ -150,6 +176,7 @@ export const WORK = {
     { want: 'Write one training step without mistakes.', do: 'Put the five moves in the order the PyTorch tutorial uses: reset gradients, forward and loss, backward, step.', check: 'Run it on a handful of examples and confirm the loss on that same handful goes down after a few steps.' },
     { want: 'Find out why a loss does not move.', do: 'Check each move in turn: are the gradients non-zero after the backward call, and does the step actually change a weight?', check: 'Print one weight before and after the step; if it is identical, the update never happened.' },
     { want: 'Spot a forgotten gradient reset.', do: 'Compare the gradient size at step two with step one on identical data; if it keeps growing, gradients are adding up.', check: 'Add the reset and confirm the gradient size stays about the same from step to step.' },
+    { want: 'Tell learning from memorising.', do: 'Set some examples aside that never enter the update, and measure the loss on them as well as on the training examples.', check: 'If the training loss keeps falling while the held-out loss climbs, the model is overfitting: stop earlier or add data.' },
     { want: 'Know what a training step costs in numbers.', do: 'Count the knobs and note that the gradient has one number per knob, then add the batch and the optimizer on top.', check: 'Compare your count with the parameter count your library reports for the same model.' },
   ],
 };
@@ -158,6 +185,7 @@ export const DEEPER = [
   { title: 'PyTorch tutorial, Optimizing Model Parameters', url: SOURCES.tutorial.url, why: 'The standard loop written out in full code, with the three optimization calls explained one by one.' },
   { title: 'PyTorch 2.9 documentation, torch.nn.Linear', url: SOURCES.linear.url, why: 'The exact definition of a linear layer: its weight, its bias, and its input and output shapes.' },
   { title: 'Hugging Face LLM course, A full training', url: SOURCES.hfCourse.url, why: 'The same loop written for a Transformers model, with the learning-rate scheduler and the accelerator added.' },
+  { title: 'Dive into Deep Learning, Generalization', url: SOURCES.d2l.url, why: 'Why the loss on training data flatters a model, with underfitting and overfitting shown on a small curve-fitting example.' },
   { title: 'PyTorch 2.9 documentation, torch.optim.SGD', url: SOURCES.sgd.url, why: 'The plainest update rule in the library, and the starting point for the fancier optimizers.' },
 ];
 

@@ -149,6 +149,21 @@ const steps = [
     ], 'check, do not assume'),
   },
   {
+    short: 'Real run', chapter: 'concept', title: 'Run it for real, with PyTorch installed',
+    body: [
+      `<p>Everything above ran as our own toy. The file <a href="lessons/t0-tensors-pytorch/real_pytorch.py" target="_blank" rel="noopener"><code>real_pytorch.py</code></a> does the same moves with real PyTorch: a tensor with its shape and strides, a transpose, a <b>matmul</b> (matrix multiply: each output number is a row of the first matrix times a column of the second), then ${raw(CMD.back)} and a step under ${raw(CMD.nograd)}.</p>`,
+      `<p>It needs PyTorch installed, and we did not run it here, so this page states no output from it. Run it on your machine and compare each printed line with the toy. Our reading: the shapes and the slopes should agree with the toy, because the bowl and the starting knobs are the same; the matmul is new and has no toy twin.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Run the real file and read its prints against the toy. We have not run it.' },
+    changes: [['+', 'a real PyTorch file, not yet run by us']], metrics: chips('on your machine', 'needs PyTorch installed', 'prints to compare'),
+    scene: () => textCard('real_pytorch.py, in order', [
+      'a tensor: shape, dtype, strides',
+      'a transpose and a matmul',
+      'backward, then backward again',
+      'zero, then a step under no_grad',
+    ], 'not run by us'),
+  },
+  {
     short: 'Summary', chapter: 'result', title: 'What to carry forward',
     body: [
       `<p>A tensor is numbers in storage plus a shape, strides and a dtype; transposes and views share the storage. Marking a tensor ${raw('requires_grad')} makes PyTorch record what is built from it, ${raw(CMD.back)} fills ${raw(CMD.grad)} and adds to what was there, and ${raw(CMD.nograd)} turns recording off for updates and evaluation. A module is a tree that holds the knobs, and a hook watches or changes a module's output.</p>`,

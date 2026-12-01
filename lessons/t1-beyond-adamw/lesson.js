@@ -1,7 +1,7 @@
 // Lesson 1.7: beyond AdamW. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t1-beyond-adamw.mjs fails if one is).
 import {
-  story, quiz, say, FORMULA, CMD, TOY, NS, CFG, BATCH_TOKENS, JB_NUM, SOURCES, CHECKED, WORK, DEEPER, f2, f4, fGB, fmtInt, pct,
+  story, quiz, say, FORMULA, CMD, TOY, NS, CFG, BATCH_TOKENS, JB_NUM, SOURCES, CHECKED, fx, WORK, DEEPER, f2, f4, fGB, fmtInt, pct,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -151,6 +151,19 @@ const steps = [
       { label: 'AdamW', v: JB_NUM.adamHours, text: `${JB_NUM.adamHours} h`, color: COL.changed },
       { label: 'Muon', v: JB_NUM.muonHours, text: `${JB_NUM.muonHours} h`, color: COL.hit },
     ], 'reported, not ours'),
+  },
+  {
+    short: 'Tune first', chapter: 'concept', title: 'Tune the baseline first: the honest size of the speed-up',
+    body: [
+      `<p>A speed-up is always measured against something. That something is the <b>baseline</b>: the optimizer you compare with, here AdamW. If the baseline is badly tuned, any rival looks fast. Wen and co-authors tuned AdamW and ten other optimizers on four model sizes. Their summary: "${say('wBase')}" And: "${say('wCap')}"</p>`,
+      `<p>Their speed-up means how much less data AdamW would need to reach the same loss. They get it this way: "${say('wMeth')}" On Muon's ${fx(s.claimed)}, they point at the baseline: "${say('wKimi')}" They add that an independent group found a smaller gain: "${say('wEss')}" Our reading: a poor learning rate for AdamW makes the rival look better than it is.</p>`,
+      `<p>The gain also shrinks as the model grows: "${say('wDecay')}" And "${say('wSmall')}" The table gives the numbers they state. The paper shows them in text and figures, not in one table, so the rows are our collection (our reading). The ${s.speed[3].model} row is at a Chinchilla ratio of ${s.chin}: the data amount as a multiple of the compute-optimal amount (our gloss). Their words: "${say('wAt')}"</p>`,
+      `<p>These are their Llama-style models, not Qwen3-8B, so we do not carry the numbers over. They do fit a scaling law and say: "${say('wSeven')}" That is a prediction from a fit, not a run. Our reading: tune AdamW first, then see what is left for Muon to win.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'A big speed-up over an untuned baseline tells you about the baseline.' },
+    changes: [['~', `claimed ${fx(s.claimed)}, tuned baseline ${fx(s.speed[3].x)} at the largest size`]], metrics: chips('vs tuned AdamW', fx(s.speed[3].x), `at ${s.speed[3].model}, not ${fx(s.claimed)}`),
+    scene: () => tableCard('Speed-up over tuned AdamW, as stated', [['model', 14, 'start'], ['speed-up', 220, 'end'], ['as stated', 406, 'end']],
+      s.speed.map((r) => [r.model, fx(r.x), r.note.split(',')[0]]), 'shrinks with size', 3),
   },
   {
     short: 'What breaks', chapter: 'concept', title: 'What went wrong when Muon met a big run',

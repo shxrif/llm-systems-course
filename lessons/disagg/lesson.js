@@ -20,6 +20,7 @@ const [tp4, tp8] = s.prefillTp;
 const opt = s.flop[3], q32f = s.flop[1], l70f = s.flop[2], q8f = s.flop[0];
 const sp2 = s.splits[1];
 const ing = s.ingress;
+const gp = s.goodput;
 
 const steps = [
   {
@@ -52,6 +53,23 @@ const steps = [
       ['worst step', fmtMs(s.toy.worst, 1), fmtMs(s.toy.step)],
       ['tokens/s, one chat', f1(s.toy.tokensPerS), f1(s.toy.splitTokensPerS)],
     ], 'the tail is the problem', 1),
+  },
+  {
+    short: 'Goodput', chapter: 'concept', title: 'Goodput: the same GPUs, counted by requests on time',
+    body: [
+      `<p><b>Goodput</b> is the number of requests per second that meet both targets, counted per GPU. A request whose first token is late does not count. A request that then streams too slowly does not count either.</p>`,
+      `<p>Take DistServe's first figure (OPT-13B on an A100, a short-summary workload, ${CLAIM.ds.attain}% of requests inside both targets). One mixed GPU reaches ${DIST.colocated} requests per second. Our arithmetic for ${gp.gpus} mixed GPUs: ${f1(gp.mixed)} requests per second. Now split the same ${gp.gpus} GPUs into ${gp.p} for prefill and ${gp.d} for decode. The prefill pool can take ${f1(gp.prefillPool)} requests per second and the decode pool ${f1(gp.decodePool)}. The ${gp.limit} pool is the smaller one, so it sets the rate: ${f1(gp.split)} requests per second, ${times(gp.split / gp.mixed)} the mixed figure. Their curves only, with no copy cost (our reading).</p>`,
+      `<p>That is not more raw work. The vLLM page says it plainly: "${say('vllmNoTput')}" DistServe describes the mixed systems as ones that chase total tokens per second and then, to meet both targets, "${say('dsOver')}" Our reading: the prompts still need the same prefill compute after the split. It now runs on GPUs that hold no decoders, so a long prompt cannot stretch a decode step. What improves is the tail, which is what the vLLM page claims: "${say('vllmTail')}"</p>`,
+      `<p>The toy above shows the tail: the usual step is ${fmtMs(s.toy.step)}, the slowest one in a hundred is ${fmtMs(s.toy.p99, 1)}. It follows one chat and leaves out the cost of the second pool.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'Splitting does not raise raw throughput. It buys more requests on time per GPU, by keeping long prompts out of the decode steps.' },
+    changes: [['+', 'goodput: requests on time, per GPU']], metrics: chips('both targets', 'a second pool', `${f1(gp.split)} on time per second`),
+    scene: () => tableCard('DistServe curves, same GPUs (their numbers)', [['setup', 14, 'start'], ['requests/s', 330, 'end'], ['GPUs', 406, 'end']], [
+      ['all mixed', f1(gp.mixed), String(gp.gpus)],
+      [`prefill pool (${gp.p})`, f1(gp.prefillPool), String(gp.p)],
+      [`decode pool (${gp.d})`, f1(gp.decodePool), String(gp.d)],
+      ['split, smaller pool', f1(gp.split), String(gp.gpus)],
+    ], 'goodput, not throughput', 1),
   },
   {
     short: 'Chunking', chapter: 'concept', title: 'Chunked prefill: the one-pool answer, and its limit',

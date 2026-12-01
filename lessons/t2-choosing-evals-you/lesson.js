@@ -11,7 +11,7 @@ const metric = (v, sub) => ({ v, tone: '', sub });
 const chips = (where, cost, result) => ({ where: metric(where, 'where it happens'), cost: metric(cost, 'what it costs'), result: metric(result, 'what you get') });
 const [n0, n1, n2] = SIM.ns, [r0, r1, r2] = SIM.seeds;
 const per = (v) => `${v} of ${SIM.per}`;
-const p = s.p;
+const p = s.p, rep = s.rep;
 
 const steps = [
   {
@@ -144,6 +144,24 @@ const steps = [
       'price a subset by its error bar',
       'keep prompts and scoring fixed',
     ], 'check, then shrink'),
+  },
+  {
+    short: 'Reporting rules', chapter: 'concept', title: 'How to report a score: interval, paired gap, format range',
+    body: [
+      `<p>A score needs more than the number. <b>First, a confidence interval over questions.</b> This is the range the score would land in, ${SIM.ci}% of the time, if you drew a new set of questions. The rule is ${FORMULA.ci}. Our cloze score at the last checkpoint is ${pts(rep.p)}% on ${fmtInt(SIM.demoN)} questions. The SE is ${pts(rep.se, 2)} points, so we write ${pts(rep.lo)} to ${pts(rep.hi)} (our arithmetic).</p>`,
+      `<p><b>Second, a paired comparison</b> when you set two models side by side. Both models answer the same questions, and you work on the difference per question. The paper: "${say('milPairedFree')}" It helps because both models tend to find the same questions hard. The <b>correlation</b> measures that: ${SIM.rhos[0]} means no link, and a higher value means the two models find the same questions hard. The paired SE is ${FORMULA.paired}. The paper's advice: "${say('milPairedRec')}"</p>`,
+      `<p>In our toy, recipe B is ahead by ${pts(rep.gap)} points at the last checkpoint, with ${fmtInt(SIM.demoN)} questions. ${rep.pair.map((x) => `At correlation ${x.rho} the gap must beat ${pts(x.half)} points, and it ${x.clears ? 'does' : 'does not'}.`).join(' ')} The correlations are our assumption; you measure yours from the per-question scores.</p>`,
+      `<p><b>Third, a range over prompt formats.</b> A <b>prompt format</b> is how the same question is written: separators, spacing, labels, the order of the options. Run one model in several formats that mean the same thing. Sclar and co-authors call best minus worst the <b>spread</b>: "${say('sclSpreadDef')}" They ask for this: "${say('sclSpread')}"</p>`,
+      `<p>In our toy, ${rep.fmtCount} formats move the same cloze score from ${pts(rep.fmtLo)}% to ${pts(rep.fmtHi)}%, a spread of ${pts(rep.fmtSpread)} points. That is ${rep.fmtSpread > rep.gap ? 'larger' : 'smaller'} than the recipe gap. The shifts are our assumption, not a measurement. Their second finding bears on model comparisons: "${say('sclWeak')}" Our reading: run both models in the same set of formats, and say how far the order moves.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Give the interval, compare on the same questions, and show the range over formats.' },
+    changes: [['+', 'an interval over questions'], ['+', 'a paired gap'], ['+', 'a range over formats']], metrics: chips('when you report', 'extra runs and formats', 'a range, not a point'),
+    scene: () => textCard('Report a score with', [
+      'interval: over the questions',
+      'pairs: same questions for both',
+      'range: over prompt formats',
+      'say which formats you ran',
+    ], 'a number with its spread'),
   },
   {
     short: 'Checklist', chapter: 'result', title: 'How to choose evals for a small run',

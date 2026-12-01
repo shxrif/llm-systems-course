@@ -1,7 +1,7 @@
 // Lesson 1.1: a layer, a loss, a step. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t1-layer-loss-step.mjs fails if one is).
 import {
-  story, quiz, say, TF, FORMULA, CMD, NET, DATA, QW,
+  story, quiz, say, TF, FORMULA, CMD, NET, DATA, QW, VAL, OVER,
   SOURCES, CHECKED, WORK, DEEPER, fmtInt, f2, f3, pc, vec,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
@@ -124,6 +124,20 @@ const steps = [
     ], 'it adds up'),
   },
   {
+    short: 'Held-out', chapter: 'concept', title: 'Held-out data: when the training loss misleads',
+    body: [
+      `<p>So far we measured the loss on the same ${s.examples} examples that the knobs were trained on. That can flatter the model. The usual guard is a <b>validation set</b>: examples set aside that never enter the update. The Dive into Deep Learning book says to measure on held-out data "${say('heldOut')}".</p>`,
+      `<p>We set aside ${s.over.valN} new examples of our own, invented like the rest. Most look like their class. The last one, at ${vec(VAL.x[3])}, sits among class B's examples but is labelled A: an odd case, of the kind real data holds. We chose it so the effect shows. It is not a random draw.</p>`,
+      `<p>Then we kept training for ${OVER.steps} steps. The training loss never stops falling, down to ${f3(s.over.trainEnd)}. The validation loss falls at first, reaches its lowest value, ${f3(s.over.valBest)}, at step ${s.over.best}, and then climbs back up to ${f3(s.over.valEnd)}.</p>`,
+      `<p>That split is <b>overfitting</b>: the model gets better and better on the examples it trains on and worse on examples it has not seen. The book describes the cause as a model that "${say('overfit')}" and the sign as "${say('gap')}". Our reading: our layer is plain, and one odd example is enough. Each step makes the layer more sure of the examples it knows, and that surety costs the most on the odd one. We did not test other data.</p>`,
+      `<p>So the training loss alone cannot tell you that training should stop. The validation loss can.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'A falling training loss does not prove the model will do well on new examples. Watch the loss on data it has not seen.' },
+    changes: [['+', `validation loss lowest, ${f3(s.over.valBest)}, at step ${s.over.best}`]], metrics: chips('on held-out examples', `${s.over.valN} examples set aside`, `${f3(s.over.valBest)} then ${f3(s.over.valEnd)}`),
+    scene: () => tableCard('Training and validation loss (toy)', [['after step', 14, 'start'], ['training', 240, 'end'], ['validation', 406, 'end']],
+      OVER.show.map((t, i) => [String(t), f3(s.over.trainAt[i]), f3(s.over.valAt[i])]), 'validation rises again', OVER.show.length - 1),
+  },
+  {
     short: 'Qwen3-8B', chapter: 'concept', title: 'The same step in Qwen3-8B',
     body: [
       `<p>Qwen3-8B ends in a layer like ours. The Transformers code (${TF}) has "${say('head')}". Its config gives hidden size ${fmtInt(QW.hidden)} and vocabulary ${fmtInt(QW.vocab)}, so by the rule ${raw(FORMULA.head)} this one layer has ${fmtInt(QW.hidden)} × ${fmtInt(QW.vocab)} = ${fmtInt(s.head)} knobs (our arithmetic), with no bias. Our layer has ${s.knobs}. Its logits are one chance per token of the vocabulary.</p>`,
@@ -138,7 +152,7 @@ const steps = [
   {
     short: 'Summary', chapter: 'result', title: 'What to carry forward',
     body: [
-      `<p>One training step: reset the gradients, run forward to get logits and chances, compute the loss, run backward to get a slope for every knob, step against the slopes with ${raw(FORMULA.step)}. In our toy one step took the loss from ${f3(s.l0)} to ${f3(s.l1)}, and ${NET.steps} steps got all ${s.examples} examples right.</p>`,
+      `<p>One training step: reset the gradients, run forward to get logits and chances, compute the loss, run backward to get a slope for every knob, step against the slopes with ${raw(FORMULA.step)}. In our toy one step took the loss from ${f3(s.l0)} to ${f3(s.l1)}, and ${NET.steps} steps got all ${s.examples} examples right. Run much longer, the training loss kept falling while the loss on held-out examples turned upward: overfitting.</p>`,
       `<p>What we did not show: any run on a real model, real data, or a real optimizer beyond plain SGD. Next: how the backward pass finds all the slopes (lesson 1.2).</p>`,
     ],
     callout: { kind: 'tip', text: 'Five moves, one loop. Everything later in training is a change to one of them.' },
@@ -170,7 +184,7 @@ export const lesson = {
   extras: {
     atwork: (el) => workBox(el, WORK),
     deeper: (el) => deeperBox(el, DEEPER),
-    code: (el) => codeCell(el, new URL('./t1-layer-loss-step.py', import.meta.url), 'The layer, the forward pass, the loss, one step, the nudge check, thirty steps, the run that forgets to reset, and the size of the last layer of Qwen3-8B. Change the learning rate and run it again.'),
+    code: (el) => codeCell(el, new URL('./t1-layer-loss-step.py', import.meta.url), 'The layer, the forward pass, the loss, one step, the nudge check, thirty steps, the run that forgets to reset, a long run with held-out examples, and the size of the last layer of Qwen3-8B. Change the learning rate and run it again.'),
     quiz: (el) => quizBox(el, quiz()),
     sources: (el) => sourcesBox(el, SOURCES, CHECKED, 'lessons/t1-layer-loss-step/math.js'),
   },

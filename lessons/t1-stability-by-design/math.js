@@ -9,6 +9,7 @@ const D = 't1-stability-by-design/';
 const PALM = D + 'arxiv-2204.02311-palm.txt', VIT = D + 'arxiv-2302.05442-dehghani-vit22b.txt', WORT = D + 'arxiv-2309.14322-wortsman-small-proxies.txt';
 const OLMO = D + 'arxiv-2501.00656-olmo2.txt', CLIP = D + 'pytorch-2.9-clip_grad_norm.txt';
 const SMOL = 't1-warmup-schedules/smol-training-playbook.txt', QCODE = 't1-residuals-normalization/transformers-v4.57.0-modeling_qwen3.py';
+const KIMI = D + 'arxiv-2507.20534-kimi-k2.txt';
 const ADAMW = 't1-adam-adamw/pytorch-2.9-optim-AdamW.txt';
 
 // ---- quotes: [text, path under sources/] ---------------------------------------------------------------------------------
@@ -41,6 +42,13 @@ export const Q = {
   olmoNorm: ['Weight decay applied to token embeddings leads to a gradual decrease in the embedding norm and a corresponding increase in the gradient norm.', OLMO],
   olmoSpike: ['Decaying embeddings also has a modest negative impact on stability, producing more spikes than a comparable run without (spike scores of 0.16 and 0.092 respectively).', OLMO],
   olmoOff: ['we simply turn off weight decay for embeddings and observe that embedding norms settle in a healthy region as training progresses.', OLMO],
+  kimiWhy: ['training instability due to exploding attention logits, an issue that occurs more frequently with Muon but less with AdamW in our experiments.', KIMI],
+  kimiSoft: ['logit soft-cap [ 70 ] directly clips the attention logits, but the dot products between queries and keys can still grow excessively before capping is applied.', KIMI],
+  kimiNoQkNorm: ['Query-Key Normalization (QK-Norm) [ 12 , 82 ] is not applicable to multi-head latent attention (MLA), because its Key matrices are not fully materialized during inference.', KIMI],
+  kimiClip: ['QK-Clip works by rescaling the query and key projection weights post-update to bound the growth of attention logits.', KIMI],
+  kimiNoChange: ['this operation does not alter the forward/backward computation in the current step', KIMI],
+  kimiSubset: ['only a small subset of heads exhibit exploding logits.', KIMI],
+  kimiPerHead: ['we determine a per-head scaling factor', KIMI],
   qwenQ: ['self.q_norm = Qwen3RMSNorm(self.head_dim, eps=config.rms_norm_eps)', QCODE],
   qwenK: ['self.k_norm = Qwen3RMSNorm(self.head_dim, eps=config.rms_norm_eps)', QCODE],
   qwenUse: ['query_states = self.q_norm(self.q_proj(hidden_states).view(hidden_shape)).transpose(1, 2)', QCODE],
@@ -57,6 +65,7 @@ export const SOURCES = {
   wortsman: { label: 'Wortsman et al., Small-scale proxies for large-scale Transformer training instabilities (arXiv 2309.14322, version 2)', url: 'https://arxiv.org/abs/2309.14322' },
   olmo: { label: 'OLMo et al., 2 OLMo 2 Furious (arXiv 2501.00656)', url: 'https://arxiv.org/abs/2501.00656' },
   smol: { label: 'Hugging Face, The Smol Training Playbook (web page)', url: 'https://huggingfacetb-smol-training-playbook.hf.space/' },
+  kimi: { label: 'Kimi Team, Kimi K2: Open Agentic Intelligence (arXiv 2507.20534)', url: 'https://arxiv.org/abs/2507.20534' },
   qwenCode: { label: 'Hugging Face Transformers v4.57.0, models/qwen3/modeling_qwen3.py', url: 'https://github.com/huggingface/transformers/blob/v4.57.0/src/transformers/models/qwen3/modeling_qwen3.py' },
   qwenConfig: { label: 'Qwen3-8B config.json (Hugging Face)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json' },
   clip: { label: 'PyTorch 2.9 documentation, torch.nn.utils.clip_grad_norm_', url: 'https://docs.pytorch.org/docs/2.9/generated/torch.nn.utils.clip_grad_norm_.html' },
@@ -166,9 +175,17 @@ export function spikes() {
   };
 }
 
+// ---- toy 1b: QK-clip on one head. Take the plain largest score of the toy at one scale and apply the Kimi K2 rule:
+// gamma = min(1, tau / S); queries and keys are each scaled by gamma^0.5 (alpha = 0.5), so the score is scaled by gamma.
+export const QC = { scaleIdx: 2, tau: 10, alpha: 0.5 };
+export function qclip() {
+  const r = qk()[QC.scaleIdx], S = r.plainLogit, gamma = Math.min(1, QC.tau / S), each = Math.pow(gamma, QC.alpha);
+  return { scale: r.s, S, gamma, each, after: S * each * each };
+}
+
 export function story() {
   const z = zloss(), dc = decay(), sp = spikes();
-  return { qk: qk(), z, dc, sp, embed: tableParams(), norms: normParams(), embedOverNorm: tableParams() / normParams(), headDim: QW.headDim, layers: QW.layers, T: CFG.T };
+  return { qk: qk(), qc: qclip(), z, dc, sp, embed: tableParams(), norms: normParams(), embedOverNorm: tableParams() / normParams(), headDim: QW.headDim, layers: QW.layers, T: CFG.T };
 }
 
 // The lines the Python cell prints (the test compares them with its output).
@@ -192,6 +209,7 @@ export const FORMULA = {
   cost: 'steps redone = steps from the last checkpoint to the end of the bad batches',
 };
 export const CMD = {
+  qclip: 'gamma = min(1, tau / S);  W_q *= gamma ** 0.5;  W_k *= gamma ** 0.5',
   qn: 'q_norm', kn: 'k_norm',
   clip: 'torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm)',
   groups: `AdamW([{"params": decayed, "weight_decay": 0.1}, {"params": embeddings, "weight_decay": 0.0}])`,
@@ -206,7 +224,7 @@ export const EXPR = {
 export const WORK = {
   lead: 'Use this when you plan a pre-training run of a transformer language model, or when you read someone else\'s training recipe.',
   rows: [
-    { want: 'Decide which guards your run gets before the first step.', do: 'List the three: normalised queries and keys, a z-loss term, and no weight decay on the embedding table. Run each as a short ablation (a run with one change) and keep it if the loss and your evaluations do not get worse.', check: 'The Smol playbook skipped two of them for a small model and says why; write down your reason for each choice.' },
+    { want: 'Decide which guards your run gets before the first step.', do: 'List the three: normalised queries and keys (or, where the attention design rules that out, clipping their weights), a z-loss term, and no weight decay on the embedding table. Run each as a short ablation (a run with one change) and keep it if the loss and your evaluations do not get worse.', check: 'The Smol playbook skipped two of them for a small model and says why; write down your reason for each choice.' },
     { want: 'Turn weight decay off for the embeddings.', do: 'Pass optimizer parameter groups so the embedding table has a weight decay of zero and the rest keep theirs.', check: 'Print each group\'s weight decay after you build the optimizer, and log the embedding norm during training: it should settle, not shrink steadily.' },
     { want: 'Watch for a spike early.', do: 'Log the loss, the gradient norm before clipping and the learning rate at every step, and set an alert on a jump in the gradient norm.', check: 'A spike you can see in the gradient norm a few steps before the loss moves is the one you can still catch.' },
     { want: 'Be able to rewind.', do: 'Save checkpoints often enough that a rewind costs little, with the optimizer state and the data position in them, so the replay can skip the bad batches.', check: 'Resume once from a checkpoint on purpose, before you need it, and compare the next few losses with the original run.' },
@@ -217,6 +235,7 @@ export const WORK = {
 export const DEEPER = [
   { title: 'PaLM, the training instability section', url: SOURCES.palm.url, why: 'The first large-scale account of spikes at irregular intervals, the z-loss term, and the rewind-and-skip fix with its numbers.' },
   { title: 'Wortsman et al., small-scale proxies', url: SOURCES.wortsman.url, why: 'Reproduces two big-run instabilities (growing attention scores, drifting output scores) in small models, and shows the fixes working there.' },
+  { title: 'Kimi technical report', url: SOURCES.kimi.url, why: 'Where QK-clip comes from: why normalising queries and keys did not fit their attention design, and the per-head weight rescaling they used instead.' },
   { title: 'The OLMo model report', url: SOURCES.olmo.url, why: 'A fully open recipe that adopts all three guards, with a figure for each one.' },
   { title: 'Hugging Face, The Smol Training Playbook', url: SOURCES.smol.url, why: 'Practical advice for a small team: which guards to use, which to skip, and what to do when a spike comes.' },
 ];

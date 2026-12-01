@@ -117,6 +117,18 @@ const steps = [
     ], `${pct(a0.looksWinP, 0)} fake wins at one seed`, 0),
   },
   {
+    short: 'Real gap', chapter: 'concept', title: 'How big a gap is real?',
+    body: [
+      `<p>The toy above used seed noise alone. A real comparison has both kinds. Madaan et al. set the two side by side: "${say('seedGround')}". Using our formula from the question-noise step and their measured seed spread, the seed variance is ${pct(s.seedShare[0].share, 0)} of the combined variance for ${hella.name} and ${pct(s.seedShare[1].share, 0)} for ${copa.name} (our arithmetic, treating their interval as a ${EVAL.level}% half-width). On both benchmarks the questions are the larger part.</p>`,
+      `<p>The two add as variances, not as points. For a gap between two arms with k seeds each, the ${EVAL.level}% band is ${raw(EXPR.both)}. Seeds only shrink the first part. The second part, the question noise, does not change however many runs you train. In the toy, with ${fmtInt(EVAL.n)} questions and a seed spread of ${pts(TOY.seedSd, 1)}, the band is ${pts(s.gapRows[0].both, 1)} for ${s.gapRows[0].k} seed, ${pts(s.gapRows[1].both, 1)} for ${s.gapRows[1].k} and ${pts(s.gapRows[2].both, 1)} for ${s.gapRows[2].k}. It cannot fall below ${pts(s.floor, 1)}, the question floor.</p>`,
+      `<p>So a gap needs to be about as large as that band before it is real for new questions of the same kind (our reading). Two ways to lower the floor: more questions, or scoring both arms on the same questions, which is the paired comparison from that step. More seeds alone will not do it. The ${pts(EVAL.gapPoints, 0)} gap of the last step sits far below even the best row here.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'Past a few seeds, a bigger gap needs more questions or a paired comparison, not more runs.' },
+    changes: [['+', 'add seed and question noise as variances']], metrics: chips(`${pts(s.floor, 1)} floor`, 'questions and seeds', 'gap past the band'),
+    scene: () => tableCard(`${EVAL.level}% band on a gap, in points (toy)`, [['seeds', 14, 'start'], ['seed only', 230, 'end'], ['plus questions', 406, 'end']],
+      s.gapRows.map((g) => [String(g.k), g.seedOnly.toFixed(1), g.both.toFixed(1)]), `${pts(s.floor, 1)} floor from questions`, 0),
+  },
+  {
     short: 'Fixed', chapter: 'concept', title: 'What must stay fixed',
     body: [
       `<p>The playbook's rule: "${say('oneVar')}" If two things change and the score moves, you cannot say which did it, and they can cancel. In a made-up case, one change adds ${pts(CHANGES.one, 1)} and the other costs ${pts(Math.abs(CHANGES.two), 1)}: you see ${pts(s.net, 1)}, far inside the ${pts(s.oneRunSd, 2)} spread of a one-run gap. Both effects are hidden.</p>`,
@@ -190,9 +202,9 @@ export const lesson = {
   legend: [],
   goals: [
     { text: 'What transfers from a small run, and what does not', step: 4 },
-    { text: 'How big the noise is, from questions and from seeds', step: 7 },
-    { text: 'What must stay fixed between two arms', step: 8 },
-    { text: 'What the tests cost', step: 10 },
+    { text: 'How big the noise is, from questions and from seeds', step: 8 },
+    { text: 'What must stay fixed between two arms', step: 9 },
+    { text: 'What the tests cost', step: 11 },
   ],
   steps,
   extras: {

@@ -14,7 +14,8 @@ export const SIM = {
   delta: 0.04, seedSd: 0.03,                                 // recipe B is better by 0.04 ability; each training run wobbles by 0.03 (one sd)
   chance: 0.25, span: 0.5, mcfStart: 0.5, fgStart: 0.55,     // four-way choice; scores rise by at most 0.5 above their floor
   early: 2, final: 7, trials: 2000, z95: 1.96, ci: 95, half: 0.5, per: 100,    // ci: the interval's level in percent; half: a score of one half, where the error bar is widest
-  ns: [100, 1000, 10000], seeds: [1, 3, 5], demoN: 1000, demoRuns: 5, seN: [100, 500, 1000, 5000, 10000], ks: [1, 2, 4, 6],
+  ns: [100, 1000, 10000], seeds: [1, 3, 5], demoN: 1000, demoRuns: 5, rhos: [0, 0.5, 0.8], fmtShifts: [-0.04, -0.01, 0, 0.02, 0.05],   // rhos: how alike two models' question scores are (our assumption); fmtShifts: how five prompt formats move one score (our assumption)
+  seN: [100, 500, 1000, 5000, 10000], ks: [1, 2, 4, 6],
 };
 const D = SIM;
 export const FORMATS = ['cf', 'mcf', 'fg'];
@@ -89,8 +90,12 @@ export function story() {
   const ksRows = D.ks.map((k) => { const factor = (1 + 2 / k) / 3; return { k, factor, cut: 1 - factor }; });
   const nz = (f, t, n, seeds) => noise(f, t, n, seeds);
   const demo = m.demo, lo = Math.min(...demo), hi = Math.max(...demo);
+  const pf = pOf('cf', ability(D.final)), ef = se(pf, D.demoN), gapScore = slopeOf('cf', ability(D.final)) * D.delta;
+  const pair = D.rhos.map((r) => { const sd = Math.sqrt(2 * ef * ef * (1 - r)); return { rho: r, se: sd, half: D.z95 * sd, clears: D.z95 * sd < gapScore }; });
+  const fmtScores = D.fmtShifts.map((x) => pf + x), fmtLo = Math.min(...fmtScores), fmtHi = Math.max(...fmtScores);
+  const rep = { p: pf, se: ef, half: D.z95 * ef, lo: pf - D.z95 * ef, hi: pf + D.z95 * ef, gap: gapScore, pair, fmtScores, fmtLo, fmtHi, fmtSpread: fmtHi - fmtLo, fmtCount: D.fmtShifts.length };
   return {
-    seRows, curves, byF, ksRows, ksMore: ksRows.filter((r) => r.k > 1), coin: D.per / 2, demo, lo, hi, range: hi - lo, limitCut: 1 - 1 / 3,
+    rep, seRows, curves, byF, ksRows, ksMore: ksRows.filter((r) => r.k > 1), coin: D.per / 2, demo, lo, hi, range: hi - lo, limitCut: 1 - 1 / 3,
     cells: m.cells, ckpts: D.ckpts, trials: D.trials,
     abilityFirst: ability(0), abilityLast: ability(D.ckpts - 1), abilityEarly: ability(D.early), abilityFinal: ability(D.final),
     cfFinal: nz('cf', D.final, D.demoN, 1), cfEarly: nz('cf', D.early, D.demoN, 1), mcfFinal: nz('mcf', D.final, D.demoN, 1), mcfEarly: nz('mcf', D.early, D.demoN, 1),
@@ -112,7 +117,7 @@ export function story() {
 
 // ---- quotes: [text, file under sources/] ----
 const P = 't2-choosing-evals-you/';
-const PB = P + 'smol-training-playbook.txt', MIL = P + 'arxiv-2411.00640.txt', OLM = P + 'arxiv-2406.08446.txt';
+const PB = P + 'smol-training-playbook.txt', MIL = P + 'arxiv-2411.00640.txt', OLM = P + 'arxiv-2406.08446.txt', SCL = P + 'arxiv-2310.11324.txt';
 export const Q = {
   pbLoss: ['Taking the example of data ablations, you would find that training on Wikipedia gives a lower loss than training on web pages (the next token is easier to predict), but that doesn’t mean you’d get a more capable model.', PB],
   pbMono: ['Monotonicity: The benchmark scores should consistently improve as models train longer.', PB],
@@ -141,6 +146,11 @@ export const Q = {
   milPaired: ['We can thus reduce the variance with paired differences as long as the conditional means of the model scores are correlated; that is to say, if the two models have some amount of agreement on which questions are “easy” and which questions are “hard”.', MIL],
   milPower: ['If the number of questions in the eval is fixed, consumers can calculate the Minimum Detectable Effect and decide whether the eval is worth running.', MIL],
   milSubsample: ['to determine the number of questions to subsample from a large eval', MIL],
+  milPairedRec: ['We therefore recommend using the paired version of the standard error estimate wherever practicable.', MIL],
+  milPairedFree: ['paired differences represent a “free” reduction in estimator variance when comparing two models.', MIL],
+  sclSpread: ['reporting a range of performance across plausible prompt formats, instead of the currently-standard practice of reporting performance on a single format.', SCL],
+  sclWeak: ['format performance only weakly correlates between models, which puts into question the methodological validity of comparing models with an arbitrarily chosen, fixed prompt format.', SCL],
+  sclSpreadDef: ['Higher spread indicates more sensitivity to variance within the space of plausible, semantically-equivalent formats.', SCL],
   olmesFormat: ['with some recent papers claiming as much as an 80% difference in accuracy on a given task just from varying formatting and in-context examples', OLM],
   olmesBoth: ['the smaller, weaker base models which can only deal with the CF (where MCF scores hovering around random baseline), to the stronger models which can report more accurate performance using the MCF (where CF provides less clear signal).', OLM],
   olmesNorm: ['Ranking solely based on the probability may heavily favor shorter answers with fewer tokens.', OLM],
@@ -150,6 +160,7 @@ export const say = (k) => Q[k][0];
 export const SOURCES = {
   playbook: { label: 'Hugging Face, The Smol Training Playbook: "Understanding What Works: Evaluation", "Rules of Engagement" and "Evals Before Everything Else"', url: 'https://huggingfacetb-smol-training-playbook.hf.space/' },
   miller: { label: 'Miller, Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations (arXiv 2411.00640, v1)', url: 'https://arxiv.org/abs/2411.00640' },
+  sclar: { label: 'Sclar et al., Quantifying Language Models\' Sensitivity to Spurious Features in Prompt Design (arXiv 2310.11324)', url: 'https://arxiv.org/abs/2310.11324' },
   olmes: { label: 'Gu et al., OLMES: A Standard for Language Model Evaluations (arXiv 2406.08446, v2): sections 3.3 and 3.4', url: 'https://arxiv.org/abs/2406.08446' },
 };
 
@@ -160,6 +171,7 @@ export const FORMULA = {
   two: 'sqrt(seed noise squared + question noise squared)',
   avg: 'seed noise ÷ sqrt(number of runs)',
   factor: '(1 + 2 ÷ K) ÷ 3',
+  paired: 'sqrt(SE of A squared + SE of B squared − 2 × SE of A × SE of B × correlation)',
 };
 
 export const WORK = {
@@ -169,13 +181,14 @@ export const WORK = {
     { want: 'Choose how to ask the question.', do: 'For small base models score the answers by likelihood (cloze); add the letter format for larger runs, and check it against a model whose published score you know.', check: 'Your harness must reproduce published scores of models you compare against before you trust it on your own runs.' },
     { want: 'Know how many questions you need.', do: 'Compute the standard error from the share right and the number of questions, and ask what gap between two recipes you must detect.', check: 'If the gap you care about is smaller than twice the standard error of a gap, add questions or add runs.' },
     { want: 'Know how many repeats you need.', do: 'Train the same recipe with two or three seeds, score each, and measure how far the scores spread.', check: 'When the spread across seeds is larger than the question noise, more questions will not help: add runs.' },
-    { want: 'Report a result others can judge.', do: 'Give the number of questions, the standard error, the format and the number of seeds next to each score.', check: 'A reader can tell which differences are inside the noise.' },
+    { want: 'Report a result others can judge.', do: 'Give the number of questions, the standard error, the format and the number of seeds next to each score. Compare two models on the same questions with a paired error bar, and show the range of scores over several prompt formats.', check: 'A reader can tell which differences are inside the noise, and whether the order of two models survives a change of format.' },
   ],
 };
 
 export const DEEPER = [
   { title: 'Smol Training Playbook, evaluation sections', url: SOURCES.playbook.url, why: 'Shows how a small lab picked tasks and formats for its own ablations, and what it got wrong.' },
   { title: 'Adding Error Bars to Evals', url: SOURCES.miller.url, why: 'The statistics behind error bars, repeated answers, paired comparison and the number of questions needed.' },
+  { title: 'Quantifying sensitivity to prompt format', url: SOURCES.sclar.url, why: 'Measures how far one model\'s score moves when only the prompt format changes, and why one fixed format is a weak basis for ranking models.' },
   { title: 'OLMES, a standard for evaluations', url: SOURCES.olmes.url, why: 'Why the same model gets different scores with a different format, and how one standard picks between formats.' },
 ];
 

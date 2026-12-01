@@ -1,5 +1,5 @@
 # One training step (lesson 1.1): a layer with 2 inputs and 3 outputs, six examples, a loss, a backward pass and an update.
-# Then 30 steps, a gradient check, a run that forgets to reset gradients, and the size of Qwen3-8B's last layer.
+# Then 30 steps, a gradient check, a run that forgets to reset gradients, a long run with held-out examples, and the size of Qwen3-8B's last layer.
 # Standard library only. All data is made up for teaching.
 import math
 
@@ -72,6 +72,19 @@ pf, lf, nf = train(False)
 print("loss after steps 0, 1, 5, 10, 20, 30: " + ", ".join(f"{lg[t]:.3f}" for t in (0, 1, 5, 10, 20, 30)))
 print(f"after {STEPS} steps: {right(pg)} of 6 right")
 print(f"forgotten reset: gradient length at step 10 is {nf[9]:.3f}, with the reset {ng[9]:.3f}")
+
+# held-out examples (invented; the last one sits among class B's examples but is labelled A) and a long run
+XV = [[0.7, 0.1], [0.1, 0.9], [-0.6, -0.7], [-0.1, 0.4]]; YV = [0, 1, 2, 0]; LONG = 1000
+def loss_on(p, X, Y):
+    W, b = p
+    zs = [[sum(W[c][j] * xi[j] for j in range(2)) + b[c] for c in range(3)] for xi in X]
+    return -sum(math.log(softmax(z)[Y[i]]) for i, z in enumerate(zs)) / len(X)
+p = P0; tr = [loss(p)]; va = [loss_on(p, XV, YV)]
+for _ in range(LONG):
+    p = step(p, backward(p)); tr.append(loss(p)); va.append(loss_on(p, XV, YV))
+best = va.index(min(va))
+print(f"long run: training loss {tr[0]:.3f} to {tr[LONG]:.3f} over {LONG} steps")
+print(f"validation loss: lowest {va[best]:.3f} at step {best}, {va[LONG]:.3f} at step {LONG}")
 
 total = 16381470720; n = total // 2; head = 4096 * 151936
 print(f"Qwen3-8B last layer: 4,096 x 151,936 = {head:,} knobs, {head / n * 100:.1f}% of {n:,}")

@@ -161,6 +161,7 @@ export const WORK = {
     { want: 'Find out whether two tensors share memory.', do: 'Print the strides of both and compare them; a transpose or a view only changes the shape and strides.', check: 'Change one element in place and see whether the other tensor shows the same change.' },
     { want: 'Stop gradients from piling up.', do: 'Zero the gradients once per step, before the backward call, and run evaluation code under no_grad.', check: 'Print one gradient after two backward calls and confirm it is not simply doubled.' },
     { want: 'Look inside a model without editing it.', do: 'Register a forward hook on the layer you care about and print what it sees.', check: 'Remove the hook afterwards and confirm the model output is unchanged.' },
+    { want: 'Try the ideas on real PyTorch.', do: 'Install PyTorch, then run `real_pytorch.py` from the lesson folder and read each printed line.', check: 'Compare the printed shapes and slopes with the toy of this lesson; any difference is worth finding out.' },
   ],
 };
 
