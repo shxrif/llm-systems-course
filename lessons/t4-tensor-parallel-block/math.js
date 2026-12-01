@@ -157,15 +157,15 @@ export const WORK = {
   lead: 'Use this when you pick a tensor-parallel size for a model and want to know what it splits and what it sends.',
   rows: [
     { want: 'Check that a group size is allowed for your model.', do: 'Read the model config, divide the number of attention heads, the number of key and value heads and the MLP width by the group size, and see which divide with no remainder.', check: 'The engine refuses a size that does not divide the head count; start it with a bad size once and read the error.' },
-    { want: 'Count the sums per forward pass.', do: 'Multiply the number of layers by two: one sum after the attention output layer and one after the MLP output layer.', check: 'Profile one forward pass and count the all-reduce calls; the count should match, plus the embedding.' },
-    { want: 'Size each sum.', do: 'Take tokens in the step times the hidden size times the bytes per number, then apply the ring factor from lesson 4.2.', check: 'Compare with the message sizes in a profiler trace.' },
+    { want: 'Count the sums per forward pass.', do: 'Multiply the number of layers by two: one sum after the attention output layer and one after the MLP output layer.', check: 'Profile one forward pass and count the all-reduce calls; the count should be about this many, plus the embedding; an engine may fuse or skip some.' },
+    { want: 'Size each sum.', do: 'Take tokens in the step times the hidden size times the bytes per number, then apply the ring factor from the ring all-reduce lesson.', check: 'Compare with the message sizes in a profiler trace.' },
     { want: 'Decide whether the links can carry it.', do: 'Check that the GPUs in the group share fast links; the vLLM docs advise pipeline parallelism instead where the node lacks NVLink.', check: 'Run the NCCL all-reduce test on your node first and compare with the sizes above.' },
   ],
 };
 
 export const DEEPER = [
   { title: 'Megatron-LM paper', url: SOURCES.megatron.url, why: 'The original split of the MLP and the attention block, with the two conjugate operators.' },
-  { title: 'vLLM Qwen3 attention code', url: SOURCES.vllmQwen3.url, why: 'The exact checks on head counts, and how key and value heads are copied when the group is larger.' },
+  { title: 'vLLM attention code', url: SOURCES.vllmQwen3.url, why: 'The exact checks on head counts, and how key and value heads are copied when the group is larger.' },
   { title: 'vLLM parallelism docs', url: SOURCES.vllmScaling.url, why: 'How the engine says to combine tensor and pipeline parallelism over nodes.' },
   { title: 'NCCL collectives guide', url: SOURCES.ncclColl.url, why: 'What an all-reduce computes and which two collectives make one.' },
 ];
@@ -182,6 +182,6 @@ export function quiz() {
     { q: `Qwen3-8B has ${s.cfg.kv} key and value heads. What happens at a group size of ${s.tp16.tp}?`,
       a: `There are fewer key and value heads than GPUs, so vLLM copies them: ${EXPR.kvRep} GPUs share each one. The group size must then be a multiple of ${s.cfg.kv}.` },
     { q: 'In our small demo, why does the split with columns first give the right answer and the split by input features give a wrong one?',
-      a: `The nonlinearity (relu) must see the full sum. With columns split, each GPU computes whole hidden values, so relu is exact and the partial outputs add to ${vec(d.y)}. With features split, relu is applied to partial sums and ${d.wrongDiff} of the ${DEMO.i} hidden values come out different.` },
+      a: `The nonlinearity (relu) must see the full sum. With columns split, each GPU computes whole hidden values, so relu is exact and the partial outputs add to ${vec(d.y)}. With features split, relu is applied to partial sums and ${d.wrongDiff} of the ${DEMO.i} hidden values comes out different.` },
   ];
 }

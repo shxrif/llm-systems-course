@@ -30,11 +30,12 @@ export function demo({ seed, t, h, o, tp }) {
   const rowParts = Array.from({ length: tp }, (_, i) => matmul(cols(X, i * hc, (i + 1) * hc), A.slice(i * hc, (i + 1) * hc)));
   const rowSum = rowParts.reduce((a, b) => add(a, b));
   const rowAct = rowParts.map(relu).reduce((a, b) => add(a, b));
-  let wrong = 0;
+  let wrong = 0, colWrong = 0;
+  colAct.forEach((r, i) => r.forEach((v, j) => { if (v !== act[i][j]) colWrong++; }));
   rowAct.forEach((r, i) => r.forEach((v, j) => { if (v !== act[i][j]) wrong++; }));
   return {
     X, A, Y, act, colParts, colSame: same(hcat(colParts), Y), colActSame: same(colAct, act),
-    rowParts, rowSame: same(rowSum, Y), rowAct, wrong, cells: t * o,
+    rowParts, rowSame: same(rowSum, Y), rowAct, wrong, colWrong, cells: t * o,
     colOut: t * oc, gatherGets: t * o - t * oc, rowPartial: t * o, rowSends: (2 * (tp - 1) * t * o) / tp,
   };
 }
@@ -51,9 +52,9 @@ export function story() {
   return {
     N, T, H: HIDDEN, I: INTER, weights, perGpu: weights / N,
     upOut, downOut, colSlice, sliceWidth: INTER / N, rowRows: INTER / N,
-    gather, reduce, tGather: gather / B, tReduce: reduce / B, ratio: gather / reduce, f: factor(N), gatherShare: (N - 1) / N,
+    gather, reduce, both: gather + reduce, tGather: gather / B, tReduce: reduce / B, ratio: gather / reduce, f: factor(N), gatherShare: (N - 1) / N,
     demo: demo(DEMO), demoGpus: DEMO.tp,
-    mb: { weights: weights / 1e6, perGpu: weights / N / 1e6, upOut: upOut / 1e6, downOut: downOut / 1e6, colSlice: colSlice / 1e6, gather: gather / 1e6, reduce: reduce / 1e6 },
+    mb: { weights: weights / 1e6, perGpu: weights / N / 1e6, upOut: upOut / 1e6, downOut: downOut / 1e6, colSlice: colSlice / 1e6, gather: gather / 1e6, reduce: reduce / 1e6, both: (gather + reduce) / 1e6 },
   };
 }
 
@@ -118,17 +119,17 @@ export const SOURCES = {
 export const WORK = {
   lead: 'Use this when you need to know what a tensor-parallel layer sends between GPUs, or which way a weight matrix was cut.',
   rows: [
-    { want: 'Tell a column split from a row split in code.', do: 'In vLLM, look for ColumnParallelLinear and RowParallelLinear in the model file; an MLP that uses a column layer first and a row layer second is the pairing from the Megatron paper.', check: 'The model file for Qwen3-8B reuses the Qwen2 MLP, so reading that one class shows both layers.' },
-    { want: 'Estimate what one layer sends.', do: 'Take tokens times output width times bytes per value; a column layer sends nothing unless its output is gathered, and a row layer all-reduces its full output.', check: 'Compare with the sizes your engine logs or a profiler shows for the collectives; they should match for large batches.' },
+    { want: 'Tell a column split from a row split in code.', do: 'In vLLM, look for ColumnParallelLinear and RowParallelLinear in the model file; an MLP that uses a column layer first and a row layer second is the pairing from the Megatron paper.', check: 'The model file for the Qwen model in this course reuses the MLP class of the earlier Qwen model, so reading that one class shows both layers.' },
+    { want: 'Estimate what one layer sends.', do: 'Take tokens times output width times bytes per value; a column layer sends nothing unless its output is gathered, and a row layer all-reduces its full output.', check: 'Compare with the message sizes a profiler shows for the collectives (our reading: they should be close for a large batch, but we did not run one).' },
     { want: 'Check that a split gives the same answer.', do: 'Make a small random matrix, cut it both ways, add the pieces back or place them side by side, and compare with the single product.', check: 'Both agree exactly with whole numbers, and the nonlinearity test fails for a row split, as in the code cell.' },
-    { want: 'Pick the number of GPUs.', do: 'Set the tensor parallel size so that it divides the widths being cut; the next lesson shows the rule for attention heads.', check: 'The engine refuses a size that does not divide, and tells you which width.' },
+    { want: 'Pick the number of GPUs.', do: 'Set the tensor parallel size so that it divides the widths being cut; the next lesson shows the rule for attention heads.', check: 'Our reading: an engine should refuse a size that does not divide a width; check its error message on a test run.' },
   ],
 };
 
 export const DEEPER = [
   { title: 'Megatron-LM paper', url: SOURCES.megatron.url, why: 'The place the column and row split of a transformer layer were first written down, with the reason for the order.' },
   { title: 'vLLM linear layers', url: SOURCES.vllmLinear.url, why: 'The two layer classes, with the docstring that says which dimension each cuts and when it gathers or sums.' },
-  { title: 'vLLM Qwen2 MLP', url: SOURCES.vllmQwen2.url, why: 'How an MLP is built from one column layer and one row layer in a real engine.' },
+  { title: 'vLLM Qwen MLP class', url: SOURCES.vllmQwen2.url, why: 'How an MLP is built from one column layer and one row layer in a real engine.' },
   { title: 'NCCL collectives guide', url: SOURCES.ncclColl.url, why: 'What all-gather and all-reduce compute, the two operations the splits need.' },
 ];
 

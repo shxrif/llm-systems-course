@@ -67,7 +67,8 @@ export function story() {
     embedShare: p.embed / p.total, stageSpread: Math.max(...stageBytes) / Math.min(...stageBytes),
     hiddenBytes, perToken, batchBytes, tSend, sends: K - 1, tpReduces: 2 * CFG.layers,
     tl, demo, bubbleOne: idleFormula(K, 1), bubbleTop: idleFormula(K, MS[MS.length - 1]), fillM: 4 * K,
-    embedLayers: p.embed / p.layer,
+    embedLayers: p.embed / p.layer, weightBytes: p.total * BYTES,
+    roles: parts.map((_, i) => (i === 0 ? ' + embed' : i === K - 1 ? ' + output' : '')),
   };
 }
 
@@ -91,6 +92,7 @@ export const EXPR = {
 const MG = 'multigpu/', V = MG + 'vllm-v0.34.0-';
 export const Q = {
   cells: ['consecutive groups of layers can be partitioned into cells. Each cell is then placed on a separate accelerator.', MG + 'arxiv-1811.06965.txt'],
+  beyond: ['scaling arbitrary deep neural network architectures beyond the memory limitations of a single accelerator by partitioning the model across different accelerators', MG + 'arxiv-1811.06965.txt'],
   commInsert: ['Communication primitives are automatically inserted at partition boundaries to allow data transfer between neighboring partitions.', MG + 'arxiv-1811.06965.txt'],
   balance: ['The partitioning algorithm minimizes the variance in the estimated costs of all cells', MG + 'arxiv-1811.06965.txt'],
   imbalance: ['memory requirements and computation flops at different layers are often quite imbalanced.', MG + 'arxiv-1811.06965.txt'],
@@ -102,9 +104,10 @@ export const Q = {
   evenly: ['Try to evenly distribute layers across partitions.', V + 'vllm-distributed-utils.py'],
   remaining: ['the remaining layers are evenly distributed across all but the last partition.', V + 'vllm-distributed-utils.py'],
   firstLast: ['they contain the input and output embeddings respectively', V + 'vllm-distributed-utils.py'],
-  override: ['This can be manually overridden using the VLLM_PP_LAYER_PARTITION environment variable', V + 'vllm-distributed-utils.py'],
+  override: ['VLLM_PP_LAYER_PARTITION environment variable', V + 'vllm-distributed-utils.py'],
   hsRes: ['"hidden_states": hidden_states, "residual": residual,', V + 'vllm-model_executor-models-qwen2.py'],
   sendNb: ['Non-blocking send of the intermediate tensors.', V + 'vllm-v1-worker-gpu_worker.py'],
+  uneven: ['supports uneven splits', V + 'docs-serving-parallelism_scaling.md'],
   noNvlink: ['if the GPUs on the node do not have NVLINK interconnect (e.g. L40S), leverage pipeline parallelism instead of tensor parallelism for higher throughput and lower communication overhead.', V + 'docs-serving-parallelism_scaling.md'],
   fill: ['PP requires PP-size concurrent batches to fill the pipeline.', 'vllm-v0.34.0/vllm-config-vllm.py'],
   layers: ['"num_hidden_layers": 36', 'Qwen_Qwen3-8B-config.json'],
@@ -130,7 +133,7 @@ export const SOURCES = {
 export const WORK = {
   lead: 'Use this when a model must be cut by layers over several GPUs and you want to know where the cut falls, what it sends and how much time is lost.',
   rows: [
-    { want: 'Find which layers each stage holds.', do: 'Divide the layer count by the stage count. If it does not divide, vLLM gives the extra layers to the middle stages, not the first or last.', check: 'Start the engine and read the log line that lists the uneven split; it can be replaced with the VLLM_PP_LAYER_PARTITION setting.' },
+    { want: 'Find which layers each stage holds.', do: 'Divide the layer count by the stage count. If it does not divide, vLLM gives the extra layers to the middle stages when only a few are left (at most the stages minus two); the last stage never gets one.', check: 'Start the engine and read the log line that lists the uneven split; it can be replaced with the VLLM_PP_LAYER_PARTITION setting.' },
     { want: 'Estimate what crosses each boundary.', do: 'Multiply the tokens in the batch by the hidden size and the bytes per number, and by two, because both the hidden state and the residual are sent.', check: 'Compare with the link speed: a send of this size should take far less time than one stage of compute.' },
     { want: 'Judge the balance of a split.', do: 'Divide the layers per stage on average by the layers on the biggest stage; that share of the time is the best you can hope for with equal layers.', check: 'Time each stage alone on real hardware; the first and last stage also carry the embedding and the output matrix.' },
     { want: 'Estimate the idle share of a pipeline.', do: 'Use stages minus one over micro-batches plus stages minus one, and keep several batches in flight at once.', check: 'Read the engine setting for concurrent batches and confirm it is at least the number of stages.' },
@@ -140,7 +143,7 @@ export const WORK = {
 export const DEEPER = [
   { title: 'GPipe paper', url: SOURCES.gpipe.url, why: 'The original description of cutting a model into cells, splitting a batch into micro-batches and the idle time that results.' },
   { title: 'vLLM split code', url: SOURCES.vllmUtils.url, why: 'The short function that decides how many layers each stage gets, with its comments on why the ends get fewer.' },
-  { title: 'vLLM Qwen2 model code', url: SOURCES.vllmQwen2.url, why: 'Where the first stage embeds tokens, each stage runs its layers and the last stage hands back the hidden state.' },
+  { title: 'vLLM Qwen model code', url: SOURCES.vllmQwen2.url, why: 'Where the first stage embeds tokens, each stage runs its layers and the last stage hands back the hidden state.' },
   { title: 'Megatron-LM paper', url: SOURCES.megatron.url, why: 'The other way to split a model, inside each layer, and why it needs many all-reduces.' },
 ];
 
