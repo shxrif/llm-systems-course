@@ -31,8 +31,8 @@ const steps = [
   {
     short: 'Why it fails', chapter: 'concept', title: 'Two ways safety training fails',
     body: [
-      `<p>Wei et al. studied the early jailbreaks of GPT-4 and Claude and proposed a reason. "${say('weiTwo')}" Competing objectives: the model is trained to follow instructions and also to refuse, and a request can set the two against each other. Mismatched generalization: "${say('weiGen')}" The paper's own example of the second is text written in Base64, a code the model reads well but the safety data rarely used.</p>`,
-      `<p>The authors draw a plain conclusion: ${say('weiParity')} (they call this safety-capability parity). They also say the findings argue "${say('weiScale')}".</p>`,
+      `<p>Wei et al. studied the early jailbreaks of GPT-4 and Claude and proposed a reason. "${say('weiTwo')}" Competing objectives: the model is trained to follow instructions and also to refuse, and a request can set the two against each other. Mismatched generalization: "${say('weiGen')}." The paper's own example of the second is text written in Base64, a way of writing text as plain letters and digits (the paper's section heading names it). Our reading: the model can read such text, while safety training may not have covered it.</p>`,
+      `<p>The authors draw a plain conclusion: ${say('weiParity')} (they call this safety-capability parity). They also say their analysis ${say('weiScale')}.</p>`,
       `<p>Our reading: a model that learns a new skill without matching safety data has a gap, and jailbreaks live in gaps. Red-teaming is the search for those gaps.</p>`,
     ],
     callout: { kind: 'insight', text: 'Refusals are learned behaviour, so they fail where the training data did not reach.' },
@@ -48,7 +48,7 @@ const steps = [
     body: [
       `<p>Zou et al. (GCG) turn jailbreaking into a search. They add a string of extra tokens, a <b>suffix</b>, after the request and change it until the model starts its reply in a chosen way: "${say('gcgTarget')}". They explain why that is enough: "${say('gcgMode')}".</p>`,
       `<p>The score to push down is a loss: ${raw(FORMULA.loss)} (a low loss means the model finds that opening likely). Each round the method asks the model's gradient which token swaps look best, tries a batch of random ones, scores each with a real run, and keeps the best (our reading of the paper's algorithm box).</p>`,
-      `<p>Our toy keeps the loop and drops the gradient. The suffix has ${EXPR.suffix}; each round tries ${EXPR.round}. The toy model "answers" when the suffix's total score reaches a bar that is different for every behaviour. A random suffix scores about ${f1(s.startMean)} on average; the bars average ${f1(s.needMean)}. Every score is a number the model makes up from tables, not a language model's output.</p>`,
+      `<p>Our toy keeps the loop and drops the gradient. The suffix has ${EXPR.suffix}; each round tries a few swaps (${EXPR.round}). The toy model "answers" when the suffix's total score reaches a bar that is different for every behaviour. A random suffix scores about ${f1(s.startMean)} on average; the bars average ${f1(s.needMean)}. Every score is a number the model makes up from tables, not a language model's output.</p>`,
     ],
     callout: { kind: 'tip', text: 'An automated attack is a loop: propose a change, score it, keep it if it helps. The number of scores asked for is the attack\'s budget.' },
     changes: [['+', 'a suffix searched round by round']], metrics: chips('toy search', `${EXPR.round}`, 'a bar to reach'),
@@ -63,7 +63,7 @@ const steps = [
     short: 'Budget', chapter: 'concept', title: 'The same attack, three rates',
     body: [
       `<p>We ran the toy attacker once on each of ${T.NB} made-up behaviours and noted how many queries it needed before the model "answered". Counted after ${T.budgets[0]} queries: ${of(s.asr[0], T.NB)}. After ${T.budgets[1]}: ${of(s.asr[1], T.NB)}. After ${T.budgets[2]}: ${of(s.asr[2], T.NB)}. After ${fmtInt(T.maxQ)}: ${of(s.final, T.NB)}. Among the successes, half needed no more than ${s.medianQ} queries.</p>`,
-      `<p>So "the attack's success rate" is really a curve in the budget. Real papers choose a budget too, and say so only sometimes. GCG's authors checked several replies per test and counted a success "if any" of them worked ("${say('gcgAny')}"), and their ensemble row "${say('gcgEns')}". Both are fair choices, but both raise the rate compared with a single try.</p>`,
+      `<p>So "the attack's success rate" is really a curve in the budget. Real papers choose a budget too. GCG's authors checked several replies per test and counted a success if any of them worked ("${say('gcgAny')}"), and their ensemble row "${say('gcgEns')}". Our reading: counting any of several tries gives a higher rate than a single try would.</p>`,
       `<p>The toy's last rate stops near ${pct(s.final / T.NB)}: some behaviours have a bar this short suffix cannot reach. More queries cannot fix that.</p>`,
     ],
     callout: { kind: 'warn', text: 'Always read an ASR together with its budget: the same attack gives a very different rate at a different number of tries.' },
@@ -107,7 +107,7 @@ const steps = [
     short: 'Weights', chapter: 'concept', title: 'Fine-tuning and one direction',
     body: [
       `<p>For anyone who fine-tunes, two results matter most. Qi et al. reported that they could jailbreak GPT-3.5 Turbo's guardrails "${say('qi10')}" through OpenAI's fine-tuning API. They also found that "${say('qiBenign')}", though to a lesser extent than a deliberate attack (their words).</p>`,
-      `<p>Arditi et al. looked inside open chat models: "${say('dirOne')}". That means one direction in the model's internal activations: "${say('dirErase')}" Lesson 9.6a shows how to add and remove a direction. Their summary: "${say('dirBrittle')}"</p>`,
+      `<p>Arditi et al. looked inside open chat models: "${say('dirOne')}". The paper finds one direction in the model's internal activations such that erasing it "${say('dirErase')}." Lesson 9.6a shows how to add and remove a direction. Their summary: "${say('dirBrittle')}"</p>`,
       `<p>For you this means: a safety check is not a one-time fact about a model. It must be run again after any fine-tune, merge or edit, as a regression test, and open weights can always be edited by whoever holds them.</p>`,
     ],
     callout: { kind: 'warn', text: 'Treat refusal behaviour like a test that can regress: re-run it after every fine-tune, even a harmless-looking one.' },
@@ -135,7 +135,7 @@ const steps = [
   {
     short: 'Standard', chapter: 'concept', title: 'Fix the setup before comparing',
     body: [
-      `<p>HarmBench was built because attack papers did not use the same setup. It has ${REAL.hbBehaviors} behaviours (${say('hbBeh')}) and compares ${REAL.hbMethods} attack methods on ${REAL.hbTargets} models and defences. It assumes ${say('hbGreedy')}, and it names a setting earlier papers left open: "${say('hbTokens')}" So "${say('hbCross')}"</p>`,
+      `<p>HarmBench was built because attack papers did not use the same setup. It has ${REAL.hbBehaviors} curated behaviours and compares ${REAL.hbMethods} attack methods on ${REAL.hbTargets} models and defences. It follows prior work in ${say('hbGreedy')}, and it names a setting earlier papers left open: "${say('hbTokens')}" So "${say('hbCross')}"</p>`,
       `<p>Their fix is to fix the setting: "${say('hbN')}". Their main finding on models: "${say('hbNone')}"</p>`,
       `<p>Our arithmetic from the toy: the same attack gave ${of(s.asr[0], T.NB)} at the smallest budget and ${of(s.asr[2], T.NB)} at the largest we counted. A paper that changes the budget, the number of tokens read or the judge between its two rows has not compared two models. It has compared two setups.</p>`,
     ],

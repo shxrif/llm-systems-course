@@ -113,7 +113,7 @@ const steps = [
     body: [
       `<p>An agent that succeeds more often may cost more per try: more tool calls, longer reasoning, more tries inside the loop. Failed tries cost the same as good ones, so the fair price is ${raw(FORMULA.cost)}. Spend divided by successes.</p>`,
       `<p>Take agent mid in our toy (assumed): ${fmtInt(CANDS[1].tokens)} tokens per try and ${pct(CANDS[1].p)} success. ${EXPR.midCost} per success. On the course story (Qwen3-8B, one H100, one chat) a token costs at least ${f2(s.cost.stepMs)} ms to decode on the floor by our model (lessons 5.12 and 5.28). ${EXPR.midTime} = ${secs(s.cost.rows[1].sec)}.</p>`,
-      `<p>That is our arithmetic and a lower bound: it counts decoded tokens only, one chat at a time, and leaves out reading the prompt, tool latency and any model that plays the user. Real runs are bigger. The AI Agents That Matter paper notes that "${q('matCap')}"</p>`,
+      `<p>That is our arithmetic and a lower bound: it counts decoded tokens only, one chat at a time, and leaves out reading the prompt, tool latency and any model that plays the user. Real agent runs can be far bigger. The AI Agents That Matter paper notes that "${q('matCap')}"</p>`,
     ],
     callout: { kind: `insight`, text: `Cost per success = ${FORMULA.cost.split(`= `)[1]}. Failures are paid for too.` },
     changes: [[`+`, `tokens and time per success`]], metrics: chips(`spend per win`, `counting only wins`, `log every try`),
@@ -122,7 +122,7 @@ const steps = [
   {
     short: `Frontier`, chapter: `concept`, title: `Compare on cost and success together`,
     body: [
-      `<p>The same paper argues "${q('matCost')}" Its test: "${q('matPareto')}". That set of agents is the <b>Pareto frontier</b>: nobody on it is beaten on both axes.</p>`,
+      `<p>The same paper argues "${q('matCost')}" Its test: "${q('matPareto')}". That set of agents is the <b>Pareto frontier</b>: nobody on it is beaten on both axes. (The paper says "significantly" and also keeps the frontier convex. Our toy numbers are exact, and by our arithmetic the three frontier agents all sit on the convex hull.)</p>`,
       `<p>In our toy the frontier is ${s.cost.frontier.join(`, `)}. Agent wasteful has the same ${pct(CANDS[3].p)} success as mid but uses ${times(s.wasteX, 0)} the tokens, so it is off the frontier and you can drop it. Between small, mid and large no choice is wrong by the numbers: it depends on what a failed task costs you.</p>`,
       `<p>The authors write: "${q('matBase')}" (code tasks, with cost counted). Their method: "${q('matRuns')}", so each point is an average, not one lucky run.</p>`,
     ],
@@ -135,7 +135,7 @@ const steps = [
     body: [
       `<p>The ABC paper names two things a benchmark must get right. "${q('abcOutcome')}" And "${q('abcTask')}" The authors report: "${q('abcTen')}".</p>`,
       `<p>Examples from the paper. SWE-bench Verified grades a code fix by unit tests: "${q('abcSwe')}". In tau-bench, some tasks check text by substring, so "${q('abcDump')}". In SWE-Lancer, where the agent can run code and write files, "${q('abcLancer')}".</p>`,
-      `<p>Their overall finding: "${q('abc80')}". When they applied the checklist to one benchmark, "${q('abcFix')}"</p>`,
+      `<p>Their overall finding: "${q('abc80')}". When they applied the checklist to CVE-Bench, a benchmark with a complex evaluation design, "${q('abcFix')}"</p>`,
       `<p>Our reading: you do not need to run a paper's checklist to learn from it. Read a handful of passing runs by hand, ask whether the pass means the task was done, and ask whether the agent could reach the answer or the tests.</p>`,
     ],
     callout: { kind: `warn`, text: `A benchmark score is only as good as its grader. Read some passing runs yourself.` },

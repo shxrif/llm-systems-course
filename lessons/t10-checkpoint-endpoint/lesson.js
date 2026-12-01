@@ -126,7 +126,7 @@ const steps = [
   {
     short: 'Defaults', chapter: 'concept', title: 'Sampling defaults travel with the weights',
     body: [
-      `<p>${raw('generation_config.json')} holds default sampling settings: temperature ${SAMPLING.think.temperature}, top-p ${SAMPLING.think.topP}, top-k ${SAMPLING.think.topK} (what these do: lesson 0.5). vLLM's model config describes its generation_config setting: it defaults to "auto", and then the "${say('vllmGenPath')}". A docstring in the same file lists the defaults as "${say('vllmGenAuto')}". Our reading: a request that sets no sampling fields gets these values. To ignore the file, start the server with ${raw(CMD.genCfg)}: "${say('vllmGenVllm')}"</p>`,
+      `<p>${raw('generation_config.json')} holds default sampling settings: temperature ${SAMPLING.think.temperature}, top-p ${SAMPLING.think.topP}, top-k ${SAMPLING.think.topK} (what these do: lesson 0.5). vLLM's model config describes its generation_config setting: it defaults to "auto", and then, in its words, "${say('vllmGenPath')}". A docstring in the same file lists the defaults as "${say('vllmGenAuto')}". Our reading: a request that sets no sampling fields gets these values. To ignore the file, start the server with ${raw(CMD.genCfg)}: "${say('vllmGenVllm')}"</p>`,
       `<p>The card gives two recipes. Thinking mode: "${say('cardThink')}" Non-thinking mode: "${say('cardPlain')}" The shipped file holds the first set only. So a service that turns thinking off and sends no sampling fields runs with the thinking-mode values (our reading), not with the card's advice for that mode.</p>`,
     ],
     callout: { kind: 'warn', text: 'Defaults in the repo become your endpoint\'s defaults. Set the ones you tested, and say so in the card.' },

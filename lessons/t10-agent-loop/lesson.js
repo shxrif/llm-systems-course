@@ -68,7 +68,7 @@ const steps = [
   {
     short: 'Tokens', chapter: 'concept', title: 'Tokens sent grow with the square of the length',
     body: [
-      `<p>Call number c re-sends everything from the c calls before it. Add the prompts up and you get ${raw(FORMULA.sent)}. For our task: ${raw(EXPR.sent)} = ${tok(s.ten.sent)} (our arithmetic). The model writes only ${tok(s.ten.written)}. Of the ${fmtInt(s.ten.sent)}, only ${fmtInt(s.ten.fresh)} are new (${raw(FORMULA.fresh)}); the other ${pct(s.ten.repeated)} are history sent again.</p>`,
+      `<p>Each call re-sends everything the earlier calls already carried, plus what they wrote and what their tools returned. Add the prompts up and you get ${raw(FORMULA.sent)}. For our task: ${raw(EXPR.sent)} = ${tok(s.ten.sent)} (our arithmetic). The model writes only ${tok(s.ten.written)}. Of the ${fmtInt(s.ten.sent)}, only ${fmtInt(s.ten.fresh)} are new (${raw(FORMULA.fresh)}); the other ${pct(s.ten.repeated)} are history sent again.</p>`,
       `<p>Double the task from ${s.grow[2].n} to ${s.grow[3].n} calls and the tokens sent grow ${times(s.doubled)}, not twice. At ${s.grow[4].n} calls the last prompt alone is ${tok(s.grow[4].last)}. Where you pay per input token, these repeats are what you pay for; whether a repeated token costs less is on your provider's price page.</p>`,
     ],
     callout: { kind: 'warn', text: 'A task twice as long sends more than twice the tokens, because every call re-sends all the calls before it.' },
@@ -80,7 +80,7 @@ const steps = [
     short: 'Cache', chapter: 'concept', title: 'The cache removes the re-reading, not the writing',
     body: [
       `<p>Re-reading a prompt the engine has already seen can be skipped. vLLM's prefix caching does this: "${say('apc')}" In an agent every call starts with the previous call's whole prompt, so the cache fits well (our reading). In Autellix's analysis of its agent workloads (their engine, not ours), "${say('within')}".</p>`,
-      `<p>What that saves in time is small. Floors by our model (lesson 5.12; the fewest seconds the H100 could take, real steps are slower): reading all ${s.n} prompts from scratch takes ${fmtS(s.t.cold)}; with each earlier prompt cached, only the new part is read and it takes ${fmtS(s.t.warm)}. Writing the ${tok(s.ten.written)} takes ${fmtS(s.t.write)}, one token at a time. So the cache saves ${fmtS(s.t.saved)} of a task that takes much longer (our arithmetic).</p>`,
+      `<p>What that saves in time is small. Floors by our model (lesson 5.12; the fewest seconds the H100 could take, real steps are slower): reading all ${s.n} prompts from scratch takes ${fmtS(s.t.cold)}; with each earlier prompt cached, only the new part is read and it takes ${fmtS(s.t.warm)} (this assumes the engine still holds the earlier prompt and the tokens written after it). Writing the ${tok(s.ten.written)} takes ${fmtS(s.t.write)}, one token at a time. So the cache saves ${fmtS(s.t.saved)} of a task that takes much longer (our arithmetic).</p>`,
       `<p>A cached prompt must still be there when the next call arrives, after the tool has run. Whether it is depends on the engine's memory and on how long the tool takes (lesson 5.16a).</p>`,
     ],
     callout: { kind: 'tip', text: 'Caching saves reading. Writing each token still costs its own step.' },
@@ -94,7 +94,7 @@ const steps = [
   {
     short: 'Time', chapter: 'concept', title: 'Where the seconds go',
     body: [
-      `<p>Autellix splits a program's time into three parts: waiting in the engine's queue, execution (the model's own work) and a third, in its words: "${say('interrupt')}" Our task has no queue (one task alone), so two parts remain.</p>`,
+      `<p>Autellix splits the time of a program that runs one call at a time into three parts: waiting in the engine's queue, execution (the model's own work) and a third, in its words: "${say('interrupt')}" Our task has no queue (one task alone), so two parts remain.</p>`,
       `<p>We assume each tool run takes ${fmtS(TOOL.s, 1)} (our assumption; a web fetch, a test run and a database query differ a lot). The task makes ${s.n} calls and so ${s.toolRuns} tool runs, since the last call writes the answer. Floors by our model: tools ${fmtS(s.t.tools)}, writing ${fmtS(s.t.write)}, reading with the cache warm ${fmtS(s.t.warm)}, together ${fmtS(s.t.totalWarm)}. Tools are ${pct(s.t.toolShare)}, writing ${pct(s.t.writeShare)}, reading ${pct(s.t.preShare)}.</p>`,
       `<p>Two things follow, and the first is our reading. A faster model helps only the writing share; a faster tool helps the largest one. And during each tool run the GPU is idle for this task, so a server with other work to do uses that time for it (lesson 5.16a). Real steps are slower than floors, and a busy server adds waiting, so the shares move.</p>`,
     ],
@@ -125,7 +125,7 @@ const steps = [
   {
     short: 'Stuck', chapter: 'concept', title: 'The task that never ends',
     body: [
-      `<p>A loop ends when the model writes an answer. Sometimes it does not. The ReAct authors name one failure: "${say('reactRepeat')}" (they call it a frequent error pattern of ReAct, in a failure analysis on question-answering tasks). Anthropic's advice for builders: "${say('stopCond')}"</p>`,
+      `<p>A loop ends when the model writes an answer. Sometimes it does not. The ReAct authors name one failure: "${say('reactRepeat')}" (they call it a frequent error pattern of ReAct, in their analysis of why answers succeed or fail). Anthropic's advice for builders: "${say('stopCond')}"</p>`,
       `<p>Each repeat is a full call with a longer prompt than the one before, so a stuck task gets more expensive with every call. Our toy: ${fmtInt(LOOP.runs)} tasks. In ${pct(STUCK)} of them the agent is stuck for good; the rest finish each call with ${pct(DONE)} chance. Both figures are our assumptions; we have no measured rate for them. A stuck task cut at ${c40.cap} calls sends ${tok(c40.stuckTask)}. A task that finishes in ${s.doneCalls} calls sends ${tok(s.okTask)} (our arithmetic). One stuck task costs about as much as ${fmtInt(s.stuckEquiv)} good ones.</p>`,
       `<p>The same post warns: "${say('higherCosts')}"</p>`,
     ],
@@ -141,13 +141,13 @@ const steps = [
     short: 'The cap', chapter: 'concept', title: 'Choosing the cap',
     body: [
       `<p>A <b>cap</b> ends any task after a set number of calls. Too low and it cuts off tasks that would have finished. Too high and stuck tasks run long. In our toy, a cap of ${c5.cap} finishes ${pct(c5.finished)} of the tasks, ${c10.cap} finishes ${pct(c10.finished)}, ${c20.cap} finishes ${pct(c20.finished)} and ${c40.cap} finishes ${pct(c40.finished)}.</p>`,
-      `<p>Going from ${c20.cap} to ${c40.cap} adds ${pct(s.capGain, 1)} of all tasks to the finished ones and multiplies the tokens sent per finished task by ${times(s.capCost)}, because each stuck task now sends ${times(s.stuckGrow)} the tokens, and stuck tasks make up ${pct(c40.stuckShare)} of all tokens sent at the higher cap. The numbers belong to the toy, but the pattern is the one to look for in your own logs: where does another call stop buying finished tasks?</p>`,
-      `<p>The ReAct authors set their caps for a similar reason: "${say('reactCap')}". Their footnote, on trajectories with a correct final answer: "${say('reactUsed')}" Their tasks are short question answering; a coding agent will want a different number, and only your own logs say which.</p>`,
+      `<p>Going from ${c20.cap} to ${c40.cap} adds ${pct(s.capGain, 1)} points to the share of tasks that finish and multiplies the tokens sent per finished task by ${times(s.capCost)}, because each stuck task now sends ${times(s.stuckGrow)} the tokens, and stuck tasks make up ${pct(c40.stuckShare)} of all tokens sent at the higher cap. The numbers belong to the toy, but the pattern is the one to look for in your own logs: where does another call stop buying finished tasks?</p>`,
+      `<p>The ReAct authors also cap the steps, for a different use: if ReAct has not answered within the cap, they fall back to another method. They chose the cap this way: "${say('reactCap')}". Their footnote, on trajectories with a correct final answer: "${say('reactUsed')}" Their tasks are short question answering; a coding agent will want a different number, and only your own logs say which.</p>`,
     ],
     callout: { kind: 'tip', text: 'Pick the cap from your own failed tasks: replay them with different caps and see where finished tasks stop growing.' },
-    changes: [['~', `cap ${c20.cap} → ${c40.cap}: ${times(s.capCost)} the cost per finished task`]], metrics: chips('the cap', `${times(s.capCost)} per finished`, `${pct(s.capGain, 1)} more finished`),
+    changes: [['~', `cap ${c20.cap} → ${c40.cap}: ${times(s.capCost)} the cost per finished task`]], metrics: chips('the cap', `${times(s.capCost)} per finished`, `${pct(s.capGain, 1)} pts finished`),
     scene: () => tableCard('Tokens per finished task, by cap (toy)', [['cap', 14, 'start'], ['finished', 200, 'end'], ['per finished task', 406, 'end']],
-      s.loop.map((r) => [String(r.cap), pct(r.finished, 1), fmtInt(Math.round(r.perFinished))]), `${pct(s.capGain, 1)} more tasks, ${times(s.capCost)} the cost`, 3),
+      s.loop.map((r) => [String(r.cap), pct(r.finished, 1), fmtInt(Math.round(r.perFinished))]), `${pct(s.capGain, 1)} pts more, ${times(s.capCost)} the cost`, 3),
   },
   {
     short: 'The log', chapter: 'concept', title: 'The number to watch is cost per finished task',

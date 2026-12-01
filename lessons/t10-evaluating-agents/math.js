@@ -159,7 +159,7 @@ export const WORK = {
 
 export const DEEPER = [
   { title: 'tau-bench (arXiv 2406.12045)', url: SOURCES.tau.url, why: 'The paper that grades a conversation by the database it leaves behind, and that defines pass^k. Read its reward section and its failure breakdown.' },
-  { title: 'Establishing Best Practices for Building Rigorous Agentic Benchmarks (arXiv 2507.02825)', url: SOURCES.abc.url, why: 'A checklist of what makes a pass mean something, with a case study of each flaw it found in ten benchmarks.' },
+  { title: 'Establishing Best Practices for Building Rigorous Agentic Benchmarks (arXiv 2507.02825)', url: SOURCES.abc.url, why: 'A checklist of what makes a pass mean something, with the flaws it found in ten benchmarks, including tau-bench.' },
   { title: 'AI Agents That Matter (arXiv 2407.01502)', url: SOURCES.matter.url, why: 'Why accuracy alone misleads and how to compare agents on cost and accuracy together.' },
 ];
 

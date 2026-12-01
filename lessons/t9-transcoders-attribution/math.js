@@ -101,7 +101,7 @@ export const PAPER = {
   pruneFactor: 10, pruneDrop: 20,                       // pruning: ten times fewer nodes for 20% lower completeness
   blind: { n: 50, layer: 15, tc: [41, 8, 1], sae: [38, 8, 4] },    // Dunefsky et al., Table 1, Pythia-410M layer 15
   tokensM: 3.2,                                          // Dunefsky et al.: 3.2M tokens of OpenWebText for the evaluation
-  cost: { small: { hours: 210 }, big: { hours: 3844 } },   // methods paper, Gemma 2 2B and 9B, estimates of H100 hours
+  cost: { small: { hours: 210, feats: 2, tokens: 1 }, big: { hours: 3844, feats: 5, tokens: 3 }, eff: 50 },   // methods paper, Gemma 2 2B and 9B: features (millions), train tokens (billions), H100 hours at 50% flops efficiency
 };
 
 export function story() {
@@ -173,14 +173,18 @@ export const Q = {
   validate: ['We can validate the claims of an attribution graph by performing feature perturbations in the underlying model, and checking if the effects on downstream features or on the model outputs match our predictions based on the graph.', METH],
   coarse: ['However, the degree of validation we have provided is very coarse.', METH],
   mechFaith: ['there is no guarantee that it does so via the same mechanisms', METH],
-  errPop: ['which provide input to other nodes but receive no input themselves', METH],
+  errPop: ['provide input to other nodes but receive no input themselves', METH],
   errObscure: ['in some cases error nodes completely obscure what the model is doing.', METH],
   partial: ["the circuits we have described are only a partial description of the model's computation", METH],
   inactive: ['By default, our attribution graphs do not allow us to answer such questions, because they only display active features.', METH],
   sally: ['The induction head attends to "Sally" because it was preceded by "Aunt" , which matches the present token.', METH],
   cost: ['On the 2B parameter model, a run with 2M features and 1B train tokens would require 3.8e20 training flops (roughly 210 H100 hours at 50% flops efficiency). On the 9B parameter model a run with 5M features and 3B train tokens would require 6.9e21 training flops (roughly 3,844 H100 hours at 50% flops efficiency).', METH],
   layers: ['of an 18-layer language model', METH],
-  dallas: ['We can see and manipulate its representation of the intermediate Texas step.', BIO],
+  smallModel: ['a small 18-layer transformer model', METH],
+  completeness: ["measures the fraction of input edges (weighted by the target node's logit influence score) that come from feature or embedding nodes rather than error nodes.", METH],
+  dunShuffle: ['the features from both the SAE and the transcoder were randomly shuffled', DUN],
+  dunPatch: ['causal patching (which inherently only gives information about local MLP behavior on a single input)', DUN],
+  dallas: ['We can see and manipulate its representation of the intermediate Texas step.', METH],
   quarter: ["our attribution graphs provide us with satisfying insight for about a quarter of the prompts we've tried", BIO],
   smallFraction: ['even in our successful case studies, the discoveries we highlight here only capture a small fraction of the mechanisms of the model', BIO],
   confidence: ['If the effects are consistent with what our attribution graph predicts, we gain confidence that the graph is capturing real (though potentially incomplete) mechanisms within the model.', BIO],
@@ -199,7 +203,7 @@ export const WORK = {
   rows: [
     { want: 'Know what the graph is a graph of.', do: 'Write down the model, the prompt, the target token, the dictionary that replaced the MLPs, and which parts were frozen (attention patterns, normalisation).', check: 'A graph is a claim about one prompt and one replacement model; if any of those is missing from the note, the graph cannot be checked.' },
     { want: 'See how much the replacement model gets wrong.', do: 'Read off the error nodes: how big they are compared with the feature nodes, and how much of the path to the output goes through them.', check: 'A large error share means the graph describes only part of the computation.' },
-    { want: 'Test the arrows you care about.', do: 'Remove or boost one feature in the real model and compare the change with what the graph predicts, before you pick the feature labels.', check: 'Predictions that match in sign but not in size are a weaker result than they look.' },
+    { want: 'Test the arrows you care about.', do: 'Remove or boost one feature in the real model and compare the change with what the graph predicts, and note the size of the change, not only its sign.', check: 'Predictions that match in sign but not in size are a weaker result than they look.' },
     { want: 'Look for what a graph cannot show.', do: 'Ask whether the behaviour depends on where attention looks, on a feature that stayed off, or on a group of features that fire together.', check: 'If it does, a graph of active features and frozen attention may miss the main story.' },
     { want: 'Count the prompts, not the best graph.', do: 'Try several prompts on the same behaviour and say how many gave a clear picture.', check: 'Report the failures next to the success you show.' },
   ],
@@ -223,6 +227,6 @@ export function quiz() {
     { q: `We removed the feature with the biggest positive edge. The graph and the real model agreed on the sign for ${s.signs} of ${s.vocab} tokens. Is the graph validated?`,
       a: `Not fully. For the worst token (${f.t}) the graph said ${sg(f.abl.repl)} and the model did ${sg(f.abl.real)}: a gap of ${f2(f.abl.gap)}. The graph holds the error node fixed while the real MLP recomputes. The methods paper calls its own validation coarse (it perturbs groups of features and picks the layer with the largest effect), and agreement in sign is easier than agreement in size.` },
     { q: 'Name two things an attribution graph of active features and frozen attention can miss.',
-      a: `Why attention looked where it did (the graph keeps the value paths but not the query-key circuits) and features that stayed off because others suppressed them. The methods paper also lists error nodes that hide the story, features at the wrong level of detail, and the replacement model using different mechanisms from the real one.` },
+      a: `Why attention looked where it did (the graph keeps the value paths but not the query-key circuits) and features that stayed off because others suppressed them. The methods paper also lists error nodes that hide the story, features at the wrong level of abstraction, and the replacement model using different mechanisms from the real one.` },
   ];
 }

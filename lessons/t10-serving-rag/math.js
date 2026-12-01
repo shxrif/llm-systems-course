@@ -84,8 +84,8 @@ export function toy() {
 }
 
 // ---- what other people measured (their setups, named in the lesson) ----------------------------------------------------------------
-export const LITM = { few: 20, many: 50 };                                // Lost in the Middle, section 5: 20 against 50 retrieved documents (NaturalQuestions-Open, 2023 models)
-export const STALE = { match2016: 0.70, match2018: 0.68, mis2018on2016: 0.12, mis2016on2018: 0.04 };   // RAG paper, index hot-swapping: 82 world leaders, Wikipedia dumps of Dec 2016 and Dec 2018
+export const LITM = { few: 20, many: 50, year: 2023 };                                // Lost in the Middle, section 5: 20 against 50 retrieved documents (NaturalQuestions-Open, 2023 models)
+export const STALE = { match2016: 0.70, match2018: 0.68, mis2018on2016: 0.12, mis2016on2018: 0.04, leaders: 82 };   // RAG paper, index hot-swapping: 82 world leaders, Wikipedia dumps of Dec 2016 and Dec 2018
 
 function toyStep() {
   const r = toy().rows, a = r[2], b = r[4];
@@ -107,7 +107,7 @@ export function story() {
     pool: kvPool(), perChat: (P + RAG.answer) * PER_TOK, fit: chatsFit(P), fit0: chatsFit(PLAIN), fitX: chatsFit(PLAIN) / chatsFit(P),
     perTok: PER_TOK, kneeTokens: Math.round(((M.weightBytes / BW) * denseFlops()) / (2 * layerParams(M))),
     toy: toy(), toyStep: toyStep(), retrievalFloorS: qv.s + scanFloorS(RAG.corpus, EMB.dim),
-    ttftS: qv.s + scanFloorS(RAG.corpus, EMB.dim) + pf.s, ttftRerankS: qv.s + scanFloorS(RAG.corpus, EMB.dim) + rr.s + pf.s,
+    prefillAddedS: pf.s - pf0.s, ttftS: qv.s + scanFloorS(RAG.corpus, EMB.dim) + pf.s, ttftRerankS: qv.s + scanFloorS(RAG.corpus, EMB.dim) + rr.s + pf.s,
   };
 }
 
@@ -119,6 +119,7 @@ export const fmtMB = (b, d = 1) => `${(b / 1e6).toFixed(d)} MB`;
 export const fmtGF = (f, d = 2) => `${(f / 1e12).toFixed(d)} teraFLOPs`;
 export const times = (x, d = 1) => `${x.toFixed(d)}×`;
 export const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
+export const pts = (x) => `${(x * 100).toFixed(1)} points`;
 export const FORMULA = {
   prompt: 'prompt tokens = system prompt + k × chunk size + question part',
   scan: 'index bytes = chunks × 4 bytes × dimensions',
@@ -150,6 +151,7 @@ export const Q = {
   litmFifty: ['using 50 documents instead of 20 retrieved documents only marginally improves performance', LM],
   litmOrder: ['the distractor documents are presented in order of decreasing relevance.', LM],
   staleMatch: ['RAG answers 70% correctly using the 2016 index for 2016 world leaders and 68% using the 2018 index for 2018 world leaders.', RP],
+  staleSet: ['We prepare a list of 82 world leaders who had changed between these dates', RP],
   staleMismatch: ['(12% with the 2018 index and 2016 leaders, 4% with the 2016 index and 2018 leaders).', RP],
   apc: ['so that a new query can directly reuse the KV cache if it shares the same prefix with one of the existing queries', T + 'vllm-v0.34.0-docs-automatic_prefix_caching.md'],
   bandwidth: ['GPU Memory Bandwidth 3.35TB/s 3.9TB/s', T + 'nvidia-h100.txt'],
@@ -192,10 +194,10 @@ export function quiz() {
     { q: `The bot's prompt without retrieval is ${fmtInt(s.PLAIN)} tokens. With ${RAG.k} chunks of ${fmtInt(RAG.chunk)} tokens it is how long, and what does that do to the prefill floor?`,
       a: `${EXPR.prompt} tokens. The prefill floor goes from ${fmtMs(s.pf0.s)} to ${fmtMs(s.pf.s)}, ${times(s.prefillX)} (our arithmetic on the lesson 5.12 floor).` },
     { q: 'Embedding the question and searching the index take microseconds to a millisecond in our floor model. Why is that not the bill to worry about?',
-      a: `The query pass floors at ${fmtUs(s.qv.s)} and a scan of ${fmtInt(RAG.corpus)} chunks at ${fmtMs(s.scanS)}, but the added prompt makes the prefill floor ${fmtMs(s.pf.s - s.pf0.s)} longer. The retrieved text costs more than finding it. Real calls add launch and network time we did not measure.` },
+      a: `The query pass floors at ${fmtUs(s.qv.s)} and a scan of ${fmtInt(RAG.corpus)} chunks at ${fmtMs(s.scanS)}, but the added prompt makes the prefill floor ${fmtMs(s.prefillAddedS)} longer. The retrieved text costs more than finding it. Real calls add launch and network time we did not measure.` },
     { q: `Why does the index matter to the KV cache if it sits on the GPU?`,
       a: `It takes memory the cache would use. ${EXPR.index} is ${fmtGB(s.idx)}, about ${fmtInt(s.idxTokens)} tokens of cache for Qwen3-8B.` },
-    { q: `In the toy, fetching ${t[2].k} chunks finds the right one ${pct(t[2].recall)} of the time, and ${t[4].k} chunks ${pct(t[4].recall)}. What does the second cost?`,
+    { q: `In the toy, fetching ${t[2].k} chunks finds the right one ${pct(t[2].recall, 1)} of the time, and ${t[4].k} chunks ${pct(t[4].recall, 1)}. What does the second cost?`,
       a: `The prompt grows from ${fmtInt(t[2].P)} to ${fmtInt(t[4].P)} tokens and the prefill floor from ${fmtMs(t[2].prefillS)} to ${fmtMs(t[4].prefillS)}. It is a toy: real recall depends on the embedding model and the questions.` },
     { q: 'The right chunk is in the prompt. Can the answer still be wrong?',
       a: `Yes. The Lost in the Middle tests found quality highest when the relevant passage was at the start or end, and lower in the middle. In their open-domain test, ${LITM.many} documents instead of ${LITM.few} helped only marginally. Our reading: fetching more is not free insurance.` },

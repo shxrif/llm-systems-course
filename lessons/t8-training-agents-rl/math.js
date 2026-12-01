@@ -151,7 +151,7 @@ export const FORMULA = {
   busy: 'engine busy share = (decode seconds + prefill seconds) ÷ seconds of the slowest episode',
   shaped: 'shaped reward = outcome + weight × valid calls',
   even: 'break-even weight = success rate ÷ (call budget − calls a random policy makes)',
-  train: 'train time = 6 × parameters × tokens ÷ peak FLOPS',
+  train: 'train time = 6 × non-embedding parameters × tokens ÷ peak FLOPS',
 };
 export const CMD = {
   env: 'GRPOTrainer(model=..., environment_factory=MyEnv)',

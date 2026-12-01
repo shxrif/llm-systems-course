@@ -6,8 +6,7 @@ import { fmtInt } from '../chunking/math.js';
 export { fmtInt };
 export const CHECKED = '1 Dec 2026';
 export const MODEL = 'Qwen3-8B';
-export const TF = 'v5.24.1', VLLM = 'v0.34.0';
-export const RNG = { mul: 48271, mod: 2147483647 };   // Park-Miller; the demo below is deterministic and does not draw from it
+export const TF = 'v5.24.1', VLLM = 'v0.34.0';   // transformers docs tag; vLLM tag
 
 // ---- the running example: one chat, two tools (the transformers docs' own weather example) -----------------------------
 export const SYSTEM = 'You are a bot that responds to weather queries. You should reply with the unit used in the queried location.';
@@ -65,7 +64,7 @@ export function render(messages, tools, { thinkOff = false } = {}) {
 }
 export const MSG1 = [{ role: 'system', content: SYSTEM }, { role: 'user', content: USER }];
 export const MSG2 = [...MSG1, { role: 'assistant', content: '', tool_calls: [{ type: 'function', function: CALL }] }, { role: 'tool', content: TOOL_RESULT }];
-export const TOK = { call: 151657, callEnd: 151658, resp: 151665, respEnd: 151666, think: 151667, thinkEnd: 151668 };   // tokenizer_config.json
+export const TOK = { call: 151657, callEnd: 151658 };   // tokenizer_config.json
 
 // ---- what the server does with the model's text: the Hermes parser's regex and its fallback, then our own checks ------------
 export const RE_SRC = '<tool_call>(.*?)</tool_call>|<tool_call>(.*)';
@@ -112,9 +111,9 @@ export const CASES = [
 ];
 export function judge(text) {
   const p = parse(text);
-  if (!p.called) return { cat: 'text', n: 0, why: p.why };
+  if (!p.called) return { cat: 'text', calls: 0, why: p.why };
   const cats = p.calls.map((c) => check(c));
-  return { cat: cats.find((c) => c !== 'ok') || 'ok', n: p.calls.length, why: '' };
+  return { cat: cats.find((c) => c !== 'ok') || 'ok', calls: p.calls.length, why: '' };
 }
 export const P_CALL = [0.99, 0.95, 0.90];   // chances that one call is fine: ours to try, not measured
 export const N_CALLS = [1, 3, 5, 10];       // calls in one task
@@ -136,25 +135,15 @@ export function story() {
 }
 
 // ---- training numbers from the two papers --------------------------------------------------------------------------------
-export const TFORMER = { params: '6.7B', sample: 0.05, keep: 1.0, positions: 5, calls: 5 };      // Toolformer, appendix: tau_s, tau_f, k, m
-export const GORILLA = { torch: 94, tensor: 696 };                                               // API calls in the Torch Hub and TensorHub parts
+export const TFORMER = { year: 2023, billions: 6.7, sample: 0.05, keep: 1.0, positions: 5, calls: 5 };   // Toolformer v1 (9 Feb 2023); appendix: sampling threshold, keep threshold, top positions, calls per position
+export const GORILLA = { year: 2023, hf: 925 };                                                          // Gorilla v1 (24 May 2023)
 export const GTAB = { gpt4: { right: 38.70, invented: 36.55, wrongApi: 24.7 }, gorilla: { right: 59.13, invented: 6.98, wrongApi: 33.87 } };   // Table 1, Torch Hub, zero-shot
 
 // ---- formatting ---------------------------------------------------------------------------------------------------------
 export const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
-export const f1 = (x) => x.toFixed(1);
-export const CMD = {
-  flags: '--enable-auto-tool-choice --tool-call-parser hermes',
-  choice: 'tool_choice',
-  strictFlag: '--tool-strict-level function',
-  regex: RE_SRC,
-  apply: 'apply_chat_template(messages, tools=tools, add_generation_prompt=True)',
-};
+export const f1 = (x) => (Math.round(x * 10 + 1e-9) / 10).toFixed(1);   // round half up, so 36.55 shows as 36.6
+export const CMD = { strictFlag: '--tool-strict-level function' };
 export const FORMULA = { compound: 'chance that one call is fine ^ calls in the task' };
-export const EXPR = {
-  tools: 'characters of the full prompt - characters of the prompt without tools',
-  req: 'second prompt characters = first prompt characters + call + result',
-};
 
 // ---- quotes: [text, file under sources/] ----
 const D = 't10-tool-calling/', DOC = D + 'tf-v5.24.1-chat_extras.md', AC = D + 'agents-course-unit1-tools.mdx', TPLF = D + 'qwen3-8b-chat_template.jinja';
@@ -184,16 +173,11 @@ export const Q = {
   idCall: ['"151657": { "content": "<tool_call>",', TC],
   notSpecial: ['"151657": { "content": "<tool_call>", "lstrip": false, "normalized": false, "rstrip": false, "single_word": false, "special": false }', TC],
   idCallEnd: ['"151658": { "content": "</tool_call>",', TC],
-  idResp: ['"151665": { "content": "<tool_response>",', TC],
-  idRespEnd: ['"151666": { "content": "</tool_response>",', TC],
-  idThink: ['"151667": { "content": "<think>",', TC],
-  idThinkEnd: ['"151668": { "content": "</think>",', TC],
   regex: ['r"<tool_call>(.*?)</tool_call>|<tool_call>(.*)", re.DOTALL', HP],
   hermesLog: ['logger.exception("Error in extracting tool call from response.")', HP],
   hermesBack: ['tools_called=False, tool_calls=[], content=model_output', HP],
   argsString: ['function call args are JSON but as a string', HP],
   skipSpecial: ['request.skip_special_tokens = False', HP],
-  skipWhy: ['do not skip special tokens because the tool_call tokens are', HP],
   qwenHermes: ['We recommend using Hermes-style tool use for Qwen3 to maximize function calling performance.', QD],
   qwenTemplate: ['For Qwen3, the chat template in tokenizer_config.json has already included support for the Hermes-style tool use.', QD],
   qwenServe: ['vllm serve Qwen/Qwen3-8B --enable-auto-tool-choice --tool-call-parser hermes --reasoning-parser deepseek_r1', QD],
@@ -205,22 +189,19 @@ export const Q = {
   autoLeak: ['the model generates tool calls without any grammar and malformed markup can leak into the response.', VD],
   strictFloor: ['The `--tool-strict-level` option lets the server operator raise the floor for every request that carries tools, independently of what the client declares', VD],
   llamaSmall: ["Llama's smaller models frequently fail to emit tool calls in the correct format.", VD],
-  caller: ["Remember that it's the caller's responsibility to:", VD],
   qwenThink: ['The reasoning feature for the Qwen3 series is enabled by default.', 'structured/vllm/vllm-v0.34.0-docs-features-reasoning_outputs.md'],
   tfIdea: ['we let a LM annotate a huge language modeling dataset with potential API calls.', TFP],
   tfSelf: ['We then use a self-supervised loss to determine which of these API calls actually help the model in predicting future tokens.', TFP],
   tfFinetune: ['Finally, we finetune the LM itself on the API calls that it considers useful.', TFP],
   tfHelpful: ['an API call is helpful to M if providing it with both the input and the output of this call makes it easier for the model to predict future tokens, compared to not receiving the API call at all, or receiving only its input.', TFP],
   tfKeep: ['we keep API calls if they reduce the loss by at least 1.0.', TFP],
-  tfSample: ['we only make API calls at positions where the probability of the <API> token is at least 5%', TFP],
-  tfModel: ['6.7B parameter GPT-J model', TFP],
-  tfNoise: ['some amount of noise in the API calls that are not filtered can actually be useful as it forces the model finetuned on', TFP],
   gFine: ['We then finetune Gorilla, a LLaMA-7B-based model with document retrieval using our dataset.', GP],
   gSize: ['We exhaustively include every API call in TorchHub (94 API calls) and TensorHub (696 API calls)', GP],
   gHallu: ['We define a hallucination as an API call that is not a sub-tree of any API in the database', GP],
   gError: ['This form of hallucination is distinct from invoking an API incorrectly which we instead define as an error.', GP],
   gGpt4: ['GPT-4 (0-shot) 38.70 36.55 24.7', GP],
   gGorilla: ['Gorilla (0-shot) 59.13 6.98 33.87', GP],
+  gHf: ['we choose the most downloaded 20 models per task category (in a total of 925)', GP],
   gBase: ['we use the gpt-4-0314 checkpoint', GP],
   gAst: ['we adopt the AST tree-matching strategy', GP],
 };
@@ -265,10 +246,10 @@ export function quiz() {
     { q: `Where do the tool definitions live when you serve ${MODEL}?`,
       a: `In the prompt. The chat template writes each tool's schema between tools tags in the system turn. In our rendering the tools add ${fmtInt(s.len.tools)} characters to a ${fmtInt(s.len.none)}-character prompt, and every request pays for them again.` },
     { q: 'A tool_choice of auto is set and the model writes a call with a trailing comma. What reaches your code?',
-      a: `Probably nothing. The Hermes parser catches the JSON error and hands back the whole text as plain content with no tool call, so your code sees an ordinary reply that still has the call tags in it. In our ${s.total} hand-written outputs, ${s.cat.text} end up as plain text this way.` },
+      a: `No tool call. The Hermes parser catches the JSON error and hands back the whole text as plain content with no tool call, so your code sees an ordinary reply that still has the call tags in it. In our ${s.total} hand-written outputs, ${s.cat.text} end up as plain text this way.` },
     { q: 'Which failures can a schema check catch, and which cannot?',
       a: `It catches an unknown tool and bad arguments (${s.cat.unknown + s.cat.args} of our ${s.total} outputs). It cannot catch a call that fits the schema but asks for the wrong thing: our check accepts ${s.accepted} outputs and only ${s.right} are right.` },
     { q: 'One call is fine nine times in ten. A task needs five calls in a row. How often does it go through?',
-      a: `${FORMULA.compound}: ${pct(compound(0.90, 5))} if failures are independent (our arithmetic; real failures may not be).` },
+      a: `The chance is ${FORMULA.compound}, so ${pct(compound(0.90, 5))} if failures are independent (our arithmetic; real failures may not be).` },
   ];
 }

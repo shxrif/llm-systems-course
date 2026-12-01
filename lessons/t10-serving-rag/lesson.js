@@ -1,8 +1,8 @@
 // Lesson 10.7: serving RAG. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t10-serving-rag.mjs fails if one is).
 import {
-  story, quiz, say, EXPR, FORMULA, RAG, EMB, TOY, LITM, VERSION, BW_TBS, FLOAT_BYTES, PER_TOK, BLOCK,
-  SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMs, fmtUs, fmtGB, fmtMB, times, pct,
+  story, quiz, say, EXPR, FORMULA, RAG, EMB, TOY, LITM, STALE, VERSION, BW_TBS, FLOAT_BYTES, PER_TOK, BLOCK,
+  SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMs, fmtUs, fmtGB, fmtMB, times, pct, pts,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -14,7 +14,6 @@ const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const code = (k) => `<code>${esc(say(k))}</code>`;
 const chips = (where, cost, result) => ({ where: metric(where, 'where it happens'), cost: metric(cost, 'what it costs'), result: metric(result, 'what you get') });
 const sec = (x) => `${x.toFixed(1)} s`;
-const pts = (x) => `${(x * 100).toFixed(1)} points`;
 
 const steps = [
   {
@@ -38,7 +37,7 @@ const steps = [
     short: 'Embed', chapter: 'concept', title: 'Embedding the question is the small job',
     body: [
       `<p>An <b>embedding model</b> turns text into a <b>vector</b>, a list of numbers, so that texts with similar meaning get nearby vectors (lesson 10.6). The cookbook uses ${EMB.name}. Its config sets a maximum input of ${EMB.maxLen} tokens, and the cookbook warns what follows: ${code('cookTrunc')} Chunks must fit the embedder, not only the reader.</p>`,
-      `<p>Our arithmetic from that config: ${EMB.layers} layers, hidden size ${EMB.hidden}, ${fmtInt(s.mm)} weights that take part in the multiplications. ${FORMULA.flops}. A ${RAG.queryTokens}-token question (our assumption) needs about ${fmtUs(s.qv.computeS)} of multiplying at the H100's dense BF16 rate (the page lists the same rate for FP16). Reading the model's ${fmtMB(EMB.params * EMB.bytes)} of weights takes ${fmtUs(s.qv.memoryS)}, so the floor is ${fmtUs(s.qv.s)} and the step is ${s.qv.bound}-bound.</p>`,
+      `<p>Our arithmetic from that config: ${EMB.layers} layers, hidden size ${EMB.hidden}, ${fmtInt(s.mm)} weights that take part in the multiplications. Rule of thumb: ${FORMULA.flops}. A ${RAG.queryTokens}-token question (our assumption) needs about ${fmtUs(s.qv.computeS)} of multiplying at the H100's dense BF16 rate (half of the page's with-sparsity figure, our arithmetic). Reading the model's ${fmtMB(EMB.params * EMB.bytes)} of weights takes ${fmtUs(s.qv.memoryS)}, so the floor is ${fmtUs(s.qv.s)} and the step is ${s.qv.bound}-bound.</p>`,
       `<p>The chunks are embedded ahead of time. One chunk of ${fmtInt(RAG.chunk)} tokens floors at ${fmtUs(s.doc.s)}, so ${fmtInt(RAG.corpus)} chunks floor at ${sec(s.corpusDocFloorS)}. That is a floor: real indexing is slower and we did not time it.</p>`,
     ],
     callout: { kind: 'insight', text: 'On the GPU, embedding the question has a floor of tens of microseconds. It is not the bill.' },
@@ -54,7 +53,7 @@ const steps = [
     body: [
       `<p>The <b>index</b> stores one vector per chunk. The simplest kind, a flat index, compares the question's vector with every stored vector. FAISS (a vector search library) lists it as ${code('faissFlat')} That is ${FLOAT_BYTES} bytes per number: ${FORMULA.scan}. For our example corpus (an assumption) of ${fmtInt(RAG.corpus)} chunks and ${EMB.dim} numbers each: ${EXPR.index}.</p>`,
       `<p>Reading that once from H100 memory at ${BW_TBS} TB/s floors at ${fmtMs(s.scanS)}, if the index sits on the GPU (our arithmetic). On a CPU or in a separate service the time depends on that machine and the network, and we did not measure it. Indexes that skip most vectors exist; FAISS marks the graph-based one as ${code('faissHnsw')} The last column says it is not exhaustive: it can miss the true nearest chunk.</p>`,
-      `<p>A GPU index also takes memory. ${fmtGB(s.idx)} is the same as ${fmtInt(s.idxTokens)} tokens of KV cache for Qwen3-8B (lesson 5.7), ${pct(s.idxShare, 1)} of the room left after the weights.</p>`,
+      `<p>A GPU index also takes memory. ${fmtGB(s.idx)} is the same as ${fmtInt(s.idxTokens)} tokens of KV cache (the saved attention numbers of each token) for Qwen3-8B (lesson 5.7), ${pct(s.idxShare, 1)} of the room left after the weights.</p>`,
     ],
     callout: { kind: 'warn', text: 'An index kept on the GPU is paid for in KV cache: fewer chats fit.' },
     changes: [['+', `${fmtGB(s.idx)} of index`]], metrics: chips('index', `${fmtGB(s.idx)} to hold`, `${fmtMs(s.scanS)} to scan`),
@@ -84,9 +83,9 @@ const steps = [
   {
     short: 'Prompt', chapter: 'concept', title: 'The big cost: a much longer prompt',
     body: [
-      `<p>Retrieved text becomes prompt text. ${FORMULA.prompt}: ${EXPR.prompt}. The same bot with no retrieval has ${fmtInt(s.PLAIN)} tokens (system prompt and question part from lesson 5.24's bot). ${pct(s.retrievedShare)} of the new prompt is retrieved text.</p>`,
+      `<p>Retrieved text becomes prompt text. In words: ${FORMULA.prompt}. For our bot: ${EXPR.prompt}. The same bot with no retrieval has ${fmtInt(s.PLAIN)} tokens (system prompt and question part from lesson 5.24's bot). ${pct(s.retrievedShare)} of the new prompt is retrieved text.</p>`,
       `<p><b>Prefill</b> is the engine reading the whole prompt before it can write the first answer token. Below about ${fmtInt(s.kneeTokens)} tokens the floor is set by reading the weights; above it, by multiplying (lesson 5.12). Our floors: ${fmtMs(s.pf0.s)} without retrieval, ${fmtMs(s.pf.s)} with it, ${times(s.prefillX)} more.</p>`,
-      `<p>Time to first token floor for one request: embed, scan and prefill add up to ${fmtMs(s.ttftS)}; with the reranker, ${fmtMs(s.ttftRerankS)}. The embedding and the scan are ${pct(s.retrievalFloorS / s.ttftS, 1)} of the first number. What the lookup adds to time to first token is mostly the longer prompt, not the search. If the index is a network call away, add that call: we did not measure it.</p>`,
+      `<p>Time to first token floor for one request: embed, scan and prefill add up to ${fmtMs(s.ttftS)}; with the reranker, ${fmtMs(s.ttftRerankS)}. The embedding and the scan are ${pct(s.retrievalFloorS / s.ttftS, 1)} of the first figure. What the lookup adds to time to first token is mostly the longer prompt, not the search. If the index is a network call away, add that call: we did not measure it.</p>`,
     ],
     callout: { kind: 'insight', text: 'Finding the chunks is cheap on the GPU. Reading them in the prompt is the cost.' },
     changes: [['+', `${fmtInt(s.added)} prompt tokens`], ['~', `prefill floor ${times(s.prefillX)}`]], metrics: chips('prefill', `${fmtMs(s.pf.s)} floor`, `${fmtInt(s.P)} tokens`),
@@ -98,11 +97,11 @@ const steps = [
   {
     short: 'Memory', chapter: 'concept', title: 'The prompt stays in the cache; the GPU bill',
     body: [
-      `<p>Every prompt token keeps its K and V in the cache until the answer ends: ${fmtInt(PER_TOK)} bytes per token for Qwen3-8B in BF16 (lesson 5.7). A RAG chat of ${fmtInt(s.P)} prompt tokens plus a ${RAG.answer}-token answer (our assumption) holds ${fmtMB(s.perChat, 0)}. The memory left after the weights, ${fmtGB(s.pool)}, is an upper bound: it ignores the engine's working memory. It holds ${fmtInt(s.fit)} such chats, against ${fmtInt(s.fit0)} without retrieval: ${times(s.fitX)} fewer.</p>`,
+      `<p>Every prompt token keeps its K and V (the key and value numbers attention reads back) in the cache until the answer ends: ${fmtInt(PER_TOK)} bytes per token for Qwen3-8B in BF16 (lesson 5.7). A RAG chat of ${fmtInt(s.P)} prompt tokens plus a ${RAG.answer}-token answer (our assumption) holds ${fmtMB(s.perChat, 0)}. The memory left after the weights, ${fmtGB(s.pool)}, is an upper bound: it ignores the engine's working memory. It holds ${fmtInt(s.fit)} such chats, against ${fmtInt(s.fit0)} without retrieval: ${times(s.fitX)} fewer.</p>`,
       `<p>One chat alone barely notices. Its decode step floor moves from ${fmtMs(s.dec0.s, 3)} to ${fmtMs(s.dec.s, 3)} because the weights dominate. With ${RAG.batch} chats sharing each step, their caches are read together, and the step floor goes from ${fmtMs(s.g0.step)} to ${fmtMs(s.g.step)}.</p>`,
       `<p>Our arithmetic for GPU time per request: its own prefill, plus its share of each decode step (a step shared by ${RAG.batch} chats, ${RAG.answer} steps). Without retrieval ${fmtMs(s.g0.total)}; with it ${fmtMs(s.g.total)}, ${times(s.gpuX)}. Prefill is ${pct(s.prefillShare)} of the second figure, and, our reading, it cannot be shared among chats the way a decode step is. Queueing and real kernel times come on top.</p>`,
     ],
-    callout: { kind: 'insight', text: 'Per request, retrieval roughly doubles GPU time and cuts the chats that fit.' },
+    callout: { kind: 'insight', text: 'Per request, retrieval more than doubles GPU time and cuts the chats that fit.' },
     changes: [['~', `${times(s.gpuX)} GPU time per request`], ['-', `${times(s.fitX)} fewer chats fit`]], metrics: chips('GPU and cache', `${times(s.gpuX)} GPU time`, `${fmtInt(s.fit)} chats fit`),
     scene: () => tableCard('GPU floor per request, ms', [['part', 14, 'start'], ['plain', 250, 'end'], ['RAG', 406, 'end']], [
       ['prefill', fmtMs(s.g0.prefill), fmtMs(s.g.prefill)],
@@ -113,8 +112,8 @@ const steps = [
   {
     short: 'Cache', chapter: 'concept', title: 'The prefix cache helps only at the start',
     body: [
-      `<p>vLLM can reuse the saved KV of a prompt start it has seen: ${code('apc')} (vLLM ${VERSION} docs; lessons 5.23 and 5.24). In RAG the start is the system prompt. After it come chunks that depend on the question.</p>`,
-      `<p>Only whole blocks count, ${BLOCK} tokens each. For our bot, ${fmtInt(s.pre.cachedTokens)} of ${fmtInt(s.P)} tokens (${pct(s.pre.cachedShare)}) can be reused if the system prompt matches; the other ${fmtInt(s.pre.left)} are computed, floor ${fmtMs(s.pre.floorLeft)} against ${fmtMs(s.pre.uncached)} (our arithmetic).</p>`,
+      `<p>vLLM's automatic prefix caching keeps the KV cache of earlier queries, ${code('apc')} (vLLM ${VERSION} docs; lessons 5.23 and 5.24). In RAG the start is the system prompt. After it come chunks that depend on the question.</p>`,
+      `<p>Only whole blocks count, ${BLOCK} tokens each in vLLM's default setting. For our bot, ${fmtInt(s.pre.cachedTokens)} of ${fmtInt(s.P)} tokens (${pct(s.pre.cachedShare)}) can be reused if the system prompt matches; the other ${fmtInt(s.pre.left)} are computed, floor ${fmtMs(s.pre.floorLeft)} against ${fmtMs(s.pre.uncached)} (our arithmetic).</p>`,
       `<p>Two questions that fetch the same chunks in the same order can share more, as lesson 5.24 shows. A fixed order of chunks helps the cache; the next steps show that order also changes how well the reader uses them. Measure both before choosing.</p>`,
     ],
     callout: { kind: 'tip', text: 'Cache the system prompt. Do not expect the retrieved chunks to hit.' },
@@ -132,18 +131,18 @@ const steps = [
       `<p>From ${t[2].k} to ${t[4].k} chunks the toy finds ${pts(s.toyStep.gainPts)} more of the right chunks, and the prompt grows ${times(s.toyStep.promptX)}, ${fmtMs(s.toyStep.extraS)} more prefill floor on every request. Our reading: the last points are the dearest, so pick the count from your own questions.</p>`,
     ],
     callout: { kind: 'tip', text: 'Measure how often the right chunk is found at each count, then stop where it flattens.' },
-    changes: [['~', `${pct(t[2].recall)} to ${pct(t[4].recall)} found`], ['+', `${times(s.toyStep.promptX)} the prompt`]], metrics: chips('retrieval setting', `${fmtMs(s.toyStep.extraS)} more prefill`, `${pts(s.toyStep.gainPts)} found`),
+    changes: [['~', `${pct(t[2].recall, 1)} to ${pct(t[4].recall, 1)} found`], ['+', `${times(s.toyStep.promptX)} the prompt`]], metrics: chips('retrieval setting', `${fmtMs(s.toyStep.extraS)} more prefill`, `${pts(s.toyStep.gainPts)} found`),
     scene: () => tableCard('Toy: chunks fetched', [['chunks', 14, 'start'], ['found', 150, 'end'], ['prompt', 280, 'end'], ['floor', 406, 'end']], t.map((r) => [String(r.k), pct(r.recall, 1), fmtInt(r.P), fmtMs(r.prefillS, 1)]), 'found against cost', 2),
   },
   {
     short: 'Middle', chapter: 'concept', title: 'Where it breaks: the reader does not use it all',
     body: [
-      `<p>Finding the right chunk is not the end. Liu et al. moved the passage that holds the answer around inside a list of passages (NaturalQuestions-Open questions, passages from Wikipedia, two open and two closed chat models of 2023). Their setup note: ${code('litmOrder')} Their finding: ${code('litmMiddle')}</p>`,
+      `<p>Finding the right chunk is not the end. Liu et al. moved the passage that holds the answer around inside a list of passages (NaturalQuestions-Open questions, passages from Wikipedia, two open and two closed chat models, ${LITM.year}). Their setup note: ${code('litmOrder')} Their finding: ${code('litmMiddle')}</p>`,
       `<p>In a second test with a real retriever they report: ${code('litmSaturate')} and ${code('litmFifty')} The models were GPT-3.5-Turbo and Claude-1.3, not Qwen3-8B.</p>`,
       `<p>Our reading: fewer, better-ordered chunks beat more. Whether Qwen3-8B shows the same dip we did not test; check it with your questions by moving the answer chunk through the positions. This is also where the reranker earns its cost: it decides what comes first.</p>`,
     ],
     callout: { kind: 'warn', text: `A right chunk in the middle of a long prompt can be used less than one at the start or end.` },
-    changes: [['~', 'position changes the answer']], metrics: chips('prompt order', `${LITM.few} to ${LITM.many} documents`, 'small gain'),
+    changes: [['~', 'position changes the answer']], metrics: chips('prompt order', 'more prompt tokens', 'small gain'),
     scene: () => textCard('Lost in the Middle (their tests)', [
       'best: relevant passage first or last',
       'worse: relevant passage in the middle',
@@ -153,9 +152,9 @@ const steps = [
   {
     short: 'Other breaks', chapter: 'concept', title: 'Where it breaks: chunks, stale index, no answer',
     body: [
-      `<p><b>The chunk was cut.</b> ${code('cookTrunc')} A chunk longer than the embedder's limit is searched by its first part only.</p>`,
-      `<p><b>The index is old.</b> The RAG paper swapped the index under a trained model, with 82 world leaders and two Wikipedia dumps: ${code('staleMatch')} And: ${code('staleMismatch')} Answers follow the index. When documents change, the chunks must be embedded again and replaced, which is the work from step two.</p>`,
-      `<p><b>The answer is not there.</b> A model can still answer. The cookbook's prompt tells it: ${code('cookNoAnswer')} That is an instruction, not a guarantee; keep questions the documents cannot answer in your tests. Last, retrieved text is text that whoever writes into your corpus controls, so treat it as untrusted input (lesson 10.13).</p>`,
+      `<p><b>The chunk was cut.</b> The cookbook warns: ${code('cookTrunc')} The text past the embedder's limit never reaches the vector, so a question about it cannot match.</p>`,
+      `<p><b>The index is old.</b> The RAG paper swapped the index under a trained model, with ${STALE.leaders} world leaders and two Wikipedia dumps: ${code('staleMatch')} And: ${code('staleMismatch')} Answers follow the index. When documents change, the chunks must be embedded again and replaced, which is the work from step two.</p>`,
+      `<p><b>The answer is not there.</b> A model can still answer. The cookbook's prompt tells it: ${code('cookNoAnswer')} That is an instruction, not a guarantee; keep questions the documents cannot answer in your tests. Last, our reading: whoever can write into your corpus controls the retrieved text, so treat it as untrusted input (lesson 10.13).</p>`,
     ],
     callout: { kind: 'warn', text: 'These failures cost no extra latency. They show up only if you test for them.' },
     changes: [['~', 'quality can fall with no change in speed']], metrics: chips('index and prompt', 'no extra time', 'wrong answers'),
@@ -174,7 +173,7 @@ const steps = [
       `<p>Next: the agent loop, where the model decides when to search (lesson 10.8).</p>`,
     ],
     callout: { kind: 'tip', text: 'Count prompt tokens, test the count of chunks, order, stale facts and unanswerable questions.' },
-    changes: [['+', 'prompt, cache, quality']], metrics: chips('all', 'mostly the prompt', 'test the quiet failures'),
+    changes: [['+', 'prompt, cache, quality']], metrics: chips('all', 'mostly the prompt', 'test quiet failures'),
     scene: () => textCard('RAG in production', [
       'lookup: small on the GPU',
       'prompt: the real cost',

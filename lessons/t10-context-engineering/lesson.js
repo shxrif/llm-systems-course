@@ -50,9 +50,9 @@ const steps = [
   {
     short: 'Re-reading', chapter: 'concept', title: 'Each call sends everything again',
     body: [
-      `<p>The model has no memory between calls. To continue, you send the whole history again. So the work per call grows with the length of the run, even though each turn adds little. Manus reports for its agent: "${say('manusRatio')}" Reading dominates writing: the ratio is ${CMD.ratio}.</p>`,
+      `<p>The model has no memory between calls. To continue, you send the whole history again. So the work per call grows with the length of the run, even though each turn adds little. Manus reports for its agent: "${say('manusRatio')}" That is about ${CMD.ratio}: the agent reads far more than it writes.</p>`,
       `<p>An engine can avoid recomputing the unchanged start. vLLM's docs: "${say('apc')}" (lesson 5.23). Hosted APIs do the same: Anthropic's docs describe a cache entry as "${say('hash')}". Only a prefix that is identical from the first token is reused.</p>`,
-      `<p>Our toy, with an ideal cache that serves every unchanged token from the start, the model's own earlier text included: over ${s.a.turns} calls the loop sent ${fmtInt(s.a.sent)} tokens, and only ${fmtInt(s.a.fresh)} were fresh, new since the last call. ${FORMULA.reread} = ${times(s.reread)}. A cached token is cheaper. For Claude Sonnet, Manus's post gives "${say('manusPrice')}" (${EXPR.ratio}). We count cost as ${FORMULA.cost}, which is our arithmetic on their price ratio. A real provider's cache has a lifetime and minimum lengths (lesson 5.23), which the toy ignores.</p>`,
+      `<p>Our toy, with an ideal cache that serves every unchanged token from the start, the model's own earlier text included: over ${s.a.turns} calls the loop sent ${fmtInt(s.a.sent)} tokens, and only ${fmtInt(s.a.fresh)} were fresh, new since the last call. ${FORMULA.reread} = ${times(s.reread)}. A cached token is cheaper. For Claude Sonnet, Manus's post gives "${say('manusPrice')}" (${EXPR.ratio}). We count cost as ${FORMULA.cost}, which is our arithmetic on their price ratio. The toy ignores three things in a real provider's cache: it expires (lesson 5.23), it has minimum lengths, and on Anthropic's API writing a cache entry costs more than a fresh token (see the prompt-caching docs in Sources). Hit prices also differ by model, so treat the ratio as a round figure from one post.</p>`,
     ],
     callout: { kind: 'insight', text: 'A long history is paid for again on every call, except the part a cache can reuse.' },
     changes: [['+', `${times(s.reread)} more sent than fresh`]], metrics: chips('every call', `${times(s.reread)} sent per fresh`, 'a cache helps'),
@@ -137,7 +137,7 @@ const steps = [
     short: 'Outside it', chapter: 'concept', title: 'Fourth lever: keep it outside the window',
     body: [
       `<p>Some content never needs to enter the context. <b>Notes</b>: Anthropic describes notes this way: "${say('notes')}", and they are read back later, for example from a ${raw(CMD.notes)} file. <b>References</b>: agents "${say('jit')}" and load data only when needed. Manus calls its compression restorable: "${say('restorable')}." A page's text can go as long as its address stays.</p>`,
-      `<p><b>Sub-agents</b>: a second agent searches in its own clean context and returns a summary. Anthropic says a sub-agent may explore "${say('subExplore')}" and then "${say('subagent')}". The main context takes in the summary, often ${fmtInt(SRC_NUMS.subLow)} to ${tok(SRC_NUMS.subHigh)}, and the details stay in the sub-agent's window. MemGPT, an earlier paper, built this idea as a system: "${say('memgpt')}"</p>`,
+      `<p><b>Sub-agents</b>: a second agent searches in its own clean context and returns a summary. Anthropic says a sub-agent may explore "${say('subExplore')}" and then "${say('subagent')}". So the main context takes in only the short summary, and the details stay in the sub-agent's window. MemGPT, an earlier paper, proposed a related system for moving information in and out of the context: "${say('memgpt')}"</p>`,
       `<p>The price is time and care. Anthropic: "${say('tradeoff')}", and the agent must know what to store and when to look. Our reading: this lever needs the most design work, since the agent and its tools must decide what to store and where.</p>`,
     ],
     callout: { kind: 'insight', text: 'Keep a pointer in the context and the content outside it.' },
@@ -170,7 +170,7 @@ const steps = [
     body: [
       `<p>Same toy, same random sizes, three ways to treat the history. Cost is ${FORMULA.cost} per call, from the vendor's price ratio of ${CACHED_RATIO}. All sizes are assumptions; this shows how the levers interact, not how much they save in your system.</p>`,
       `<p>${name('append').name}: ${s.a.turns} calls, then out of room; cost ${n0(s.perTurnCost.append)} per call, the lowest, only because its calls were all early and small. ${name('clear').name}: ${s.c.turns} calls, ${s.c.breaks} cache breaks, ${n0(s.perTurnCost.clear)} per call, with a context that stays large (${n0(s.avg.clear)} tokens on average). ${name('compact').name}: ${s.k.turns} calls, ${s.k.breaks} cache breaks, ${n0(s.perTurnCost.compact)} per call, average context ${n0(s.avg.compact)} tokens, and no count for the summarizing calls.</p>`,
-      `<p>Our reading: in this toy, compaction empties the most context for the fewest cache breaks, but it is the only lever that can lose what the agent will need, and the toy cannot show that. Clearing is gentler but leaves a larger context. The toy measures cost and room, not answer quality, and we ran no model.</p>`,
+      `<p>Our reading: in this toy, of the two levers that finish all the calls, compaction leaves the smaller context and breaks the cache less often, but it is the only lever that can lose what the agent will need, and the toy cannot show that. Clearing is gentler but leaves a larger context. The toy measures cost and room, not answer quality, and we ran no model.</p>`,
     ],
     callout: { kind: 'insight', text: 'Every lever trades cost against what the agent can still see. The toy shows the cost side only.' },
     changes: [['~', 'cost per call and room to continue']], metrics: chips('toy loop', `${n0(s.perTurnCost.compact)} per call`, `${s.k.turns} calls done`),
@@ -181,8 +181,8 @@ const steps = [
     short: 'Checklist', chapter: 'result', title: 'What to do first',
     body: [
       `<p>Our reading, in the order that costs least and risks least. One: return less from each tool at the source, so the tokens never enter. Two: keep the front of the prompt fixed so the cache works. Three: clear old tool results in large batches. Four: move bulky or long-lived information to files and notes, and use sub-agents for noisy searches. Five: summarize last, because it can lose what you will need.</p>`,
-      `<p>Anthropic's own advice is short: ${say('simplest')} Its target is "${say('smallest')}."</p>`,
-      `<p>What we did not check: no GPU run and no model run, so the toy has no quality numbers, and the sources are one lab's engineering post, one product team's post, one vendor's report and one older paper. Next: when to send a request to a cheap model first (lesson 10.11).</p>`,
+      `<p>Anthropic's post closes with short advice: ${say('simplest')}. It describes the aim of context engineering as "${say('smallest')}."</p>`,
+      `<p>What we did not check: no GPU run and no model run, so the toy has no quality numbers, and the sources are engineering posts and docs from one lab and one product team, one vendor report and two papers, none run on this toy's setup. Next: when to send a request to a cheap model first (lesson 10.11).</p>`,
     ],
     callout: { kind: 'tip', text: 'Shrink what enters, keep the start stable, clear, move outside, and summarize last.' },
     changes: [['+', 'five levers in order']], metrics: chips('your agent', 'a few design rules', 'a smaller context'),

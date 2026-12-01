@@ -95,7 +95,7 @@ const steps = [
     body: [
       `<p>A <b>loss mask</b> says, for each token, whether it counts in the loss: one for yes, zero for no (lesson 8.2). In an agent episode the tool tokens get a zero. The model did not choose them, so a gradient on them would teach the model to predict the tool's output. Search-R1 puts it this way: ${qt('srWhy')}. Their fix: ${qt('srMask')}.</p>`,
       `<p>TRL builds the same thing in code. The tool mask is a list the length of the completion: ${code(say('maskTool'))}. The loss then multiplies it with the usual completion mask, ${code(FORMULA.mask)}, which in the source reads ${code(say('maskLoss'))}. The prompt is left out another way: ${code(say('maskKeep'))}.</p>`,
-      `<p>The table shows episode zero of our batch, made of ${L.ep0.calls} calls. The model wrote ${fmtInt(L.ep0.model)} of its ${fmtInt(L.ep0.total)} tokens; ${fmtInt(L.ep0.tool)} came from tools. The mask is zero on the tool rows and one on the model rows. A mask that is off by one turn does not crash anything; it just trains on the wrong text.</p>`,
+      `<p>The table shows episode zero of our batch, made of ${L.ep0.calls} calls. The model wrote ${fmtInt(L.ep0.model)} of the ${fmtInt(L.ep0.total)} tokens in the episode (prompt included); ${fmtInt(L.ep0.tool)} came from tools. The mask is zero on the tool rows and one on the model rows. A mask that is off by one turn does not crash anything; it just trains on the wrong text.</p>`,
     ],
     callout: { kind: 'warn', text: 'Print the mask beside the decoded text for one episode before a long run.' },
     changes: [['+', 'a tool mask the length of the completion'], ['~', 'the loss counts model tokens only']], metrics: chips('loss mask', `${pct(L.lossShareMask, 1)} of positions`, 'check one episode'),
@@ -153,7 +153,7 @@ const steps = [
       `<p>ToolRL studied the other side. Their abstract: ${qt('trCoarse')}. Their paper says ${qt('trSplit')}, so a call with the right tool and wrong values still earns something. Setup: ${SETUP.tr}. They report ${qt('trGain')}. That is their result on their benchmarks; we did not run it.</p>`,
     ],
     callout: { kind: 'insight', text: 'Outcome-only is hard to cheat but can be silent. Partial credit gives a signal and a way to cheat.' },
-    changes: [['+', 'outcome reward: one at the end'], ['+', 'partial credit for steps']], metrics: chips('reward design', `${pct(C.zeroGroup, 1)} no-signal groups`, 'how often it is rare'),
+    changes: [['+', 'outcome reward: one at the end'], ['+', 'partial credit for steps']], metrics: chips('reward design', `${pct(C.zeroGroup, 1)} no-signal groups`, 'rare at this win rate'),
     scene: () => textCard(`One group of ${s.group}, target ${s.demoTarget}`, [
       `rewards: ${D.R.join(' ')}`,
       `advantages: ${D.adv.map(f2).join(' ')}`,
@@ -165,7 +165,7 @@ const steps = [
     short: 'Hacking', chapter: 'concept', title: 'When partial credit gets gamed',
     body: [
       `<p>Say we give a small bonus for every valid tool call, to help a policy that rarely wins. ${FORMULA.shaped}. In the counter task we set the weight to ${s.shape}. Now picture a policy that calls <code>increment</code> with a step of zero every time. Each call is valid, none moves the counter, and the outcome is always zero. Our arithmetic: ${EXPR.hack}.</p>`,
-      `<p>Is that a problem? Against the random policy that does try, the hack loses: it scores ${f3(C.hack.shaped)} against ${f3(C.honest.shaped)}. But against an honest <em>failed</em> run, which averages ${f3(C.failShaped)}, the hack wins, and a group that mostly fails is exactly where a gradient compares the two. And the weight matters. ${FORMULA.even}: ${EXPR.even}. Raise the bonus above that and the hack beats honest play on average. This is the reward hacking of lesson 8.15, in a small case.</p>`,
+      `<p>Is that a problem? Against the random policy that does try, the hack loses: it scores ${f3(C.hack.shaped)} against ${f3(C.honest.shaped)}. But an honest <em>failed</em> run earns no outcome, only the bonus for the calls it made, ${f3(C.failShaped)} on average, so the hack wins there. Our reading: a group that mostly fails is exactly where the gradient compares the two. And the weight matters. ${FORMULA.even}: ${EXPR.even}. Raise the bonus above that and the hack beats honest play on average. This is the reward hacking of lesson 8.15, in a small case.</p>`,
       `<p>A better rule pays only for calls that change the state: the hack then earns ${f3(C.hack.progress)}. Our reading: that is not hack-proof either, since a policy could change the state in a useless direction, and we did not search for such cases. The practical rule is to pay for progress toward the goal, keep the weight small next to the outcome, and run a policy that games the reward before you trust the curve.</p>`,
     ],
     callout: { kind: 'warn', text: 'Before training, run a policy that tries to cheat. If it out-earns an honest attempt, change the reward.' },

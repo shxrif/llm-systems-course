@@ -19,7 +19,7 @@ const steps = [
     body: [
       `<p>This lesson runs one whole interpretability project in order. First you fix the task and how you will score it. Then you find a first guess at the <b>circuit</b>: the small set of components that does the work. Then you test the guess, try to break it, and write down what survived and what did not.</p>`,
       `<p>The largest published example is a good warning. Wang and colleagues traced how GPT-2 small picks the right name in a sentence. Their abstract says: "${say('heads26')}" The same paper also says: "${say('failsHard')}" And: "${say('gaps')}"</p>`,
-      `<p>We cannot load a language model here, and we ran no GPU. So the project runs on a toy where we planted the answer: a model with ${s.nodes} components that decides whether the first of two digits is bigger than the second. Because we know the right circuit, you can see which test catches which mistake. A real model has no answer key, which is why the tests exist.</p>`,
+      `<p>We ran no language model and no GPU for this lesson. So the project runs on a toy where we planted the answer: a model with ${s.nodes} components that decides whether the first of two digits is bigger than the second. Because we know the right circuit, you can see which test catches which mistake. A real model has no answer key, which is why the tests exist.</p>`,
     ],
     callout: { kind: 'insight', text: 'A circuit you found is a hypothesis. The project is the attempt to knock it down.' },
     changes: [['+', 'four jobs: define, find, break, write']], metrics: chips('whole project', 'four jobs', 'a claim that survived'),
@@ -68,7 +68,7 @@ const steps = [
     short: 'Look', chapter: 'concept', title: 'Looking first: which component carries the answer?',
     body: [
       `<p>A <b>probe</b> (lesson 9.4) asks whether you can read the answer out of a component. The simplest version is a correlation between the component's value and the answer, over clean and swapped prompts together. Here are the numbers.</p>`,
-      `<p>C and D tie at ${f3(s.cor.C)}. P and Q are weaker, at ${f3(s.cor.P)} and ${f3(s.cor.Q)}. R and T show ${f3(s.cor.R)}: they write zero on every prompt, so there is nothing to correlate. Our reading: reading cannot tell C from D, since both carry the answer equally well, and it cannot see R at all.</p>`,
+      `<p>C and D tie at ${f3(s.cor.C)}. P and Q are weaker, at ${f3(s.cor.P)} and ${f3(s.cor.Q)}. R and the sixth component, T (met later in the lesson), show ${f3(s.cor.R)}: they write zero on every prompt so far, so there is nothing to correlate. Our reading: reading cannot tell C from D, since both carry the answer equally well, and it cannot see R at all.</p>`,
       `<p>This is the point of lesson 9.6: an answer that can be read out of a component does not show the model uses it. We need an experiment that changes the component and watches the output.</p>`,
     ],
     callout: { kind: 'warn', text: 'A tie in a probe score does not mean a tie in use. Only an intervention tells them apart.' },
@@ -84,14 +84,14 @@ const steps = [
       `<p>R scored zero in both sweeps. A single-component sweep cannot see a backup that only wakes up when something else is missing.</p>`,
     ],
     callout: { kind: 'insight', text: 'When the two directions disagree about a component, look for something that fills in for it.' },
-    changes: [['+', 'first guess: P, Q, C'], ['~', 'D ruled out, R still unseen']], metrics: chips('both directions', `${s.nodes} runs each`, 'guess: P, Q, C'),
+    changes: [['+', 'first guess: P, Q, C'], ['~', 'D ruled out, R still unseen']], metrics: chips('both directions', `${s.nodes} components`, 'guess: P, Q, C'),
     scene: () => tableCard('Patching score, one component', [['component', 14, 'start'], ['denoise', 270, 'end'], ['noise', 406, 'end']], NAMES.map((k) => [k, f2(s.den[k]), f2(s.noi[k])]), 'the sweeps disagree', 2),
   },
   {
     short: 'Faithful', chapter: 'concept', title: 'Test one: is the circuit faithful?',
     body: [
       `<p>The IOI paper states three tests: "${say('three')}" We take them one at a time. <b>Faithfulness</b> is the easiest: run the circuit alone, with every other component's value replaced by its mean, and compare F to the model's. ${raw(FORMULA.faith)}.</p>`,
-      `<p>The circuit P, Q, C scores ${p0(s.faithFirst)}. That is a pass, and it tells us little. The whole model scores ${p0(1)} by definition, and the paper adds: "${say('faithNotEnough')}" Faithfulness asks whether the circuit is enough. It does not ask whether we found everything the model uses.</p>`,
+      `<p>The circuit P, Q, C scores ${p0(s.faithFirst)}. That is a pass, and it tells us little: R and D write zero on these prompts, so cutting them changes nothing. The IOI paper says: "${say('faithNotEnough')}" Faithfulness asks whether the circuit is enough. It does not ask whether we found everything the model uses.</p>`,
     ],
     callout: { kind: 'warn', text: 'A faithful circuit can still be missing parts. Do not stop at the first pass.' },
     changes: [['+', `faithfulness ${p0(s.faithFirst)} for P, Q, C`]], metrics: chips('circuit alone', 'one run', `${p0(s.faithFirst)} faithful`),
@@ -105,7 +105,7 @@ const steps = [
     short: 'Complete', chapter: 'concept', title: 'Test two: is it complete? Knock things out',
     body: [
       `<p><b>Completeness</b> asks the circuit to match the model after you remove nodes from both. A set K is any group of circuit nodes you knock out. ${raw(FORMULA.incomplete)}. In the paper's words: "${say('knockouts')}" Our bar: every K must stay under ${p0(s.bar)}.</p>`,
-      `<p>Take K as C alone. The model barely notices: its mean logit difference changes by ${p0(s.abl.mean)}, because the backup R takes over. The circuit P, Q, C has no R, so it collapses. The incompleteness is ${p0(s.incC.zero)} with zero ablation, ${p0(s.incC.mean)} with mean and ${p0(s.incC.resample)} with resample (a value taken from another prompt). It fails under all three, far above the bar.</p>`,
+      `<p>Take K as C alone. With zero or mean ablation the model barely notices: its mean logit difference changes by ${p0(s.abl.mean)}, because the backup R takes over. The circuit P, Q, C has no R, so it collapses. The incompleteness is ${p0(s.incC.zero)} with zero ablation, ${p0(s.incC.mean)} with mean and ${p0(s.incC.resample)} with resample (a value taken from another prompt). It fails under all three, far above the bar.</p>`,
       `<p>The fix comes from asking what rescued the model. R did. We add it, and re-run all ${s.knockSets} knock-out sets of the new circuit (${EXPR.toySubsets}). The largest incompleteness is ${p0(s.inc.second.zero.worst)}, ${p0(s.inc.second.mean.worst)} and ${p0(s.inc.second.resample.worst)} for the three ablations. The IOI authors met the same thing in GPT-2 small, where backup heads took over when the main ones were ablated.</p>`,
       `<p>Real circuits have too many subsets to try. Our arithmetic: the published circuit has ${s.paperHeads} heads, so ${EXPR.subsets} sets. The authors wrote: "${say('sampling')}"</p>`,
     ],
@@ -151,7 +151,7 @@ const steps = [
     body: [
       `<p>Knock out C alone in the model and measure the change in F. With zero ablation the change is ${p0(s.abl.zero)}. With mean ablation it is ${p0(s.abl.mean)}. With resample ablation it is ${p0(s.abl.resample)}, and it is a rise: the model gets more confident, not less.</p>`,
       `<p>Our reading: the backup R adds what C is short of, but it cannot subtract. A zeroed or averaged C leaves a gap that R fills exactly. A C copied from another prompt can be too big, and R cannot undo that. So one component gets three different verdicts, depending only on the ablation.</p>`,
-      `<p>Miller and colleagues report the same effect on real circuits: "${say('sensitive')}" and "${say('specify')}" Zhang and Nanda say it about patching: "${say('methodSensitive')}" The consequence for your write-up: name the ablation next to every number.</p>`,
+      `<p>Miller and colleagues report a related result on real circuits: "${say('sensitive')}" and "${say('specify')}" Zhang and Nanda say it about patching: "${say('methodSensitive')}" The consequence for your write-up: name the ablation next to every number.</p>`,
     ],
     callout: { kind: 'insight', text: 'The same node can look useless or harmful depending on the ablation. Report the ablation with the result.' },
     changes: [['~', 'one node, three verdicts']], metrics: chips('knock out C', 'three ablations', 'three answers'),
@@ -160,7 +160,7 @@ const steps = [
   {
     short: 'Write up', chapter: 'concept', title: 'Write it up: what is supported, what is not',
     body: [
-      `<p>Miller and colleagues end with this: "${say('clarity')}" A write-up that does this has a narrow claim, the task card, the evidence for each test with its ablation, the failures, and what you did not test. Ours has ${s.claims} claims.</p>`,
+      `<p>Miller and colleagues argue: "${say('clarity')}" A write-up that does this has a narrow claim, the task card, the evidence for each test with its ablation, the failures, and what you did not test. Ours has ${s.claims} claims.</p>`,
       ...s.report.map(([claim, evidence, status]) => `<p><b>${status}.</b> ${claim}. Evidence: ${evidence}.</p>`),
       `<p>Two limits we owe the reader. The toy has a planted answer and exact numbers, so every test here is cleaner than it will be on a real model. And nothing here ran on a language model: the last claim stays untested until someone runs it.</p>`,
     ],
@@ -183,7 +183,7 @@ const steps = [
       `<p>That ends the interpretability track. Next: whether to train a model at all (lesson 10.1).</p>`,
     ],
     callout: { kind: 'tip', text: 'Task card, sweep, three tests, new prompts, new ablation, write-up. Skip none.' },
-    changes: [['+', 'an order for a circuit project']], metrics: chips('all', 'six steps', 'a narrow, tested claim'),
+    changes: [['+', 'an order for a circuit project']], metrics: chips('whole order', 'six steps', 'a narrow, tested claim'),
     scene: () => textCard('A circuit project', [
       'fix the task card first',
       'sweep, then explain',

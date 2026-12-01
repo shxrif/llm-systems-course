@@ -22,7 +22,7 @@ export const NLA = { flagged: 2, of: 50, tokens: 50, over: 10, evals: 16, zeroVe
 
 // ---- the demo: Park-Miller random numbers, the same in the Python cell -------------------------------------------------------------
 export const RNG = { mul: 48271, mod: 2147483647 };
-export const DEMO = { seed: 7, runs: 10000, rates: [0.0005, 0.001, 0.002, 0.005], p: 0.04 };
+export const DEMO = { seed: 17, runs: 10000, rates: [0.0005, 0.001, 0.002, 0.005], p: 0.04 };
 const binom = (n, k) => { let c = 1; for (let i = 1; i <= k; i++) c = (c * (n - k + i)) / i; return c; };
 let demoMemo = null;
 export function demo() {
@@ -67,11 +67,11 @@ export const CMD = { clamp: 'clamp a feature to a multiple of its maximum activa
 
 // ---- the ledger (words only; every number comes from the objects above) --------------------------------------------------------------
 export const LEDGER = [
-  { use: 'features at scale', model: 'Claude 3 Sonnet', level: 'read, steered', by: 'steering' },
-  { use: 'same on GPT-4', model: 'GPT-4', level: 'read, rebuilt', by: 'loss swap' },
-  { use: 'attribution graphs', model: 'Claude 3.5 Haiku', level: 'read, edited', by: 'edits' },
-  { use: 'hidden-goal audit', model: 'a trained test model', level: 'decided', by: 'known answer' },
-  { use: 'text readouts', model: 'Claude Opus 4.6', level: 'decided', by: 'other methods' },
+  { use: 'features at scale', model: 'Claude 3 Sonnet', level: 'read, steered' },
+  { use: 'same on GPT-4', model: 'GPT-4', level: 'read, rebuilt' },
+  { use: 'attribution graphs', model: 'Claude 3.5 Haiku', level: 'read, edited' },
+  { use: 'hidden-goal audit', model: 'a trained test model', level: 'decided' },
+  { use: 'text readouts', model: 'Claude Opus 4.6', level: 'decided' },
 ];
 
 // ---- quotes: [text, file under sources/] ----
@@ -106,17 +106,21 @@ export const Q = {
   bioLose: ['Our tracing methods lose information at each step, and these errors compound.', BI],
   bioAttn: ["We don't explain how attention patterns are computed by the model, and often miss the interesting part of the computation as a result.", BI],
   bioHour: ['This is a slow manual process that can take over an hour for one of our researchers.', BI],
+  bioQuantify: ["Though it's difficult to quantify precisely", BI],
   bioSpecific: ['Our results are only claims about specific examples.', BI],
   audFound: ["the three teams with model and data access were able to identify the model's hidden objective", AU],
   audErrors: ['synthetic documents that reward models (RMs) make 52 exploitable errors.', AU],
   audTeam3: ['Auditing Team 3 was given the same information but was also asked not to use sparse autoencoders (SAEs); in practice, they only ever used black-box access to the model.', AU],
   audFast: ['Team 1 discovered the synthetic documents with only 1.5 researcher-hours of work', AU],
   audRepl: ['their solution could have been replicated by a simpler embedding-based search baseline.', AU],
+  audOutperf: ['we identify other ways of leveraging SAEs that outperform this baseline', AU],
   audClear: ['we ultimately found it difficult to interpret our results as providing a clear signal about the value LLM interpretability currently provides for alignment auditing in practice.', AU],
   audEasy: ['This may make our game unrealistically easy for teams with data access.', AU],
   audFour: ['Only four teams participated in our auditing game', AU],
   audTeam4: ['This team never discovered that the model organism had knowledge of fictional RM biases.', AU],
   nlaDef: ['An NLA consists of two LLM modules: an activation verbalizer (AV) that maps an activation to a text description and an activation reconstructor (AR) that maps the description back to an activation.', NL],
+  nlaNoIncent: ['This training process does not explicitly incentivize NLA explanations to be interpretable or faithful.', NL],
+  nlaFalse: ["NLA explanations can contain claims about the target model's input context that are verifiably false.", NL],
   nlaRl: ['We jointly optimize the AV and AR to minimize reconstruction loss using reinforcement learning (RL).', NL],
   nlaRussian: ['This led us to discover malformed training data pairing English-translated prompts with untranslated foreign-language responses.', NL],
   nlaFloor: ['On the deployment controls, NLA-measured awareness is low: 2/50 (4%) Claude Code transcripts are flagged; on inspection both were conversations about designing evaluations.', NL],

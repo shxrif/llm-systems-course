@@ -1,7 +1,7 @@
 # What a "flag" rate can and cannot tell you (lesson 9.20). Standard library only.
 import math
 MUL, MOD = 48271, 2147483647                      # Park-Miller random numbers, the same as the page's
-state = [7]
+state = [17]
 def uniform():
     state[0] = state[0] * MUL % MOD
     return state[0] / MOD
