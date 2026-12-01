@@ -6,6 +6,7 @@ import { M, CTX } from '../specdec/math.js';
 
 export { fmtInt };
 export const CHECKED = '1 Dec 2026';
+export const NEXT_FETCHED = '27 Nov 2026';   // when the Qwen3-Next config.json was saved (README.txt)
 
 // ---- the running example: Qwen3-8B (full attention in all 36 layers; every other design below is a what-if on its shape) ----
 export const CFG = { layers: 36, kvHeads: 8, headDim: 128 };
@@ -75,7 +76,7 @@ export function demo() {
   const maxDiff = Math.max(...par.flatMap((r, i) => r.map((v, c) => Math.abs(v - rec[i][c]))));
   const state = D * D + D;
   const growth = DEMO.sizes.map((n) => ({ n, softmax: 2 * n * D, linear: state }));
-  return { T, D, W, from, wFull, wWin, yFull, yWin, dropped, par, rec, maxDiff, state, growth, last };
+  return { T, D, W, from, wFull, wWin, yFull, yWin, dropped, kept: 1 - dropped, par, rec, maxDiff, state, growth, last };
 }
 const f = (x, d) => (x + 0).toFixed(d);
 const GB = 1e9, MB = 1e6;
@@ -168,10 +169,10 @@ export const Q = {
   geRatio: ['we have 1 global for every 5 local layers', GE],
   gePattern: ['with a pattern of 5 local layers for every global layer, starting with a local layer as the first layer of the model', GE],
   gePpl: ['We observe minimal impact on perplexity when changing this ratio.', GE],
-  nInterval: ['"full_attention_interval": 4,', NC], nLayers: ['"num_hidden_layers": 48,', NC], nKv: ['"num_key_value_heads": 2,', NC], nHead: ['"head_dim": 256,', NC],
-  nVHeads: ['"linear_num_value_heads": 32,', NC], nKDim: ['"linear_key_head_dim": 128,', NC], nVDim: ['"linear_value_head_dim": 128,', NC], nDtype: ['"torch_dtype": "bfloat16",', NC],
+  nInterval: ['"full_attention_interval": 4', NC], nLayers: ['"num_hidden_layers": 48', NC], nKv: ['"num_key_value_heads": 2', NC], nHead: ['"head_dim": 256', NC],
+  nVHeads: ['"linear_num_value_heads": 32', NC], nKDim: ['"linear_key_head_dim": 128', NC], nVDim: ['"linear_value_head_dim": 128', NC], nDtype: ['"torch_dtype": "bfloat16"', NC],
   nTypes: ['"linear_attention" if bool((i + 1) % interval_pattern) else "full_attention"', NCODE],
-  nKHeads: ['"linear_num_key_heads": 16,', NC], nConv: ['"linear_conv_kernel_dim": 4,', NC],
+  nKHeads: ['"linear_num_key_heads": 16', NC], nConv: ['"linear_conv_kernel_dim": 4', NC],
   nConvDim: ['self.conv_dim = self.key_dim * 2 + self.value_dim', NMOD], nConvState: ['`conv_states` represents the convolution state and has a shape of `(batch_size, d_inner, d_conv)`', NMOD],
   nState: ['torch.zeros(batch_size, num_heads, k_head_dim, v_head_dim)', NMOD],
 };
@@ -192,7 +193,7 @@ export const WORK = {
   lead: 'Use this when a model card says "long context" and you want to know what its cache will really cost on your GPU.',
   rows: [
     { want: 'Find out which layers of a model keep every token.', do: 'Open its config.json and look for a window size, a list of layer types, or an interval that says how often a full-attention layer appears. A model with none of these keeps every token in every layer.', check: `Print the three fields with \`${CMD.cfg}\`; a missing field prints None.` },
-    { want: 'Size the cache of a hybrid model for your longest prompt.', do: 'Count the full-attention layers and multiply them by the per-token bytes and the prompt length. Add the fixed state of the linear layers once per sequence.', check: 'Compare your sum with the cache size your engine reports at start-up for one long request; they should be close, and the engine should say which layers it counts.' },
+    { want: 'Size the cache of a hybrid model for your longest prompt.', do: 'Count the full-attention layers and multiply them by the per-token bytes and the prompt length. Add the fixed state of the linear layers once per sequence.', check: 'If your engine reports its cache size at start-up, compare it with your sum for one long request, and look up which layers the engine counts.' },
     { want: 'Check whether a window actually saves memory for your traffic.', do: 'Compare your typical context with the window size. A window changes nothing for contexts shorter than the window.', check: 'Run your own length histogram against the window size and count the share of requests that are longer.' },
     { want: 'Test whether a hybrid model recalls a fact from far back.', do: 'Put one fact at the start of a long prompt, ask for it at the end, and repeat with the fact at several depths.', check: 'Plot the success rate against depth for the hybrid model and for a full-attention model of the same size.' },
   ],
@@ -209,13 +210,13 @@ export function quiz() {
   const s = story(), n = s.n, d = s.d;
   return [
     { q: 'Why does a sliding window put a ceiling on the cache?',
-      a: `A token only reads the last ${WINDOW.mistral} tokens, so older keys and values are never needed again and the slot can be overwritten (Mistral's rolling buffer). In our what-if for Qwen3-8B at ${fmtInt(s.L)} tokens the cache falls from ${fmtMB(s.fullL)} to ${fmtMB(s.winL)}, ${times(s.winSave, 0)} smaller (our arithmetic).` },
+      a: `A token only reads the last ${fmtInt(WINDOW.mistral)} tokens, so older keys and values are never needed again and the slot can be overwritten (Mistral's rolling buffer). In our what-if for Qwen3-8B at ${fmtInt(s.L)} tokens the cache falls from ${fmtMB(s.fullL)} to ${fmtMB(s.winL)}, ${times(s.winSave, 0)} smaller (our arithmetic).` },
     { q: `Would a window of ${fmtInt(WINDOW.mistral)} tokens help our ${fmtInt(s.ctx)}-token chat?`,
       a: `No. The chat is shorter than the window, so every token is still inside it: the cache is ${fmtInt(s.chatFull)} bytes with or without the window (our arithmetic). Windows only pay once the context passes the window.` },
     { q: 'What is the state of a linear-attention layer, and how big is it in the toy?',
-      a: `A running sum of key-times-value products plus a running sum of keys: ${d.D} × ${d.D} + ${d.D} = ${d.state} numbers, whatever the length. A softmax cache holds ${d.growth[0].softmax} numbers at ${d.growth[0].n} tokens and ${d.growth[2].softmax} at ${d.growth[2].n} (our toy, our arithmetic).` },
+      a: `A running sum of key-times-value products plus a running sum of keys: ${d.D} × ${d.D} + ${d.D} = ${d.state} numbers, whatever the length. A softmax cache holds ${fmtInt(d.growth[0].softmax)} numbers at ${d.growth[0].n} tokens and ${fmtInt(d.growth[2].softmax)} at ${d.growth[2].n} (our toy, our arithmetic).` },
     { q: `In Qwen3-Next-80B-A3B, how many layers keep a normal KV cache, and how do you know?`,
-      a: `${n.full} of ${NEXT.layers}. The config says a full-attention layer every ${NEXT.interval} layers (full_attention_interval), and the saved transformers code marks every layer "linear_attention" unless its number divides by the interval. The other ${n.linear} layers hold a fixed state.` },
+      a: `${n.full} of ${NEXT.layers}. The config says a full-attention layer every ${NEXT.interval} layers (full_attention_interval), and the saved transformers code marks a layer "full_attention" only when its position, counted from one, divides by the interval; every other layer is "linear_attention". The other ${n.linear} layers hold a fixed state.` },
     { q: 'What does a hybrid give up?',
       a: `Our reading: a fixed-size state cannot keep every earlier token separately, so exact recall of an arbitrary far-back detail has to come from the full-attention layers or be paid for in quality. The sources we saved show cache savings and perplexity (Gemma 3), not recall tests, so we do not claim a size for this loss.` },
   ];

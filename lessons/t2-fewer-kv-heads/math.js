@@ -4,7 +4,7 @@
 import { fmtInt, SOURCES as SC, bytesPerToken, stepFloor, KV_DTYPES } from '../chunking/math.js';
 import { M, G, CTX } from '../specdec/math.js';
 
-export { fmtInt };
+export { fmtInt, CTX };
 export const CHECKED = '1 Dec 2026';
 
 // ---- the running example: Qwen3-8B (lesson 2.4's model, and Track 5's) on one H100; every shape number is in config.json ----
@@ -224,8 +224,8 @@ export const WORK = {
 export const DEEPER = [
   { title: 'Fast Transformer Decoding: One Write-Head is All You Need', url: SOURCES.mqa.url, why: 'The original multi-query paper: why decoding is limited by reading keys and values, and the first quality and speed tables.' },
   { title: 'GQA: Training Generalized Multi-Query Transformer Models', url: SOURCES.gqa.url, why: 'How groups interpolate between multi-head and multi-query, and how to convert an existing checkpoint with a little extra training.' },
-  { title: 'DeepSeek-V2 technical report', url: SOURCES.dsv2.url, why: 'Section 2.1 explains the latent cache, the decoupled rotary part and the cache comparison table; appendix D has the ablations.' },
-  { title: 'Transformers v4.51.0, modeling_qwen3.py', url: SOURCES.qwenCode.url, why: 'The few lines that let a smaller set of K and V heads serve many query heads.' },
+  { title: 'The DeepSeek technical report that introduces MLA', url: SOURCES.dsv2.url, why: 'The attention section explains the latent cache, the decoupled rotary part and the cache comparison table; the appendix has the ablations.' },
+  { title: 'The Hugging Face Transformers code for Qwen3-8B', url: SOURCES.qwenCode.url, why: 'The few lines that let a smaller set of K and V heads serve many query heads.' },
 ];
 
 export function quiz() {

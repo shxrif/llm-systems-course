@@ -18,19 +18,19 @@ const steps = [
   {
     short: 'The claim', chapter: 'problem', title: 'The window says one thing. Does the model do it?',
     body: [
-      `<p>Qwen3-8B's config file lists ${code('maxPos')}: ${fmtInt(s.ctx)} positions. That is how long a prompt the engine will accept. It does not say how well the model uses the text at the far end of it.</p>`,
+      `<p>Qwen3-8B's config file lists ${code('maxPos')}, which is ${fmtInt(s.ctx)} positions: the longest input the model is set up for. It does not say how well the model uses the text at the far end of it.</p>`,
       `<p>Three papers measure that. Lost in the Middle asks <i>where</i> in the prompt a fact sits. StreamingLLM asks why the <i>first</i> tokens get so much attention. RULER asks <i>how long</i> a prompt a model can really handle. None of them tested Qwen3-8B, and we ran no model here: we read their tables and add small toys and arithmetic.</p>`,
       `<p>Our running example stays the same: Qwen3-8B on one H100 with vLLM, where each token takes ${fmtInt(s.per)} bytes of cache (lesson 2.2).</p>`,
     ],
-    callout: { kind: 'insight', text: 'A window is a limit the software accepts. Usable length is something you have to measure.' },
+    callout: { kind: 'insight', text: 'A window is a limit the model is set up for. Usable length is something you have to measure.' },
     changes: [['+', 'claimed length is not usable length']], metrics: chips('the config', `${fmtInt(s.ctx)} positions`, 'a limit, not a score'),
     scene: () => textCard('Qwen3-8B config', ['the window it accepts: a number in a file', 'how well it reads the far end: not in the file', 'this lesson: three ways to find out'], 'accepted is not used'),
   },
   {
     short: 'Position', chapter: 'concept', title: 'Where the fact sits matters',
     body: [
-      `<p>Liu and others gave a model ${LITM.docs} documents and one question; only one document held the answer. They moved that document around. Their finding: "${say('uShape')}"</p>`,
-      `<p>Two reference points set the scale. ${say('closed')} ${say('oracle')} For GPT-3.5-Turbo these were ${pctS(LITM.closedBook)} and ${pctS(LITM.oracle)}, a gap of ${f1(s.gap)} points (our arithmetic on their table). With the answer in the middle, the paper says: "${say('worst')}"</p>`,
+      `<p>Liu and others gave a model ${LITM.docs[0]}, ${LITM.docs[1]} or ${LITM.docs[2]} documents and one question ("${say('docs')}" in the paper's words); exactly one document held the answer. They moved that document around. Their finding: "${say('uShape')}"</p>`,
+      `<p>Two reference points set the scale. Closed-book: "${say('closed')}" (parametric memory means what the model learned in training.) Oracle: "${say('oracle')}" For GPT-3.5-Turbo these were ${pctS(LITM.closedBook)} and ${pctS(LITM.oracle)} (from the paper's closed-book and oracle table), a gap of ${f1(s.gap)} points (our arithmetic). With the answer in the middle, the paper says: "${say('worst')}" (closed-book performance is the ${pctS(LITM.closedBook)} above).</p>`,
       `<p>So the order of the text in your prompt is part of your design. This was tested on GPT-3.5-Turbo and other models of its time, with question answering over documents; your model and task may differ, so test them.</p>`,
     ],
     callout: { kind: 'tip', text: 'Put the text the answer needs first or last, not in the middle.' },
@@ -52,7 +52,7 @@ const steps = [
     short: 'Sinks', chapter: 'concept', title: 'The first tokens soak it up',
     body: [
       `<p>Xiao and others found that the first tokens of a prompt collect a large share of the attention: "${say('noMeaning')}" They call these <b>attention sinks</b>. And what matters is the place, not the word: "${say('position')}"</p>`,
-      `<p>Why does a sink help? A sink with a near-empty value lets a head say "I have nothing to add": it puts its weight there and the output barely changes. Our reading of the paper, shown in a toy in the next step.</p>`,
+      `<p>Why does a sink help? A sink with a near-empty value lets a head say "I have nothing to add": it puts its weight there and the output barely changes. This is our reading of the paper, shown in a toy in the next step.</p>`,
     ],
     callout: { kind: 'insight', text: 'A sink is a parking place for attention that has nothing useful to read.' },
     changes: [['+', 'early tokens collect attention'], ['~', 'by position, not by meaning']], metrics: chips('the first tokens', 'large attention share', 'no meaning needed'),
@@ -65,15 +65,15 @@ const steps = [
       `<p>The sink takes ${pct1(sk.sink)} of the weight and the other ${sk.others} keys share ${pct1(sk.rest)}. The output is ${f3(sk.outWith)}. Now remove the sink and the other keys must share all the weight: each weight grows ${times(sk.scale)} and the output jumps to ${f3(sk.outWithout)}.</p>`,
       `<p>This is our toy, not a measurement of a real model. It shows only the mechanism: take away the parking place and the same query is forced to read the others much harder.</p>`,
     ],
-    callout: { kind: 'insight', text: 'Remove the sink and every other weight is scaled up. That is a big change for the next layer to receive.' },
+    callout: { kind: 'insight', text: 'Remove the sink and every other weight is scaled up. Our reading: the next layer then receives a very different input.' },
     changes: [['+', `sink holds ${pct1(sk.sink)}`], ['-', `without it the output grows ${times(sk.scale)}`]], metrics: chips('toy, one query', `${pct1(sk.sink)} on the sink`, `output ${times(sk.scale)} larger`),
     scene: () => barsCard('Weight, one query (toy)', [{ label: 'the sink', v: sk.sink, text: pct1(sk.sink), color: COL.own }, { label: `other ${sk.others} keys`, v: sk.rest, text: pct1(sk.rest), color: COL.mixed }], 'one key takes most'),
   },
   {
     short: 'Window', chapter: 'concept', title: 'Why dropping the first tokens breaks the model',
     body: [
-      `<p>An engine can save cache by keeping only the most recent tokens: a sliding <b>window</b>. The paper tested this and reports: "${say('windowFails')}" The first tokens were the ones thrown out.</p>`,
-      `<p>The fix was small: "${say('sinkFind')}" And: "${say('fourSinks')}" The paper reports: "${say('restored')}"</p>`,
+      `<p>An engine can save cache by keeping only the most recent tokens: a sliding <b>window</b>. The paper tested this on Llama-2-13B and reports: "${say('windowFails')}" That is the point where the first tokens are thrown out.</p>`,
+      `<p>The fix was small: "${say('sinkFind')}" And: "${say('fourSinks')}" The paper reports, for Llama-2-13B on one book: "${say('restored')}"</p>`,
       `<p>The method, StreamingLLM, keeps ${EXPR.keep} tokens: ${KEEP.sinks} sinks and ${fmtInt(KEEP.recent)} recent ones. That is ${fmtInt(s.tokens)} tokens, ${fmtMB(s.kept)} of Qwen3-8B cache by our arithmetic (${EXPR.cache} bytes per token), against ${fmtGB(s.full)} for all ${fmtInt(s.ctx)} positions: ${times(s.smaller, 0)} less.</p>`,
     ],
     callout: { kind: 'warn', text: 'If you evict old cache, never evict the first few tokens. Test it on your engine; the paper tested its own code.' },
@@ -93,9 +93,9 @@ const steps = [
   {
     short: 'RULER', chapter: 'concept', title: 'RULER: a test with a bar',
     body: [
-      `<p>The common test is the needle in a haystack: ${say('niah')} In our reading, finding one odd sentence is a narrow skill. RULER goes further: "${say('expands')}"</p>`,
-      `<p>${say('cats')} One example, in the paper's words: "${say('vt')}"</p>`,
-      `<p>The set-up: "${say('tasks13')}" and "${say('n500')}" Our arithmetic: ${EXPR.prompts} is ${fmtInt(s.prompts)} prompts for each model.</p>`,
+      `<p>The common test is the needle in a haystack. The paper defines it: "${say('niah')}" In our reading, finding one odd sentence is a narrow skill. RULER goes further: "${say('expands')}"</p>`,
+      `<p>RULER has tasks in four kinds: retrieval, multi-hop tracing, aggregation and question answering. One example is variable tracking: follow a chain of linked names through several steps (multi-hop) to find the one that holds a value.</p>`,
+      `<p>The set-up: "${say('tasks13')}." And: "${say('n500')}" Our arithmetic: ${EXPR.prompts} is ${fmtInt(s.prompts)} prompts for each model.</p>`,
       `<p>And the bar: "${say('bar')}" That score is ${f1(THRESH)}. "${say('effDef')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'Effective length means: the longest length where the model still scores above a stated bar.' },
@@ -106,7 +106,7 @@ const steps = [
     short: 'Scores', chapter: 'concept', title: 'Reading a RULER row',
     body: [
       `<p>Take the paper's row for ${llama.name}: ${llama.scores.map((v, i) => `${f1(v)} at ${fmtK(LENGTHS[i])}`).join(', ')}. The bar is ${f1(THRESH)}. The score is above it up to ${fmtK(llama.eff)} and below it from ${fmtK(llama.firstFail)}. So the effective length is ${fmtK(llama.eff)}, and the model claims ${fmtK(llama.claimed)}: ${pct1(llama.share)} of the claim (our arithmetic).</p>`,
-      `<p>The paper's conclusion: "${say('below')}" All numbers are from the paper's tests of those models, with their set-up, not ours.</p>`,
+      `<p>The paper's conclusion: "${say('below')}" All numbers are from the paper's tests of those models (average accuracy over its ${RULER.tasks} tasks), not ours.</p>`,
       `<p>One edge: ${gpt.name} scores ${f1(gpt.scores[4])} at ${fmtK(LENGTHS[4])}, just ${f1(s.atBar)} points over the bar, and ${f1(gpt.scores[5])} at ${fmtK(LENGTHS[5])}. A bar is a choice; a different one moves the answer.</p>`,
     ],
     callout: { kind: 'tip', text: 'Find the first length that falls below the bar. Usable length is the one before it.' },
@@ -127,7 +127,7 @@ const steps = [
   {
     short: 'Checklist', chapter: 'result', title: 'What to remember',
     body: [
-      `<p>Three checks for any long prompt. <b>Position:</b> the same fact at the start, middle and end; the middle may lose. <b>Sinks:</b> if you cut the cache, keep the first ${KEEP.sinks} tokens or the model can fall apart; it still will not remember what you cut. <b>Length:</b> sweep your own model at several lengths against a bar you write down.</p>`,
+      `<p>Three checks for any long prompt. <b>Position:</b> the same fact at the start, middle and end; the middle may lose. <b>Sinks:</b> if you cut the cache, keep the first few tokens (the paper kept ${KEEP.sinks}) or the model can fall apart; it still will not remember what you cut. <b>Length:</b> sweep your own model at several lengths against a bar you write down.</p>`,
       `<p>None of the three is a measurement of Qwen3-8B by us: there is no GPU here. They are papers' results on other models, a toy and our arithmetic, and a plan for your test.</p>`,
       `<p>Next: fewer KV heads (lesson 2.13). The cache costs ${fmtInt(s.per)} bytes per token for Qwen3-8B; can a model keep less per token?</p>`,
     ],

@@ -2,7 +2,7 @@
 // (tests/check-t2-beyond-full-attention.mjs fails if one is).
 import {
   story, quiz, say, EXPR, FORMULA, CMD, NEXT, WINDOW, GEMMA, MISTRAL, SOURCES, CHECKED, WORK, DEEPER,
-  fmtInt, fmtMB, fmtGB, times, pct, f2, f3,
+  fmtInt, fmtMB, fmtGB, times, pct, f2, f3, NEXT_FETCHED,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -24,7 +24,7 @@ const steps = [
       `<p>The cost has two parts: the cache grows with the length, and each new token reads all of it. This lesson looks at three ways to change that: a <b>window</b> that keeps only recent tokens, a <b>linear</b> layer that keeps a fixed-size summary instead, and a <b>hybrid</b> that mixes these with full layers. We ran no GPU. Every cache size here is our arithmetic on a model's shape.</p>`,
     ],
     callout: { kind: 'insight', text: 'Full attention keeps every token in every layer, so the cache grows with the length.' },
-    changes: [['+', 'cache grows with every token']], metrics: chips('every layer', 'grows with length', fmtGB(s.fullL)),
+    changes: [['+', 'cache grows with every token']], metrics: chips('every layer', `${fmtGB(s.fullL)} at ${fmtInt(s.L)}`, 'every token kept'),
     scene: () => textCard('Full attention, Qwen3-8B', [
       'every layer keeps every token',
       `${fmtInt(s.perTok)} bytes per token in all`,
@@ -35,7 +35,7 @@ const steps = [
     short: 'The window', chapter: 'concept', title: 'Sliding window: look only at the recent tokens',
     body: [
       `<p>Mistral 7B changes one rule. Its paper says: "${say('miSwa')}". So a token looks back at a <b>window</b> of the last ${fmtInt(WINDOW.mistral)} tokens and ignores the rest. The paper also notes why this matters: "${say('miQuad')}"</p>`,
-      `<p>Because older tokens are never read again, their keys and values can be thrown away. Mistral stores them in a <b>rolling buffer</b>: "${say('miRoll')}" and a new token overwrites the oldest slot. The paper's own claim: "${say('miEight')}" (their setting: ${fmtInt(MISTRAL.ctx)} tokens, window ${fmtInt(MISTRAL.window)}).</p>`,
+      `<p>Because older tokens are never read again, their keys and values can be thrown away. Mistral stores them in a <b>rolling buffer</b>: "${say('miRoll')}" and a new token overwrites the oldest slot. The paper's own claim: "${say('miEight')}" (their setting: Mistral 7B, a sequence of ${fmtInt(MISTRAL.ctx)} tokens, window ${fmtInt(MISTRAL.window)}).</p>`,
       `<p>The cache now has a ceiling: it stops growing when the sequence reaches the window. ${raw(FORMULA.window)}.</p>`,
     ],
     callout: { kind: 'insight', text: 'A window caps the cache: older keys and values are overwritten, never read again.' },
@@ -68,7 +68,7 @@ const steps = [
       `<p>Note the word "theoretical". Our reading: a path exists, but information that travels through many layers is mixed and diluted on the way, so it is weaker than a direct read. The saved sources do not measure how much is lost, so we do not give a number.</p>`,
     ],
     callout: { kind: 'tip', text: 'Reach through layers is a possible path, not a promise of recall.' },
-    changes: [['~', 'theoretical reach, not direct reads']], metrics: chips('stacked layers', 'weaker with distance', `${fmtInt(s.reach)} tokens`),
+    changes: [['~', 'theoretical reach, not direct reads']], metrics: chips('stacked layers', 'weaker, our reading', `${fmtInt(s.reach)} tokens`),
     scene: () => textCard('Mistral 7B: reach', [
       `window ${fmtInt(s.mistral.window)}`,
       `${s.mistral.layers} layers stacked`,
@@ -105,8 +105,8 @@ const steps = [
     short: 'Linear', chapter: 'concept', title: 'Linear attention: a fixed-size summary',
     body: [
       `<p>A window forgets old tokens. <b>Linear attention</b> keeps all of them, but squeezed into a fixed-size summary. Katharopoulos et al. replace the softmax: "${say('kaFeature')}". They then show: "${say('kaRnn')}", with "${say('kaLinear')}".</p>`,
-      `<p>The trick, in our toy: with a simple positive feature map, each new token adds its key-times-value products to a running sum and its key to another running sum. The output reads those sums. The sums are the <b>state</b>: ${d.D} × ${d.D} numbers plus ${d.D}, so ${d.state} in total. The same output computed the long way, token by token over all earlier tokens, matches the running sum to ${d.maxDiff < 1e-9 ? 'below one part in a billion' : f3(d.maxDiff)}.</p>`,
-      `<p>The softmax cache holds ${d.growth[0].softmax} numbers at ${d.growth[0].n} tokens and ${d.growth[2].softmax} at ${d.growth[2].n}. The state stays at ${d.state}. This toy is ours: real models use more heads and extra gates (our reading), but the fixed size is the point.</p>`,
+      `<p>The trick, in our toy: with a simple positive feature map, each new token adds its key-times-value products to a running sum and its key to another running sum. The output reads those sums. The sums are the <b>state</b>: ${d.D} × ${d.D} numbers plus ${d.D}, so ${d.state} in total. The same output computed the long way, token by token over all earlier tokens, matches the running sum, apart from rounding.</p>`,
+      `<p>The softmax cache holds ${fmtInt(d.growth[0].softmax)} numbers at ${d.growth[0].n} tokens and ${fmtInt(d.growth[2].softmax)} at ${d.growth[2].n}. The state stays at ${d.state}. This toy is ours: real models use more heads and extra gates (our reading), but the fixed size is the point.</p>`,
     ],
     callout: { kind: 'insight', text: 'Linear attention is a running sum: the state does not grow with the length.' },
     changes: [['+', 'fixed-size state'], ['-', 'no exact per-token lookup']], metrics: chips('toy, one head', `${d.state} numbers of state`, 'no growth'),
@@ -116,12 +116,12 @@ const steps = [
   {
     short: 'State space', chapter: 'concept', title: 'State-space layers: the same idea, chosen by the input',
     body: [
-      `<p>A <b>state-space model</b> (SSM) is the other road to a fixed-size state. The Mamba paper says these models "${say('maSsm')}". They keep the speed of a recurrence at inference: "${say('maNoCache')}"</p>`,
+      `<p>A <b>state-space model</b> (SSM) is the other road to a fixed-size state. The Mamba paper says: "${say('maSsm')}". At inference they need no cache: "${say('maNoCache')}"</p>`,
       `<p>Earlier ones had a weakness: "${say('maWeak')}" Mamba's fix is: "${say('maSelect')}" So the layer can choose what to write into its state and what to ignore, depending on the token.</p>`,
       `<p>For our cache sums, linear attention and state-space layers look the same: both hold a state whose size does not depend on the length. The maths inside differs, and we do not go into it here. Our reading: a fixed state is a summary, so it must decide what to keep.</p>`,
     ],
     callout: { kind: 'tip', text: 'For cache size, linear and state-space layers do the same job: a state that does not grow.' },
-    changes: [['+', 'the layer picks what to keep']], metrics: chips('Mamba layers', 'state, no cache', 'constant per step'),
+    changes: [['+', 'the layer picks what to keep']], metrics: chips('Mamba layers', 'summary only', 'constant per step'),
     scene: () => textCard('State-space layer', [
       'a state of fixed size',
       'the token decides what is written',
@@ -131,8 +131,8 @@ const steps = [
   {
     short: 'Hybrid', chapter: 'concept', title: 'A real hybrid: Qwen3-Next-80B-A3B',
     body: [
-      `<p>A <b>hybrid</b> uses both kinds of layer. Qwen3-Next-80B-A3B is a real one. Its config.json (saved ${CHECKED}) says ${code('nLayers')} and ${code('nInterval')}, which means one full-attention layer for every ${NEXT.interval} layers. The transformers code turns that into layer types: ${code('nTypes')}.</p>`,
-      `<p>So ${n.full} of its ${NEXT.layers} layers are full attention and the other ${n.linear} are linear. A full layer has ${code('nKv')} and ${code('nHead')}, so ${raw(EXPR.nextKv)} per token per layer. A linear layer keeps a recurrent state shaped like ${code('nState')}; its sizes from the config are ${code('nVHeads')} ${code('nKDim')} ${code('nVDim')}, so ${raw(EXPR.nextState)} numbers.</p>`,
+      `<p>A <b>hybrid</b> uses both kinds of layer. Qwen3-Next-80B-A3B is a real one. Its config.json (saved ${NEXT_FETCHED}) says ${code('nLayers')} and ${code('nInterval')}, which means one full-attention layer for every ${NEXT.interval} layers. The transformers code turns that into layer types: ${code('nTypes')}.</p>`,
+      `<p>So ${n.full} of its ${NEXT.layers} layers are full attention and the other ${n.linear} are linear. A full layer has ${code('nKv')} and ${code('nHead')}, so ${raw(EXPR.nextKv)} per token per layer. A linear layer keeps a recurrent state shaped like ${code('nState')}; its sizes from the config are ${code('nVHeads')}, ${code('nKDim')} and ${code('nVDim')}, so ${raw(EXPR.nextState)} numbers.</p>`,
       `<p>The state is counted in BF16 by our assumption: the files give its shape, not its stored type. There is also a small convolution state per linear layer; the code describes it as "${say('nConvState')}". We leave it out of the totals. Our arithmetic: ${raw(EXPR.nextConv)}, which is ${pct(n.convShare)} of the recurrent state.</p>`,
     ],
     callout: { kind: 'insight', text: 'In this hybrid only one layer in four keeps a normal cache.' },
@@ -163,9 +163,9 @@ const steps = [
   {
     short: 'Trade-off', chapter: 'result', title: 'What you gain, and what you give up',
     body: [
-      `<p>All three designs trade memory for recall. A window forgets old tokens outright. A linear or state-space layer keeps a summary of all of them, but cannot hold each one separately. A hybrid keeps a few full layers to read exactly, and cheap layers for the rest.</p>`,
+      `<p>Our reading: all three designs trade memory for recall. A window cannot read old tokens directly. A linear or state-space layer keeps a summary of all of them, but cannot hold each one separately. A hybrid keeps a few full layers to read exactly, and cheap layers for the rest.</p>`,
       `<p>What the sources show: cache savings (${times(s.winSave, 0)} for the window what-if, ${times(s.gemSave)} for the five-to-one mix, ${times(n.ratio)} for the real hybrid, all our arithmetic) and, for Gemma 3, little change in perplexity. They do not show how well each design recalls a far-back detail. Our reading: that is the risk to test on your own data, with the check in the box below.</p>`,
-      `<p>Next, lesson 2.15 changes a different part of the block: mixture of experts. Back to the question: what does each design change? The cache. Full attention: grows with every token. Window: stops at the window. Linear and state-space: fixed. Hybrid: grows only through its few full layers.</p>`,
+      `<p>Next, lesson 2.15 changes a different part of the block: mixture of experts. So what does each design change? The cache. Full attention: grows with every token. Window: stops at the window. Linear and state-space: fixed. Hybrid: grows only through its few full layers.</p>`,
     ],
     callout: { kind: 'insight', text: 'Pick the cache shape first, then test recall on your own long prompts.' },
     changes: [['+', 'smaller cache'], ['-', 'recall is no longer free']], metrics: chips('cache shape', 'recall at risk', 'much smaller cache'),

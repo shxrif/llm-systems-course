@@ -87,7 +87,7 @@ export function story() {
   const floors = BATCHES.map((B) => weightFloor(QWEN, B)), dense = denseFloor();
   return {
     mx, qw, floors, dense, spread: toyRun(0), shared: toyRun(TOY.shared),
-    mxLayer: { attnShare: mx.attn / (mx.attn + MIXTRAL.E * mx.expert), oneExpertShare: mx.expert / (mx.expert + mx.attn) },
+    mxLayer: { attnShare: mx.attn / (mx.attn + MIXTRAL.E * mx.expert), expertsShare: 1 - mx.attn / (mx.attn + MIXTRAL.E * mx.expert), oneExpertShare: mx.expert / (mx.expert + mx.attn) },
     flopsPerTok: { mx: 2 * mx.active, qw: 2 * qw.active, mxIfDense: 2 * mx.total },
     mxExtra: mx.total - mx.active,
     dropQwen: dense.s / floors[0].s,
@@ -193,11 +193,11 @@ export function quiz() {
     { q: 'Mixtral stores 47B parameters and uses 13B per token. Which number sets the memory you need, and which sets the compute per token?',
       a: `Total sets memory: every expert must be held, ${fmtGB(mx.bytes)} in BF16 by our arithmetic. Active sets compute: ${fmtB(mx.active)} weights per token here, so about ${fmtB(s.flopsPerTok.mx)} operations (${FORMULA.flops}). The paper's own words: "${say('memory')}"` },
     { q: 'What does the router output for one token, and why do the weights add up to one?',
-      a: `${FORMULA.gate}: the scores of the ${MIXTRAL.K} chosen experts go through a softmax, so the ${MIXTRAL.K} weights are positive and sum to one (our toy checked all ${fmtInt(TOY.T)} tokens: sums between ${s.spread.wSumMin.toFixed(6)} and ${s.spread.wSumMax.toFixed(6)}). The layer's output is the weighted sum of the chosen experts' outputs.` },
+      a: `${FORMULA.gate}: the scores of the ${MIXTRAL.K} chosen experts go through a softmax, so the ${MIXTRAL.K} weights are positive and sum to one (our toy checked all ${fmtInt(TOY.T)} tokens: every sum came out as ${s.spread.wSumMin.toFixed(6)}). The layer's output is the weighted sum of the chosen experts' outputs.` },
     { q: `A batch of ${BATCHES[3]} chats decodes at once on Qwen3-30B-A3B. Does it read only the ${QWEN.K} experts a single token uses?`,
       a: `No. Each token picks its own ${QWEN.K}, so the batch touches more. With uniform independent routing (our assumption) the formula ${EXPR.qwTouched} gives ${s.floors[3].touched.toFixed(1)} of ${QWEN.E} experts per layer, so the weight floor is ${fmtMs(s.floors[3].s)} (${fmtGB(s.floors[3].bytes)} at ${GPU.bandwidthTBs} TB/s), not ${fmtMs(s.floors[0].s)}. Real routing is less even, so the true number differs.` },
     { q: 'Why does a MoE need a balancing loss?',
-      a: `Without one the router can favour a few experts: Shazeer et al. saw "${say('collapse')}" Idle experts waste stored weights, and a favoured one becomes the slowest step. In our toy, a router whose inputs share a direction gave its busiest expert ${pct(s.shared.busiest)} of the picks (even would be ${pct(s.spread.even)}), against ${pct(s.spread.busiest)} for varied inputs.` },
+      a: `Without one the router can favour a few experts: Shazeer et al. saw "${say('collapse')}" Our reading: idle experts waste stored weights, and a favoured one can become the slowest step. In our toy, a router whose inputs share a direction gave its busiest expert ${pct(s.shared.busiest,1)} of the picks (even would be ${pct(s.spread.even,1)}), against ${pct(s.spread.busiest,1)} for varied inputs.` },
     { q: 'Does each expert specialise in a topic such as maths or biology?',
       a: `Not in Mixtral, as far as its authors could see: "${say('noTopic')}" They did see patterns in syntax, and ${say('repeat')}, which matters for how experts are spread over GPUs.` },
   ];

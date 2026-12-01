@@ -48,7 +48,7 @@ export function effective(row) {
 }
 
 // ---- Lost in the Middle (Liu et al.): multi-document question answering, GPT-3.5-Turbo, Table 1 -----------------------------
-export const LITM = { docs: 20, closedBook: 56.1, oracle: 88.3 };
+export const LITM = { docs: [10, 20, 30], closedBook: 56.1, oracle: 88.3 };
 
 export function story() {
   const per = bytesPerToken(M, BF16_BYTES), tokens = KEEP.sinks + KEEP.recent;
@@ -81,9 +81,9 @@ export const EXPR = {
 const D = 't2-does-model-use/', LM = D + 'arxiv-2307.03172.txt', SL = D + 'arxiv-2309.17453.txt', RU = D + 'arxiv-2404.06654.txt';
 export const Q = {
   uShape: ['performance is often highest when relevant information occurs at the beginning or end of the input context, and significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models.', LM],
-  docs20: ['20 total documents in each input context', LM],
-  closed: ['In the closed-book setting, models are not given any documents in their input context, and must rely on their parametric memory to generate the correct answer.', LM],
-  oracle: ['in the oracle setting, language models are given the single document that contains the answer and must use it to answer the question.', LM],
+  docs: ['We experiment with input contexts containing 10, 20, and 30 total documents.', LM],
+  closed: ['models are not given any documents in their input context, and must rely on their parametric memory to generate the correct answer.', LM],
+  oracle: ['language models are given the single document that contains the answer and must use it to answer the question.', LM],
   litmRow: ['GPT-3.5-Turbo 56.1% 88.3%', LM],
   worst: ["GPT-3.5-Turbo's multi-document QA performance can drop by more than 20%—in the worst case, performance in 20- and 30-document settings is lower than performance without any input documents", LM],
   sinkFind: ['keeping the KV of initial tokens will largely recover the performance of window attention.', SL],
@@ -93,14 +93,11 @@ export const Q = {
   windowFails: ['Window attention collapses once the input length exceeds the cache size', SL],
   fourSinks: ['the introduction of four initial tokens, as attention sinks, suffices to restore the LLM\'s performance.', SL],
   restored: ['The perplexity is restored when we reintroduce the initial four tokens alongside the recent 1020 tokens (4+1020).', SL],
-  parts: ['Attention sinks (four initial tokens) stabilize the attention computation', SL],
   noExtend: ["it does not extend the models' context window or enhance their long-term memory capabilities.", SL],
   niah: ['The needle-in-a-haystack (NIAH) test, which examines the ability to retrieve a piece of information (the “needle”) from long distractor texts (the “haystack”), has been widely adopted to evaluate long-context language models (LMs).', RU],
   expands: ['Ruler expands upon the vanilla NIAH test to encompass variations with diverse types and quantities of needles.', RU],
-  cats: ['Ruler comprises tasks across four categories: retrieval , multi-hop tracing , aggregation , and question answering .', RU],
-  vt: ['Multi-hop Tracing: we propose variable tracking , a minimal proxy task for coreference chain resolution to check the behavior of tracing entities with multi-hop connections.', RU],
-  tasks13: ['We test all models on 13 tasks ranging diverse complexities from the four categories of Ruler .', RU],
-  n500: ['we evaluate each model with 500 examples generated for each length from the series (4K, 8K, 16K, 32K, 64K, 128K)', RU],
+  tasks13: ['We test all models on 13 tasks ranging diverse complexities from the four categories of Ruler', RU],
+  n500: ['For each task, we evaluate each model with 500 examples generated for each length from the series (4K, 8K, 16K, 32K, 64K, 128K)', RU],
   bar: ['We use the performance of Llama2-7b model at the 4K context length as the threshold.', RU],
   barRow: ['Llama2 (7B) 4K - 85.6', RU],
   effDef: ['The effective context length is the maximum length passing this threshold.', RU],
@@ -110,7 +107,7 @@ export const Q = {
   row2: ['Qwen2 (72B) 128K 32K 96.9 96.1 94.9 94.1 79.8 53.7', RU],
   row3: ['Mistral-v0.2 (7B) 32K 16K 93.6 91.2 87.2 75.4 49.0 13.8', RU],
   row4: ['Together (7B) 32K 4K 88.2 81.1 69.4 63.0 0.0 0.0', RU],
-  maxPos: ['"max_position_embeddings": 40960,', 'Qwen_Qwen3-8B-config.json'],
+  maxPos: ['"max_position_embeddings": 40960', 'Qwen_Qwen3-8B-config.json'],
 };
 export const say = (k) => Q[k][0];
 
@@ -145,9 +142,9 @@ export function quiz() {
     { q: `In ${r.name}'s RULER row the score is ${f1(r.scores[4])} at ${fmtK(LENGTHS[4])} and ${f1(r.scores[5])} at ${fmtK(LENGTHS[5])}. The bar is ${f1(THRESH)}. What is its effective length?`,
       a: `${fmtK(r.eff)}: the longest length above the bar. It claims ${fmtK(r.claimed)}, so it is ${pct1(r.share)} of the claim (our arithmetic on the paper's table).` },
     { q: 'Why does the first token of a prompt collect so much attention even when it means nothing?',
-      a: `Softmax must spread weight that adds up to one over all keys. A head with nothing useful to read can park its weight on a token that adds nothing. The paper attributes it to this: "${say('softmax')}" Our toy shows the effect.` },
+      a: `Softmax must spread weight that adds up to one over all keys. Our reading: a head with nothing to read parks its weight there. The paper attributes the effect to softmax: "${say('softmax')}" Our toy shows the effect.` },
     { q: `In the toy, dropping the sink changes every other weight. By how much?`,
-      a: `The sink held ${f3(s.sink.sink)} of the weight, so the other ${s.sink.others} keys shared ${f3(s.sink.rest)}. Without it they share all of it: each weight is ${times(s.sink.scale)} larger, and the output grows by the same factor (${f3(s.sink.outWith)} to ${f3(s.sink.outWithout)}).` },
+      a: `The sink held ${f3(s.sink.sink)} of the weight, so the other ${s.sink.others} keys shared ${f3(s.sink.rest)}. Without it they share all of it: each weight is ${times(s.sink.scale)} larger, and because the sink's value is zero the output grows by the same factor (${f3(s.sink.outWith)} to ${f3(s.sink.outWithout)}).` },
     { q: `StreamingLLM keeps ${EXPR.keep} tokens. Does that give the model a longer memory?`,
       a: `No. It keeps the cache small (${fmtInt(s.tokens)} tokens, ${fmtMB(s.kept)} of Qwen3-8B cache, ${times(s.smaller, 0)} less than all ${fmtInt(s.ctx)} positions) and stops the collapse, but the paper says ${say('noExtend')}` },
   ];
