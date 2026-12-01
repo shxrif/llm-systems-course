@@ -2,15 +2,15 @@
 // Facts: the saved files under sources/t9-features-superposition/ (README.txt says how each was made) and sources/Qwen_Qwen3-8B-config.json.
 // tests/check-t9-features-superposition.mjs finds every quote below, word for word, in its saved file.
 // The two demos are our own arithmetic with hand-set layouts. Nothing was trained and nothing ran on a GPU.
-import fs from 'node:fs';
 
 export const CHECKED = '1 Dec 2026';
 export const PAPER = { year: 2022 };
 export const RNG = { mul: 48271, mod: 2147483647 };   // Park-Miller, the same in the Python cell
 
 // Qwen3-8B's own shapes (config.json, saved in sources/).
-const CFG = JSON.parse(fs.readFileSync(new URL('../../sources/Qwen_Qwen3-8B-config.json', import.meta.url), 'utf8'));
-export const QW = { hidden: CFG.hidden_size, mlp: CFG.intermediate_size };
+// Qwen3-8B config.json (sources/Qwen_Qwen3-8B-config.json): hidden_size and intermediate_size. The page runs in a browser,
+// so the values are written here and the test checks them against the saved file.
+export const QW = { hidden: 4096, mlp: 12288 };
 
 // ---- demo 1: random directions are almost at right angles -----------------------------------------------------------------
 export const GEOM = { vectors: 40, dims: [3, 64, QW.hidden], seed: 11 };
