@@ -10,8 +10,8 @@ def sci(n):
     return re.sub(r"\.0$", "", f"{n / 10 ** e:.1f}") + f" × 10^{e}"
 
 for n in pilots:
-    print(f"pilot N = {int(n):,}: cost {sci(6 * n * tokens)} FLOPs, {n / big * 100:.1f}% of the big run")
-print(f"pilots together: {sum(pilots) / big * 100:.1f}% of the big run ({sci(6 * big * tokens)} FLOPs)")
+    print(f"pilot N = {int(n):,}: cost {sci(6 * n * tokens)} FLOPs, {n / big * 100:.3f}% of the big run")
+print(f"pilots together: {sum(pilots) / big * 100:.3f}% of the big run ({sci(6 * big * tokens)} FLOPs)")
 
 def power(n):
     return (nc / n) ** alpha

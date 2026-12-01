@@ -3,7 +3,7 @@
 // tests/check-t7-predict-before-you.mjs finds every quote below, word for word, in its saved file.
 import { fmtInt, f1, f2, f3, KAPLAN, NC, fitLine, sci, TEN } from '../t0-logs-power-laws/math.js';
 
-export { fmtInt, f1, f2, f3, KAPLAN, NC, sci, TEN };
+export { fmtInt, f1, f2, f3, KAPLAN, NC, sci, TEN, fitLine };
 export const CHECKED = '1 Dec 2026';
 const D = 't7-predict-before-you/';
 const KAP = D + '2001.08361.txt', GPT = D + '2303.08774.txt';
@@ -17,6 +17,8 @@ export const Q = {
   floorTerm: ['by fitting a scaling law with an irreducible loss term', GPT],
   early: ['prediction was made shortly after the run started, without use of any partial results.', GPT],
   accurate: ["The fitted scaling law predicted GPT-4's final loss with high accuracy", GPT],
+  codebase: ['The metric is final loss on a dataset derived from our internal codebase.', GPT],
+  humaneval: ['We successfully predicted the pass rate on a subset of the HumanEval dataset by extrapolating from models trained with at most 1,000× less compute', GPT],
   hard: ['Certain capabilities remain hard to predict.', GPT],
 };
 export const say = (k) => Q[k][0];
@@ -45,7 +47,7 @@ export const FORMULA = {
   cost: 'C ≈ 6 × N × D',
   miss: 'miss = predicted / true - 1',
 };
-export const EXPR = { nc: sci(NC), big: sci(BIG), tokens: sci(TOKENS) };
+export const EXPR = { nc: sci(NC), big: sci(BIG), tokens: sci(TOKENS), fl0: sci(SIX * PILOTS[0] * TOKENS), fl1: sci(SIX * PILOTS[1] * TOKENS), fl2: sci(SIX * PILOTS[2] * TOKENS), flBig: sci(SIX * BIG * TOKENS) };
 export const CMD = { seed: 'x = x × 48271 mod 2147483647', fit: 'slope, intercept = least_squares(log(N), log(loss))' };
 
 const rng = (seed) => { let x = seed; return () => { x = x * RNG.mul % RNG.mod; return x / RNG.mod; }; };
@@ -72,7 +74,6 @@ function world(name, seed = SEED) {
 
 export function story() {
   const cost = PILOTS.map((n) => ({ n, flops: SIX * n * TOKENS, share: n / BIG * 100 }));
-  const bigFlops = SIX * BIG * TOKENS;
   const pilotShare = PILOTS.reduce((a, n) => a + n, 0) / BIG * 100;
   const clean = world('clean'), floor = world('floor');
   const worlds = [clean, floor];
@@ -81,7 +82,7 @@ export function story() {
     w.trials = { mean: ms.reduce((a, b) => a + b, 0) / TRIALS, meanAbs: ms.reduce((a, b) => a + Math.abs(b), 0) / TRIALS, worst: Math.max(...ms.map(Math.abs)), hopeful: ms.filter((m) => m < 0).length, n: TRIALS };
   }
   return {
-    cost, bigFlops, pilotShare, clean, floor, worlds,
+    cost, bigShare: 100, pilotShare, clean, floor, worlds,
     nc: NC, alpha: KAPLAN.alphaN, big: BIG, tokens: TOKENS, noisePct: NOISE * 50, floorV: FLOOR, six: SIX,
     nPilots: PILOTS.length, lo: PILOTS[0], hi: PILOTS[PILOTS.length - 1],
   };
@@ -106,13 +107,13 @@ export function quiz() {
   const s = story(), c = s.clean, f = s.floor;
   return [
     { q: 'Why train small runs before a big one?',
-      a: `They give points on a line you can extend. In our toy the ${s.nPilots} pilots together use ${f1(s.pilotShare)} percent of the compute of the big run at the same tokens (our arithmetic).` },
+      a: `They give points on a line you can extend. In our toy the ${s.nPilots} pilots together use ${f3(s.pilotShare)} percent of the compute of the big run at the same tokens (our arithmetic).` },
     { q: `We fit a line through ${s.nPilots} pilot losses from a clean power law. How far is the forecast at ${fmtInt(s.big)} parameters?`,
       a: `The forecast is ${f3(c.pred)} against a true ${f3(c.truthBig)}, off by ${f1(Math.abs(c.miss))} percent (our simulation, seeded). The line was right because the world really was a line.` },
     { q: 'The same method in a world with a floor: what goes wrong?',
       a: `The pilots look nearly straight but the curve is bending. The forecast is ${f3(f.pred)} against a true ${f3(f.truthBig)}, off by ${f1(Math.abs(f.miss))} percent, and the line promises a gain of ${f1(f.gainPred)} percent over the largest pilot when the true gain is ${f1(f.gainTrue)} percent. Over ${f.trials.n} repeats with other noise, ${f.trials.hopeful} forecasts were too hopeful, against ${c.trials.hopeful} in the clean world (our simulation).` },
-    { q: 'How can you test a forecasting method before you trust it?',
-      a: `Hide the largest pilot, fit the others and compare. In the floor world that backtest is off by ${f1(Math.abs(f.backMiss))} percent, in the clean world by ${f1(Math.abs(c.backMiss))} percent (our simulation).` },
+    { q: 'How can you test a forecasting method before you trust it, and what are the limits of that test?',
+      a: `Hide the largest pilot, fit the others and compare. Here the backtest misses were ${f1(Math.abs(f.backMiss))} percent in the floor world and ${f1(Math.abs(c.backMiss))} percent in the clean one, so it did not tell the worlds apart (our simulation). A backtest checks your method on small steps; it cannot see a bend that sits further out.` },
     { q: 'Does a good loss forecast tell you what the model will be able to do?',
       a: `No. The GPT-4 report predicted final loss, and also wrote: "${say('hard')}" Loss is one number; abilities on tests are a different measurement (lesson 7.15).` },
   ];
