@@ -19,6 +19,21 @@ export const SMOL = [
 ];
 export const LLAMA = { totalT: 15.6, annealM: 40, longB: 800, stages: 6, gsm: 24.0, math: 6.4 };
 export const RB = { smol: [2, 5], tooBig: 10 };               // SmolLM3 RoPE base, in millions, as the playbook prints it
+// SmolLM3 as the Hugging Face blog prints it (not the playbook): stage bounds in trillions of tokens, mix in percent of tokens.
+export const SMB = {
+  stages: [
+    { name: 'stage 1, stable', fromT: 0, toT: 8, web: 85, code: 12, math: 3 },
+    { name: 'stage 2, stable', fromT: 8, toT: 10, web: 75, code: 15, math: 10 },
+    { name: 'stage 3, decay', fromT: 10, toT: 11.1, web: 63, code: 24, math: 13 },
+  ],
+  said: 11.2,                                                    // the blog's own total in its opening line; its stage bounds end at 11.1
+  long: [{ fromK: 4, toK: 32, theta: 1.5, B: 50 }, { fromK: 32, toK: 64, theta: 5, B: 50 }],
+  yarnK: 128, reasonB: 35, mergeSoup: 0.9, mergeMid: 0.1,
+};
+export function smbCalc() {                                   // our arithmetic on the blog's numbers
+  const longB = SMB.long.reduce((a, x) => a + x.B, 0), endT = SMB.stages[SMB.stages.length - 1].toT;
+  return { longB, endT, longShare: longB / (endT * 1000) };
+}
 export const MINI = { decayPct: 10, shortPct: 2.5 };
 
 // ---- cost of one token, forward pass, multiply-adds only (our arithmetic) ----------------------------------------------------
@@ -113,7 +128,7 @@ export const EXPR = {
 
 // ---- quotes: [text, file under sources/] ----
 const D = 't2-mid-training/';
-const PB = D + 'smol-training-playbook.txt', QR = D + 'arxiv-2505.09388.txt', GAO = D + 'arxiv-2410.02660.txt', LL = D + 'arxiv-2407.21783-llama3.txt', MC = D + 'arxiv-2404.06395-minicpm.txt';
+const PB = D + 'smol-training-playbook.txt', QR = D + 'arxiv-2505.09388.txt', GAO = D + 'arxiv-2410.02660.txt', LL = D + 'arxiv-2407.21783-llama3.txt', MC = D + 'arxiv-2404.06395-minicpm.txt', BL = D + 'hf-blog-smollm3.txt';
 export const Q = {
   midName: ['means taking a base model and training it further on large amounts of domain-specific tokens before doing SFT.', PB],
   stages: ['Modern LLM pretraining typically involves multiple stages with different data mixtures, often followed by a final phase to extend context length.', PB],
@@ -156,6 +171,18 @@ export const Q = {
   gaoMix: ['code repositories and books are excellent sources of long data, but it is crucial to combine them with high-quality short-context data', GAO],
   gaoShort: ['Long-context abilities should not come at the expense of short-context performance', GAO],
   gaoLen: ['training with a sequence length beyond the evaluation length boosts long-context performance', GAO],
+  bsStage1: ['Stage 1: Stable phase (0T → 8T tokens)', BL],
+  bsStage2: ['Stage 2: Stable phase (8T → 10T tokens)', BL],
+  bsStage3: ['Stage 3: Decay Phase (10T → 11.1T tokens)', BL],
+  bsTotal: ['we train SmolLM3 on 11.2T tokens using a three-stage training strategy', BL],
+  bsAfter: ['After the main pretraining we improved the model in a mid-training stage for long context and reasoning.', BL],
+  bsLong: ['We sequentially extended the context window in two stages for 50B tokens each: first transitioning from 4k to 32k context with RoPE theta increased to 1.5M, then from 32k to 64k context with RoPE theta increased to 5M.', BL],
+  bsNoPE: ['selectively removing rotary position embeddings from every 4th layer.', BL],
+  bsNoData: ["upsampling specific long context data such as code repositories, books, and long web pages (beyond the naturally long samples in our mixture) didn't further boost performance on RULER and HELMET benchmarks.", BL],
+  bsYarn: ['the model can handle up to 128k context (2x extension beyond the 64k training length).', BL],
+  bsReason: ['Our mid-training dataset contained 35B tokens', BL],
+  bsDrop: ['We traced this degradation back to the reasoning mid-training stage, where the focus on reasoning capabilities impacted long context performance.', BL],
+  bsMerge: ['A linear merge with weights of 0.9 and 0.1 for the APO model soup and mid-training checkpoint, respectively, achieved the best performance.', BL],
   card: ['- Number of Paramaters (Non-Embedding): 6.95B', 't2-stretching-context/qwen3-8b-README.md'],
 };
 export const say = (k) => Q[k][0];
@@ -167,6 +194,7 @@ export const SOURCES = {
   minicpm: { label: 'Hu et al., MiniCPM (arXiv 2404.06395): the warmup-stable-decay schedule and its decay stage', url: 'https://arxiv.org/abs/2404.06395' },
   prolong: { label: 'Gao et al., How to Train Long-Context Language Models (Effectively) (arXiv 2410.02660)', url: 'https://arxiv.org/abs/2410.02660' },
   qwen3Config: SC.qwen3Config,
+  smolBlog: { label: 'Hugging Face, SmolLM3: smol, multilingual, long-context reasoner (blog post, public page)', url: 'https://huggingface.co/blog/smollm3' },
   qwenCard: S211.qwenCard,
 };
 
@@ -176,12 +204,14 @@ export const WORK = {
     { want: 'Read a model report for its stage plan.', do: 'Write down, for each stage, the token count, the sequence length, the data mix and where the learning rate stands.', check: 'If a report gives only the totals, say so; do not fill the gaps by guessing.' },
     { want: 'Plan a final stage on your best data.', do: 'Keep the best data out of the early stages, hold it back for the decay, and keep a few held-out checks on the old mix.', check: 'Run the final stage twice, once with and once without the new mix, on one fixed set of checks.' },
     { want: 'Add long context.', do: 'Train at the short length for most of the run, then raise the length in steps, with short documents mixed in, and raise the RoPE base with each step.', check: 'After each step, short-context scores must be back where they were before you continue.' },
+    { want: 'Learn from a full recipe.', do: 'Lay the stages in a table: tokens, length, mix, RoPE base. Then mark which change came first and which later change might undo it.', check: 'Every cell is printed in the source; leave blank what it does not give.' },
     { want: 'Check the long stage worked.', do: 'Test at lengths up to the trained one with a task that cannot be answered from the first lines alone, and use the same tests before and after.', check: 'Repeat with a second seed: base models can give noisy long-context scores.' },
   ],
 };
 
 export const DEEPER = [
   { title: 'The Smol Training Playbook', url: SOURCES.smol.url, why: 'Its mid-training chapter lays out the three stages and the long-context steps of one small model, with the failures.' },
+  { title: 'The Hugging Face small-model blog post', url: SOURCES.smolBlog.url, why: 'The whole recipe of one small open model: three stages with their mixes, two long-context steps, and the merge that repaired a later loss.' },
   { title: 'The Qwen technical report', url: SOURCES.qwen3.url, why: 'The pre-training section: three stages, their lengths, and the RoPE and YaRN settings for long text.' },
   { title: 'The Llama herd-of-models paper', url: SOURCES.llama3.url, why: 'How annealing was used both to lift scores and to judge small datasets, and the long-context schedule.' },
   { title: 'How to Train Long-Context Language Models (Effectively)', url: SOURCES.prolong.url, why: 'Ablations on the long-data mix, the training length and the check that short-context scores survive.' },

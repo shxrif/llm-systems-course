@@ -149,6 +149,24 @@ const steps = [
     scene: () => barsCard('KV cache per image (our arithmetic)', s.rows.map((r, i) => ({ label: r.side === CFG.side ? 'LLaVA-1.5' : `side ${r.side}`, v: r.kvMiB, text: fmtMiB(r.kvMiB), color: i === 2 ? COL.own : COL.mixed })), fmtMiB(s.imageKvMiB)),
   },
   {
+    short: 'Where it comes from', chapter: 'concept', title: 'Where the image encoder comes from',
+    body: [
+      `<p>So far the vision encoder was a given. Its weights were trained before LLaVA existed. The LLaVA paper says it uses a pre-trained CLIP encoder, and the CLIP paper describes the training. CLIP is short for "${say('clipName')}". The method, in the CLIP paper's words: ${say('clipLoss')}.</p>`,
+      `<p>In plain words: take a batch of images, each with its own caption. The image encoder and the text encoder each make a vector for every item. <b>Contrastive</b> training pulls the vector of an image towards the vector of its own caption and pushes it away from the other captions in the batch. The paper adds: "${say('clipSym')}" (our reading: the same push is applied from the caption side too).</p>`,
+      `<p>Setup of the CLIP paper: a new set of ${fmtInt(s.train.clipPairs)} image and text pairs collected from the internet. Nothing here says a person labelled each image by hand; the captions came with the images. That is our reading of the paper, not a measurement we made.</p>`,
+      `<p>LLaVA then trains in two stages on top of this encoder. Setup of the LLaVA paper: stage one uses ${fmtInt(s.train.stage1Pairs)} image and caption pairs filtered from a public captioned-image set. "${say('llavaFrozen')}", so only the projection matrix learns. The paper's own summary: "${say('llavaStage1')}"</p>`,
+      `<p>Stage two, in the LLaVA paper's setup with ${fmtInt(s.train.stage2Pairs)} language-image instruction examples for the chatbot case: "${say('llavaStage2')}". So the encoder stays as CLIP made it, and the projector and the language model move together. The LLaVA-1.5 setup differs in details (a two-layer connector, a larger encoder), so read its paper before you reuse these sizes.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'The encoder learns from caption pairs first; LLaVA then trains the projector alone, then the projector and the language model.' },
+    changes: [['+', 'CLIP, then two stages']], metrics: chips('before LLaVA', 'three training runs', 'a frozen encoder'),
+    scene: () => textCard('Where the weights come from', [
+      'CLIP: image and caption pairs, contrastive',
+      'stage one: projector only',
+      'stage two: projector and language model',
+      'encoder frozen in both',
+    ], 'three training phases'),
+  },
+  {
     short: 'Summary', chapter: 'result', title: 'The path, with numbers',
     body: [
       `<p>${fmtInt(CFG.side)} × ${fmtInt(CFG.side)} pixels → ${fmtInt(s.n)} patches of ${fmtInt(s.flat)} numbers → ${fmtInt(s.n)} vectors of ${fmtInt(CFG.visHidden)} (after the encoder, class vector dropped) → ${fmtInt(s.n)} vectors of ${fmtInt(CFG.llmHidden)} (after the projector) → ${fmtInt(s.n)} prompt slots, ${fmtMiB(s.imageKvMiB)} of KV cache in fp16.</p>`,

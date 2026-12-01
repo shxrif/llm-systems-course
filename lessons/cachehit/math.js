@@ -2,7 +2,7 @@
 // Facts: review/524-fl-points.md (the coverage list) and the saved files under sources/. tests/check-cachehit.mjs
 // finds every quote below, word for word (spaces normalised; for .html files the visible text), in its saved file.
 import { hitTokens, perTok, blockBytes, BLOCK, VERSION, M, G, fmtInt, pct, fmtGB, fmtMB, tokens, METRICS, HIT_QUERY, SOURCES as S523 } from '../prefix/math.js';
-import { kvBudget, poolBlocks } from '../chunking/math.js';
+import { kvBudget, poolBlocks, stepFloor, denseFlops, layerParams, FWD_FLOPS_PER_PARAM } from '../chunking/math.js';
 
 export { hitTokens, perTok, blockBytes, BLOCK, VERSION, fmtInt, pct, fmtGB, fmtMB, tokens, METRICS, HIT_QUERY };
 export const CHECKED = '26 Nov 2026';
@@ -135,6 +135,42 @@ export const PROVIDER = { write: 1.25, read: 0.1, n: 10, anthMin: 512, oaiMin: 1
 export const providerCost = (n = PROVIDER.n) => PROVIDER.write + (n - 1) * PROVIDER.read;
 export const MANUAL_HEAD = 3200;     // lesson 5.23's "questions on one manual" mix: a 3,200-token shared start
 
+// ---- offload against recompute (a worked example; link speeds are our example inputs, not measurements) ----------------
+// Recompute = the floor of one prefill step on the H100 (lesson 5.12's model, a best case). Load = bytes over the link, no start-up cost.
+export const TIER = { cpuGBs: 25, diskGBs: 3, sizes: [HEAD_BLOCKS * BLOCK, MANUAL_HEAD] };
+const floorMs = (n) => stepFloor({ tokens: n, kvReadBytes: 0, kvWriteBytes: n * perTok() }, M, G).s * 1000;
+const loadMs = (n, gbs) => ((n * perTok()) / (gbs * 1e9)) * 1000;
+export function tierExample() {
+  const rows = TIER.sizes.map((n) => {
+    const recompute = floorMs(n), cpu = loadMs(n, TIER.cpuGBs), disk = loadMs(n, TIER.diskGBs);
+    return { tokens: n, mb: (n * perTok()) / 1e6, recompute, cpu, disk, cpuWins: cpu < recompute, diskWins: disk < recompute };
+  });
+  // Per token, a compute-bound prefill costs 2 x params / peak FLOPS; loading costs bytes per token / link speed. Equal at:
+  const breakEven = (perTok() * denseFlops()) / (FWD_FLOPS_PER_PARAM * layerParams(M)) / 1e9;
+  return { rows, breakEven };
+}
+
+// ---- break it: a hit is visible in the clock ----------------------------------------------------------------------------
+// A toy chain of block hashes (32-bit, NOT vLLM's SHA-256), with the salt mixed into the first block only, like vLLM's code.
+export const LEAK = { victimSalt: 1, attackerSalt: 2, noSalt: 0 };
+const mix = (h, n) => Math.imul(h ^ n, 16777619) >>> 0;
+export const chainKeys = (blocks, salt) => { let h = 2166136261; return blocks.map((b, i) => (h = mix(i === 0 ? mix(h, salt) : h, b))); };
+const headBlocks = (offset = 0) => Array.from({ length: HEAD_BLOCKS }, (_, i) => i + 1 + offset);
+export function probe({ guessRight, victimSalt, attackerSalt }) {
+  const stored = new Set(chainKeys(headBlocks(), victimSalt));
+  const sent = chainKeys(headBlocks(guessRight ? 0 : HEAD_BLOCKS), attackerSalt);
+  let blocks = 0; while (blocks < sent.length && stored.has(sent[blocks])) blocks++;
+  const hit = blocks * BLOCK, rest = P - hit;
+  const ms = stepFloor({ tokens: rest, kvReadBytes: hit * perTok(), kvWriteBytes: rest * perTok() }, M, G).s * 1000;
+  return { hit, ms };
+}
+export function leakExample() {
+  const run = (v, a) => ({ right: probe({ guessRight: true, victimSalt: v, attackerSalt: a }), wrong: probe({ guessRight: false, victimSalt: v, attackerSalt: a }) });
+  const open = run(LEAK.noSalt, LEAK.noSalt), salted = run(LEAK.victimSalt, LEAK.attackerSalt);
+  const same = run(LEAK.victimSalt, LEAK.victimSalt);   // two requests of the same customer, same salt
+  return { open, salted, same, openGap: open.wrong.ms - open.right.ms, saltedGap: salted.wrong.ms - salted.right.ms };
+}
+
 // ---- the numbers the steps use ------------------------------------------------------------------------------------------
 let STORY = null;
 export function story() {
@@ -153,6 +189,7 @@ function makeStory() {
     poolGB: POOL_BYTES / 1e9, headBytes: HEAD_BLOCKS * blockBytes(), cpuBlocks: cpuBlocks(), cpuGB: CPU_GB,
     allStartsBytes: CUSTOMERS * HEAD_BLOCKS * blockBytes(), cpuStarts: Math.floor(cpuBlocks() / HEAD_BLOCKS),
     computedPerMin: { first: perMinSaved(0), after: perMinSaved(after.rate), gpuOnly: perMinSaved(gpuOnly.rate), withCpu: perMinSaved(withCpu.rate), capped: perMinSaved(capped.rate) },
+    tier: tierExample(), leak: leakExample(),
     cost10: providerCost(), plain10: PROVIDER.n, belowAnth: BOT.head < PROVIDER.anthMin, belowOai: BOT.head < PROVIDER.oaiMin,
   };
 }
@@ -180,7 +217,7 @@ export const FLAGS = {
 export const NAMES = {
   bySource: 'vllm:prompt_tokens_cached_by_source', cached: 'vllm:prompt_tokens_cached', usage: 'vllm:kv_cache_usage_perc', extHits: 'vllm:external_prefix_cache_hits',
   life: 'vllm:kv_block_lifetime_seconds', idle: 'vllm:kv_block_idle_before_evict_seconds', gap: 'vllm:kv_block_reuse_gap_seconds',
-  connector: 'OffloadingConnector', cpuKey: 'cpu_bytes_to_use', capKey: 'max_offload_tokens', hfOffload: 'cache_implementation="offloaded"',
+  connector: 'OffloadingConnector', salt: 'cache_salt', cpuKey: 'cpu_bytes_to_use', capKey: 'max_offload_tokens', hfOffload: 'cache_implementation="offloaded"',
 };
 export const ADMIT = { window: 0, threshold: 0.5 };       // Q.windowDefault, Q.thrDefault
 export const SAMPLE = 0.01;                               // Q.residencySample
@@ -196,6 +233,7 @@ const LOG = 'handson/vllm/vllm-v0.34.0-vllm-v1-metrics-loggers.py', MDOC = 'hand
 const SGEV = 'engines/sglang-v0.5.23-docs-radix_eviction_policy.mdx', TL = 'cachehit/tlru-2510.15152v1.txt', WILD = 'cachehit/kvcache-wild-2506.02634v5-abs.html';
 const HFKV = 'cachehit/hf-transformers-main-2026-11-docs-kv_cache.md', HFA = 'batching/hf-transformers-continuous_batching_architecture.md';
 const HIC = 'cachehit/mooncake-v0.3.14-docs-source-design-hicache-design.md', LMC = 'cachehit/lmcache-v0.5.8-docs-source-mp-l2_storage-index.rst';
+const LMP = 'cachehit/lmcache-paper-2510.09665.txt', TP = 'cachehit/prompt-timing-2502.07776.txt', DESX = 'cachehit/vllm-v0.34.0-design-prefix_caching-extracted.txt';
 const AN = 'prefix/anthropic-prompt-caching-2026-11-25.txt', OA = 'prefix/openai-prompt-caching-2026-11-25.txt', TGI = 'chunking/hf-tgi-chunking.md';
 export const Q = {
   // layout
@@ -293,6 +331,25 @@ export const Q = {
   oaiReadPrice: ['Subsequent reads cost 0.1× the ordinary input rate on most of these models', OA],
   oaiTen: ['Across ten requests, one write and nine full reads cost 2.15× at that rate, compared with 10× without caching.', OA],
   oaiRound: ['then rounding down to the nearest multiple of 128.', OA],
+  // offload against recompute (LMCache paper) and the timing leak (Gu et al.)
+  lmcSetup: ['Figure 15 shows the prefill delay on B200 machines and the loading delay under different network bandwidths.', LMP],
+  lmcLow: ['KV cache loading outperforms naive prefilling only when the input context length exceeds 256K tokens.', LMP],
+  lmcHigh: ['loading consistently achieves lower delay than naive prefilling across all context lengths.', LMP],
+  lmcAdaptive: ['loading should be enabled only when the context length surpasses the crossover point where loading becomes faster than prefilling.', LMP],
+  lmcShort: ['the loading delay may even surpass the prefill delay, particularly when the input context is short or model is small', LMP],
+  lmcCompanyC: ['achieving 22–32% lower TTFT compared to full prefill.', LMP],
+  tpLeak: ['Prompt caching in large language models (LLMs) results in data-dependent timing variations: cached prompts are processed faster than non-cached prompts.', TP],
+  tpHit: ['Cache hits tend to have a faster TTFT than cache misses (after accounting for prompt length).', TP],
+  tpAudit: ['We audit 17 API providers', TP],
+  tpGlobal: ['We detect global cache sharing across users in seven API providers, including OpenAI', TP],
+  tpPerUser: ['In per-user caching, an attacker will not be able to produce cache hits on prompts sent by other users.', TP],
+  tpUnlikely: ['Since it is unlikely that different users will send prompts with long matching prefixes, per-user caching should retain many of the performance benefits from global cache sharing.', TP],
+  tpDelay: ['This eliminates the benefits of prompt caching for users, but API providers could still benefit, as cached prompts require less GPU processing time.', TP],
+  saltWhat: ['By including a cache_salt in the request, this value is injected into the hash of the first block, ensuring that only requests with the same salt can reuse cached KV blocks.', DESX],
+  saltGroup: ['With this setup, cache sharing is limited to users or requests that explicitly agree on a common salt, enabling cache reuse within a trust group while isolating others.', DESX],
+  saltClaim: ['This prevents timing-based attacks where an adversary could infer cached content by observing latency differences.', DESX],
+  saltFirst: ['if (start_token_idx == 0 and request.cache_salt)', KVU],
+  saltIntent: ['remains the mechanism for intentional cache isolation.', KVU],
 };
 export const say = (k) => Q[k][0];
 
@@ -319,6 +376,9 @@ export const SOURCES = {
   anthropic: { label: 'Anthropic docs: Prompt caching (saved 25 Nov 2026; lifetimes, prices, minimum lengths, isolation)', url: 'https://platform.claude.com/docs/en/build-with-claude/prompt-caching' },
   openai: { label: 'OpenAI docs: Prompt caching (saved 25 Nov 2026; matching rule, prices, minimum length, reporting)', url: 'https://developers.openai.com/api/docs/guides/prompt-caching' },
   tgi: { label: 'Hugging Face TGI v3 overview: the first benchmark run has no prefix hits', url: 'https://huggingface.co/docs/text-generation-inference/conceptual/chunking' },
+  lmcPaper: { label: 'Cheng et al., LMCache: An Efficient KV Cache Layer for Enterprise-Scale LLM Inference (arXiv 2510.09665): loading against prefill, section 8.7', url: 'https://arxiv.org/abs/2510.09665' },
+  timingPaper: { label: 'Gu et al., Auditing Prompt Caching in Language Model APIs (arXiv 2502.07776, ICML 2025): timing leaks and mitigations', url: 'https://arxiv.org/abs/2502.07776' },
+  vllmSalt: { label: `vLLM ${VERSION} docs: design/prefix_caching (cache isolation with cache_salt)`, url: 'https://docs.vllm.ai/en/latest/design/prefix_caching/' },
   qwen3Config: S523.qwen3Config, h100: S523.h100,
 };
 
@@ -331,6 +391,8 @@ export const WORK = {
     { want: 'Check whether your shared starts fit in the GPU cache.', do: 'Multiply the number of different system prompts by their size in blocks, and compare it with the KV cache size in the startup log. Watch `vllm:kv_cache_usage_perc`.', check: 'If they do not fit with room to spare, expect misses even with a perfect layout. For more detail, turn on `--kv-cache-metrics` (log stats must be on) and compare idle time before eviction for system-prompt blocks with the rest; one-off question blocks always look short.' },
     { want: 'Add a CPU tier to vLLM.', do: 'Pass `--kv-transfer-config` with `"kv_connector": "OffloadingConnector"`, `"kv_role": "kv_both"` and, inside `kv_connector_extra_config`, `cpu_bytes_to_use` larger than the whole GPU KV cache. Optionally put `max_offload_tokens` in a request\'s `kv_transfer_params` (marked experimental in the docs).', check: 'Read `vllm:prompt_tokens_cached_by_source`: tokens labelled `host` came from the CPU tier. Tier hits are counted in `vllm:external_prefix_cache_hits`, not in `vllm:prefix_cache_hits`.' },
     { want: 'Keep a busy customer from evicting the others.', do: 'There is no per-customer quota in vLLM\'s prefix cache. Try cache-aware admission (`--cache-aware-admission-window`, which acts once usage passes `--cache-aware-admission-threshold`), or give the busy customer its own server.', check: 'Compare each customer\'s hit rate before and after; a salt alone keeps customers apart but does not protect their blocks from eviction.' },
+    { want: 'Find out whether a tier beats recompute on your hardware.', do: 'Time one real prefill of your shared start with the cache off. Compute the bytes of that start in KV and divide by the speed of the link to the tier.', check: 'Load time under recompute time, on your own numbers, means the tier can pay. A disk or remote link can lose on a short start (our reading).' },
+    { want: 'Keep one customer from timing another customer\'s prompts.', do: 'Put a secret, random `cache_salt` per customer into every request body your gateway sends, and never let a customer set it.', check: 'Send the same text from two customers and compare first-token times many times: they should look alike, and `vllm:prefix_cache_hits` should not rise for the second one.' },
     { want: 'Pay less with a provider API.', do: 'Keep the cached start above the provider\'s minimum length, put the cache breakpoint at the end of the text that never changes, and send repeats within the cache lifetime.', check: 'Read the usage fields: cached or cache-read tokens should be above zero from the second request on.' },
   ],
 };
@@ -342,6 +404,8 @@ export const DEEPER = [
   { title: 'SGLang docs: Radix Cache Eviction Policies', url: SOURCES.sglangEvict.url, why: 'Five eviction policies side by side, when to use each, and their settings.' },
   { title: 'Zhang et al., Tail-Optimized Caching for LLM Inference (arXiv 2510.15152)', url: SOURCES.tlruPaper.url, why: 'Why plain LRU can be bad for slow first tokens in long conversations, and a two-line change with a proof.' },
   { title: 'KVCache Cache in the Wild (arXiv 2506.02634)', url: SOURCES.wildPaper.url, why: 'What real traffic at a large provider looks like: how skewed reuse is, how predictable it is per request type, and how big a cache it needs.' },
+  { title: 'Cheng et al., LMCache (arXiv 2510.09665)', url: SOURCES.lmcPaper.url, why: 'Measured loading against prefill at several network speeds and context lengths, and what its users saw.' },
+  { title: 'Gu et al., Auditing Prompt Caching in Language Model APIs (arXiv 2502.07776)', url: SOURCES.timingPaper.url, why: 'How a hit shows in the first-token time, the statistical test, which providers shared caches, and the mitigations.' },
   { title: 'Mooncake x SGLang HiCache system design', url: SOURCES.hicache.url, why: 'A three-level cache (GPU, host memory, shared storage) and how a request moves data between the levels.' },
 ];
 
@@ -362,5 +426,7 @@ export function quiz() {
       a: `Not on Anthropic's newest models, whose minimum is ${fmtInt(PROVIDER.anthMin)} tokens: "${say('anthShort')}" OpenAI's minimum for its newest models is ${fmtInt(PROVIDER.oaiMin)}. Lesson 5.23's manual mix, a ${fmtInt(MANUAL_HEAD)}-token start, would be cached.` },
     { q: 'A busy customer\'s traffic evicts other customers\' system prompts. Does giving each customer its own cache_salt stop that?',
       a: `No. A salt stops sharing between groups, but every request takes its new blocks from the same free queue, so a burst still pushes others' cached blocks to the head and out (our reading of block_pool.py). Cache-aware admission is meant to keep a cold request from evicting blocks a waiting cached one needs; the saved sources give no measured effect, and by default it acts only once the cache is half used: "${say('thrDoc')}"` },
+    { q: 'Two customers on one server send prompts that start with the same text. Without a salt, the second customer\'s first token comes sooner. Why does that matter, and what stops it?',
+      a: `The sooner first token tells the second customer the text was already cached, so someone else sent it. A secret salt per customer, mixed into the first block's hash, makes the two customers' blocks differ, so neither can hit the other's (our reading of the saved doc and code).` },
   ];
 }

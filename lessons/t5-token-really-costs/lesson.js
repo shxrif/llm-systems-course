@@ -63,7 +63,7 @@ const steps = [
       `<p>With ${REF_B} chats in the batch the floor step is ${fmtMs(s.ref.s)}, only ${times(s.stepRatio, 1)} longer than one chat's, but it makes ${REF_B} tokens: ${rate(s.ref.tps)}, ${times(s.batchGain, 1)} the single chat. The price falls the same ${times(s.batchCut, 1)}, from ${per(s.perMOne)} to ${per(s.perMRef, 3)} (lesson 5.3: the weights are read once however many chats ride along).</p>`,
       `<p>Two limits. Memory: at ${fmtInt(CTX)} tokens each, the cache pool holds ${fmtInt(s.fit)} chats (lesson 5.7), and the last row of the table is that edge. Latency: each chat now waits ${fmtMs(s.ref.s)} per token instead of ${fmtMs(s.one.s)}. Our reading: a real service picks the batch its delay budget allows, and a cheap price at a batch your users cannot stand is not a price you can use.</p>`,
     ],
-    callout: { kind: 'insight', text: 'Most of the price is how many chats share each step, not the brand of the GPU.' },
+    callout: { kind: 'insight', text: 'In our floor, the price falls with every extra chat that shares a step.' },
     changes: [['-', `${per(s.perMOne)} to ${per(s.perMRef, 3)}`]], metrics: chips('weights read once', per(s.perMRef, 3), `${times(s.batchCut, 0)} cheaper`),
     scene: () => barsCard('Floor price per million tokens', s.rows.slice(0, BATCHES.length).map((r) => ({ label: `${r.B} chats`, v: r.perM, text: usd(r.perM, 2), color: r.B === REF_B ? COL.hit : COL.own })), 'batch decides'),
   },
@@ -97,7 +97,7 @@ const steps = [
     short: 'Rent', chapter: 'concept', title: 'Renting: always on, or by the second',
     body: [
       `<p>An always-on rental charges every hour (Lambda, above). Per-second pricing charges only while a container runs, so a quiet service pays less. Modal's page says so in its own words: "${say('modalSpiky')}" Quiet hours then cost nothing, but containers start and stop, and a model that takes minutes to load pays that time at the start of each container (lesson 5.45).</p>`,
-      `<p>Our arithmetic from the two sheets: always-on at ${usd(PRICE.lambda)} pays more than per-second at ${usd(s.modalHr)} for every busy share, because the always-on rate is ${times(s.payBreak)} the per-second one before any idle time. At ${pct(BUSY_REF, 0)} busy and ${REF_B} chats: ${per(s.compare[0].perM, 3)} always-on, ${per(s.compare[1].perM, 3)} per second. The sheets differ in what they include, so this is a gap in listed prices, not a verdict on the services.</p>`,
+      `<p>Our arithmetic from the two sheets: at the same busy share, an always-on hour at ${usd(PRICE.lambda)} costs more than a per-second hour at ${usd(s.modalHr)}, because the always-on rate is ${times(s.payBreak)} the per-second one before any idle time. Here per-second pricing is billed only for the busy time and ignores container start-up. At ${pct(BUSY_REF, 0)} busy and ${REF_B} chats: ${per(s.compare[0].perM, 3)} always-on, ${per(s.compare[1].perM, 3)} per second. The sheets differ in what they include, so this is a gap in listed prices, not a verdict on the services.</p>`,
     ],
     callout: { kind: 'tip', text: 'Spiky traffic favours paying per second; steady traffic favours a steady machine.' },
     changes: [['~', 'pay for busy time, not paid time']], metrics: chips('two price sheets', per(s.compare[1].perM, 3), `vs ${usd(s.compare[0].perM, 3)} always on`),
@@ -112,7 +112,7 @@ const steps = [
     short: 'Buy', chapter: 'concept', title: 'Buying: the price of an hour you own',
     body: [
       `<p>An owned GPU has no hourly bill, but each hour still has a cost: ${raw(EXPR.ownHr)}. Power: NVIDIA lists the H100 SXM at "${say('tdp')}"; the US commercial average was ${say('eia').split(' | ')[3]} cents per kWh in ${EXPR.eiaMonth} (EIA, preliminary). ${EXPR.power} = ${usd(s.power, 3)} per hour, ${usdI(s.powerMonth)} a month at full draw (our arithmetic; the real draw is usually lower).</p>`,
-      `<p>We found no public purchase price for an H100, so the prices below are what-ifs, not quotes, each used for ${LIFE_Y} years. An owned GPU costs the same per hour busy or idle. It beats renting by the busy hour when its busy share is above its hourly cost divided by the rental price: ${s.own.map((o) => `${usdI(o.capex)}: ${usd(o.hr)} an hour, ${pct(o.breakEven, 0)}`).join('; ')} (our arithmetic).</p>`,
+      `<p>We found no public purchase price for an H100, so the prices below are what-ifs, not quotes, each used for ${LIFE_Y} years. An owned GPU costs the same per hour busy or idle. It beats a rental you could switch off when idle (billed only for the hours you use) once its busy share is above its hourly cost divided by the rental price: ${s.own.map((o) => `${usdI(o.capex)}: ${usd(o.hr)} an hour, ${pct(o.breakEven, 0)}`).join('; ')} (our arithmetic).</p>`,
       `<p>The table leaves out the server around the GPU, network, space, cooling, the people who run it, spare machines and resale value. Each one raises the buying side, so the real break-even busy share is higher. We have no number for them, and we do not guess one.</p>`,
     ],
     callout: { kind: 'warn', text: 'Owning only counts if you add the costs around the GPU and keep it busy.' },
@@ -123,8 +123,8 @@ const steps = [
   {
     short: 'Spot', chapter: 'concept', title: 'Spot: cheap until the machine is taken back',
     body: [
-      `<p>AWS says Spot instances are "${say('spotUpTo')}" and that "${say('spotPrice')}" The risk is in two more lines: an interrupted instance "${say('spotNotice')}" and "${say('spotRuns')}" So you may lose the machine, and may not get another at once.</p>`,
-      `<p>What an interruption costs in hours, by our arithmetic: reloading the weights, ${EXPR.load} = ${fmtSec(s.load.slow, 0)} when read at the baseline of a gp3 disk (up to ${fmtSec(s.load.fast)} at its maximum), plus the wait for new capacity, which we do not know. At ${PER_DAY[1]} interruptions a day with ${fmtInt(WAIT_S[1])} s of waiting each, the day loses ${pct(s.sRef.lost, 1)}; at ${PER_DAY[0]} a day with no wait, ${pct(s.spotLow.lost, 2)}. Those rates and waits are what-ifs.</p>`,
+      `<p>AWS says Spot instances are "${say('spotUpTo')}" and that "${say('spotPrice')}" The risk is in two more lines. On an interruption, AWS says its notice "${say('spotNotice')}" And: "${say('spotRuns')}" Our reading: you may lose the machine, and a replacement is not promised at once.</p>`,
+      `<p>What an interruption costs in hours, by our arithmetic: reloading the weights, ${EXPR.load} = ${fmtSec(s.load.slow, 0)} when read at the baseline of a gp3 disk (up to ${fmtSec(s.load.fast)} at its maximum), plus the wait for new capacity, which we do not know. We assume the weights are read from such a disk and ignore the engine's own start-up. At ${PER_DAY[1]} interruptions a day with ${fmtInt(WAIT_S[1])} s of waiting each, the day loses ${pct(s.sRef.lost, 1)}; at ${PER_DAY[0]} a day with no wait, ${pct(s.spotLow.lost, 2)}. Those rates and waits are what-ifs.</p>`,
       `<p>So the bill is the smaller worry. At ${pct(DISC_REF, 0)} off Lambda's price (a what-if; AWS's own figure is only "up to"), ${PER_DAY[1]} interruptions a day, ${fmtInt(WAIT_S[1])} s of waiting and ${pct(BUSY_REF, 0)} busy: ${per(s.sRef.perM, 3)}. The worry is the chats on the machine. Draining ${CHAT.answer}-token answers at the ${REF_B}-chat floor takes ${fmtSec(s.drainS)}, ${times(s.drainMargin, 1)} inside the ${NOTICE_S}-second notice, if the engine stops taking new chats at the warning (lesson 5.44). Real steps are slower than floors. Our seeded toy (the code cell): ${fmtInt(DEMO.hours)} hours, ${s.demo.hits} interruptions where ${fmtInt(s.demo.expected)} were expected, ${pct(s.demo.share, 1)} of the time lost.</p>`,
     ],
     callout: { kind: 'insight', text: 'On spot the price is low and the risk is dropped chats, so build the drain and the retry first.' },
@@ -138,14 +138,14 @@ const steps = [
       `<p>Same floor throughput (${REF_B} chats, ${rate(s.ref.tps)}), same ${pct(BUSY_REF, 0)} busy share where the plan pays for idle time: ${s.compare.map((c) => `${c.label}, ${per(c.perM, 3)}`).join('; ')}. The widest gap is ${times(s.cmpSpan, 1)} (our arithmetic).</p>`,
       `<p>Read it with care. The buying row uses a what-if price of ${usdI(CAPEX_REF)} and leaves out every cost around the GPU. The spot row uses what-if discount, interruption and wait values. The per-second row has no idle cost by construction, but real containers start slowly. The always-on row is the one fully built from a listed price. None of this was measured on a GPU, and a real engine below its floor raises every row by the same factor, so the order stays and the gaps do not change.</p>`,
     ],
-    callout: { kind: 'insight', text: 'Pay for tokens made, not hours held: every plan is a way to cut the hours that make none.' },
+    callout: { kind: 'insight', text: 'Each plan is a way to cut the paid hours that make no tokens.' },
     changes: [['~', `${times(s.cmpSpan, 1)} between the highest and lowest row`]], metrics: chips('the steps above', `${times(s.cmpSpan, 1)} apart`, 'order, not a rank'),
     scene: () => barsCard(`Floor price per million, ${pct(BUSY_REF, 0)} busy`, s.compare.map((c, i) => ({ label: c.label, v: c.perM, text: usd(c.perM, 3), color: i === 0 ? COL.changed : COL.mixed })), 'four ways'),
   },
   {
     short: 'Checklist', chapter: 'result', title: 'Which lever is biggest',
     body: [
-      `<p>Our floors rank the levers. Batch size: ${times(s.batchCut, 0)}, from one chat to ${REF_B}. Busy share: up to ${times(s.busyCut, 0)}, from all-busy to the lowest what-if. Rent, buy or spot: ${times(s.cmpSpan, 1)} across the rows, on what-if values. Input against output: ${times(s.preGap, 1)}. Before you pick a plan, fix the first two.</p>`,
+      `<p>Our reading of the floors, as a ranking of the levers (they measure different things, so treat it as a guide). Batch size: ${times(s.batchCut, 0)}, from one chat to ${REF_B}. Busy share: up to ${times(s.busyCut, 0)}, from all-busy to the lowest what-if. Rent, buy or spot: ${times(s.cmpSpan, 1)} across the rows, on what-if values. Input against output: ${times(s.preGap, 1)}. Before you pick a plan, fix the first two.</p>`,
       `<p>To price your own service: measure tokens per second at your real batch and prompt mix, count busy hours over a week, then try each plan with its full list of costs. Do not trust a figure, including ours, until you have run your own load.</p>`,
       `<p>Next: benchmarking without lying (lesson 5.48).</p>`,
     ],

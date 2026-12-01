@@ -24,7 +24,7 @@ const steps = [
       `<p>The cause is not the sampler. With their batch-invariant kernels: "${q('tmlAllSame')}" We follow the question on our running example, Qwen3-8B on one H100 with vLLM ${VERSION}: why does the answer depend on the neighbours, what does the fix cost, and how do you catch it?</p>`,
     ],
     callout: { kind: 'insight', text: 'Temperature zero fixes the sampler. It does not fix the arithmetic under it.' },
-    changes: [['+', `${fmtInt(TML.unique)} different texts from one prompt`]], metrics: chips(`${fmtInt(TML.completions)} completions`, 'temperature zero', `${fmtInt(TML.unique)} unique texts`),
+    changes: [['+', `${fmtInt(TML.unique)} different texts from one prompt`]], metrics: chips(`${fmtInt(TML.completions)} completions`, 'not the sampler', `${fmtInt(TML.unique)} unique texts`),
     scene: () => tableCard('One prompt, many runs (their test)', [['item', 14, 'start'], ['value', 406, 'end']], [
       ['completions', fmtInt(TML.completions)],
       ['different texts', fmtInt(TML.unique)],
@@ -53,7 +53,7 @@ const steps = [
     body: [
       `<p>If order were the whole story, a GPU run twice would differ. It does not: "${q('tmlRepeat')}" Such a kernel is <b>deterministic</b>: same call, same bits. What changes is the call itself. Thinking Machines multiply one row of numbers alone and then as part of a large batch of rows; the results differ, with a largest gap of ${TML.mmDiff} on their test inputs (their GPU is not named): ${code('tmlMm')}</p>`,
       `<p>FlashInfer names the property we want, <b>bitwise batch invariance</b>: "${q('fiBI')}" And warns that "${q('fiDet')}" So four things must be told apart: determinism (same call, same bits), batch invariance (any neighbours, same bits), configuration agreement (two kernel settings agree) and phase consistency (prefill and decode agree).</p>`,
-      `<p>Why users see it: "${q('tmlLoad')}" On our example, a decode step with B chats has B rows in each weight matmul (lesson 5.3): one chat alone is ${ALONE} row, with ${s.neighbours} neighbours it is ${BUSY}. Floors by our model: ${fmtMs(s.floorAlone)} a step alone and ${fmtMs(s.floorBusy)} with ${BUSY} chats. Chats join and leave between steps (lesson 5.11), so one answer of a few hundred tokens meets many different row counts.</p>`,
+      `<p>Why users see it: "${q('tmlLoad')}" On our example, a decode step with B chats has B rows in each weight matmul (lesson 5.3): one chat alone is ${ALONE} row, with ${s.neighbours} neighbours it is ${BUSY}. Floors by our model, at the story's context length: ${fmtMs(s.floorAlone)} a step alone and ${fmtMs(s.floorBusy)} with ${BUSY} chats. Chats join and leave between steps (lesson 5.11), so one answer of a few hundred tokens meets many different row counts.</p>`,
     ],
     callout: { kind: 'warn', text: 'Same input giving the same bits twice is not enough. The bits must not depend on the neighbours.' },
     changes: [['~', 'deterministic is not batch-invariant']], metrics: chips('matmul rows', 'neighbours change', 'bits depend on load'),
@@ -99,7 +99,7 @@ const steps = [
     body: [
       `<p>In decode, each new token attends over the whole KV cache (lesson 5.7). With a short query and few requests, the kernel splits the cache list across cores and combines the pieces afterwards (split-KV). If the number of pieces depends on how many cores are free, the cut points move with the load.</p>`,
       `<p>Our arithmetic on a list of ${fmtInt(ATT.len)} tokens: cutting it into ${ATT.evenA} even pieces gives cuts at ${list(s.att.evenA)}; into ${ATT.evenB} pieces, ${list(s.att.evenB)}. They share ${s.att.sharedEven} cuts. A fixed size avoids that: "${q('tmlFixedSize')}" Their example: "${q('tmlFixedEx')}" Our check: size ${fmtInt(ATT.fixedSize)} gives cuts at ${list(s.att.fixed)} and a last piece of ${s.att.lastFixed}, whatever the load.</p>`,
-      `<p>It also has to survive how the engine slices a request: "${q('tmlSlice')}" That includes chunked prefill (lesson 5.12). In vLLM ${VERSION}'s FlashAttention backend, the call has ${code('attSplits')} Our reading: with the switch on it asks for a single piece, and otherwise passes zero, which we take to mean "let the kernel decide". We did not run it.</p>`,
+      `<p>It also has to survive how the engine slices a request: "${q('tmlSlice')}" That includes chunked prefill (lesson 5.12). In vLLM ${VERSION}'s FlashAttention backend, the call is written as ${code('attSplits')} Our reading: with the switch on it asks for a single piece, and otherwise passes zero, which we take to mean "let the kernel decide". We did not run it.</p>`,
     ],
     callout: { kind: 'tip', text: 'Fix the size of each piece, not the number of pieces, and the cuts stay where they are.' },
     changes: [['~', 'fixed piece size, same cuts']], metrics: chips('decode attention', 'fewer parallel pieces', 'same cuts at any load'),
@@ -113,8 +113,8 @@ const steps = [
     short: 'One flip', chapter: 'concept', title: 'From one flipped token to a different answer',
     body: [
       `<p>Greedy decoding picks the top token. If the top two are almost tied, a difference in the last digits can swap them. After that the two texts have different contexts, so every later token is computed from different input (our reading). Small number changes grow into different sentences.</p>`,
-      `<p>In the Thinking Machines test, ${EXPR.tmlSum} runs went to the split at token ${fmtInt(TML.firstSplit)}: ${fmtInt(TML.queens)} (${pct(s.tml.queensShare)}) one way, ${fmtInt(TML.nyc)} (${pct(s.tml.nycShare)}) the other. Over the whole ${fmtInt(TML.tokens)} tokens the runs spread into ${fmtInt(TML.unique)} different texts. Our arithmetic: the most common text appeared ${fmtInt(TML.common)} times, so ${fmtInt(s.tml.notCommon)} of ${fmtInt(TML.completions)} runs were something else. A flip that happens in under one percent of runs at one token adds up over a thousand tokens.</p>`,
-      `<p>Whether it matters depends on the job. A chat answer that says one of two equal facts is harmless. A test that compares outputs, an evaluation you repeat over months, or reinforcement learning that scores the same tokens twice (vLLM's docs list it as a use: "${q('vdocWhy')}") all need the same bits.</p>`,
+      `<p>In the Thinking Machines test, the ${EXPR.tmlSum} runs went one of two ways at token ${fmtInt(TML.firstSplit)}: ${fmtInt(TML.queens)} (${pct(s.tml.queensShare)}) one way, ${fmtInt(TML.nyc)} (${pct(s.tml.nycShare)}) the other. Over the whole ${fmtInt(TML.tokens)} tokens the runs spread into ${fmtInt(TML.unique)} different texts. Our arithmetic: the most common text appeared ${fmtInt(TML.common)} times, so ${fmtInt(s.tml.notCommon)} of ${fmtInt(TML.completions)} runs were something else. A flip that happens in under one percent of runs at one token adds up over a thousand tokens.</p>`,
+      `<p>Whether it matters depends on the job. A chat answer that says one of two equal facts is harmless. A test that compares outputs, an evaluation you repeat over months, or reinforcement learning that scores the same tokens twice (vLLM's docs list it as a use, saying "${q('vdocWhy')}") all need the same bits.</p>`,
     ],
     callout: { kind: 'insight', text: 'One rare flip early in an answer is enough to change everything after it.' },
     changes: [['+', `${fmtInt(TML.nyc)} of ${fmtInt(TML.completions)} runs took the other path`]], metrics: chips(`token ${fmtInt(TML.firstSplit)}`, `${pct(s.tml.nycShare)} of runs`, `${fmtInt(TML.unique)} texts by the end`),
@@ -131,7 +131,7 @@ const steps = [
       `<p>We found no measurement of vLLM ${VERSION} with the switch on, so treat their numbers as the order of magnitude and time your own workload. FlashInfer has a separate, kernel-level flag: "${q('fiFlag')}" The post adds: "${q('fiBackend')}" It says: "${q('fiVersion')}" That list does not include Hopper, so it is not our H100 case. They also warn that "${q('fiScale')}" Invariant kernels need invariant inputs around them.</p>`,
     ],
     callout: { kind: 'warn', text: 'The switch costs speed. Measure your own workload before you turn it on for everything.' },
-    changes: [['-', `${sec(TML.secDefault)} to ${sec(TML.secDet)}, then ${sec(TML.secBetter)}`]], metrics: chips('server switch', `${times(s.tml.slowBetter)} to ${times(s.tml.slowDet)} slower`, 'same text at any load'),
+    changes: [['-', `${sec(TML.secDefault)} to ${sec(TML.secDet)}, then ${sec(TML.secBetter)}`]], metrics: chips('server switch', `${times(s.tml.slowBetter)} to ${times(s.tml.slowDet)} time`, 'same text at any load'),
     scene: () => barsCard('Qwen3-8B, total time (their test)', [
       { label: 'vLLM default', v: TML.secDefault, text: sec(TML.secDefault), color: COL.hit },
       { label: 'deterministic', v: TML.secDet, text: sec(TML.secDet), color: COL.changed },
@@ -141,12 +141,12 @@ const steps = [
   {
     short: 'Other traps', chapter: 'concept', title: 'Other numerical traps that show up only sometimes',
     body: [
-      `<p>Anthropic's postmortem (their own serving on TPUs, not GPUs or vLLM) describes the same family. A sampling step ran in two precisions: "${q('anPrecision')}" After a rewrite, "${q('anTopk')}" A top-k step finds the few most likely tokens, and the approximate version was wrong only in some setups. The earlier workaround had hidden it: "${q('anMask')}" Their summary of how it felt: "${q('anSame')}"</p>`,
+      `<p>Anthropic's postmortem (the bugs it describes ran on Anthropic's TPU servers, not on vLLM) describes the same family. A sampling step ran in two precisions: "${q('anPrecision')}" After a rewrite, "${q('anTopk')}" A top-k step finds the few most likely tokens, and the approximate version was wrong only in some setups. The earlier workaround had hidden it: "${q('anMask')}" Their summary of how it felt: "${q('anSame')}"</p>`,
       `<p>Their fix: "${q('anExact')}" And the price: "${q('anCost')}"</p>`,
       `<p>A second case, from the vLLM blog on FP8 (an 8-bit number format) for the KV cache. Setup: Hopper GPUs, the Flash Attention 3 kernel, long context. "${q('fpHw')}" The test: "${q('fpDrop')}" (the sentence does not name the model). The fix, a two-level sum, "${q('fpFix')}" At a cost: "${q('fpCost')}" The post says "${q('fpB200')}" on the newer B200.</p>`,
     ],
     callout: { kind: 'warn', text: 'A fast shortcut can be wrong only for some batch sizes, some contexts or some hardware. Test across all three.' },
-    changes: [['~', 'precision and shortcuts fail quietly']], metrics: chips('sampling, long context', 'a quiet quality drop', `${FP8.bf16}% to ${FP8.fp8}%`),
+    changes: [['~', 'precision and shortcuts fail quietly']], metrics: chips('sampling, long context', `${FP8.bf16}% to ${FP8.fp8}%`, 'tests at every size'),
     scene: () => tableCard('Two quiet numeric faults', [['case', 14, 'start'], ['what happened', 406, 'end']], [
       ['approximate top-k', 'wrong at some batch sizes'],
       [`FP8 KV, ${FP8.ctxK}k needle`, `${FP8.bf16}% to ${FP8.fp8}%, fix ${FP8.fixed}%`],

@@ -124,6 +124,24 @@ const steps = [
     ], 'check both files'),
   },
   {
+    short: 'Licences', chapter: 'concept', title: 'A licence check before you share',
+    body: [
+      `<p>A model repo can carry more than one set of terms. Three are easy to mix up. The <b>model licence</b> covers the weights. The <b>code licence</b> covers the programs around them (loading, training, serving). The <b>data terms</b> cover the text or images the model learned from, and what you may add. A licence is a written permission with conditions. Each can differ, and each needs its own look.</p>`,
+      `<p>Qwen3-8B's card metadata names ${code('cardLicense')}. Our reading: that is the model licence the authors declare for this repo. Our search of the saved card finds no section on the terms of the training data, so the card alone does not answer that question. Your own fine-tune adds a third layer: your data and its terms.</p>`,
+      `<p>Two phrases are often used as if they meant the same. <b>Open weights</b> means the weight files can be downloaded. <b>Open source</b> has a written definition from the Open Source Initiative (OSI, a non-profit that keeps the Open Source Definition). Its AI definition says: "${say('osiFreedoms')}" use, study, modify and share. It adds: "${say('osiPrecondition')}"</p>`,
+      `<p>For a machine-learning system it lists what that form holds: "${say('osiElements')}" The elements are data information, code and parameters. About weights it says they "${say('osiWeights')}" It also says it "${say('osiMechanism')}" So, by that text, a repo that offers weights alone is open weights; whether it is open source depends on the rest being shared. We do not judge any real model against it here.</p>`,
+      `<p>This is a checklist, not legal advice. For a release, find the licence text for the weights, for the code and for the data, read the conditions, and write each in the card. If a condition is unclear, ask someone qualified before you share.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'Open weights is not the same as open source. Check model, code and data terms one by one.' },
+    changes: [['+', 'a licence line for model, code and data']], metrics: chips('licences', 'three kinds', 'read each text'),
+    scene: () => textCard('Licence check', [
+      'model licence: the weights',
+      'code licence: loading, training, serving',
+      'data terms: what it learned from, what you add',
+      'open weights is not open source',
+    ], 'three texts, three lines'),
+  },
+  {
     short: 'Defaults', chapter: 'concept', title: 'Sampling defaults travel with the weights',
     body: [
       `<p>${raw('generation_config.json')} holds default sampling settings: temperature ${SAMPLING.think.temperature}, top-p ${SAMPLING.think.topP}, top-k ${SAMPLING.think.topK} (what these do: lesson 0.5). vLLM's model config describes its generation_config setting: it defaults to "auto", and then, in its words, "${say('vllmGenPath')}". A docstring in the same file lists the defaults as "${say('vllmGenAuto')}". Our reading: a request that sets no sampling fields gets these values. To ignore the file, start the server with ${raw(CMD.genCfg)}: "${say('vllmGenVllm')}"</p>`,
@@ -167,7 +185,7 @@ const steps = [
   {
     short: 'Checklist', chapter: 'result', title: 'The release checklist',
     body: [
-      `<p>Before you hand the model over. The weights are in safetensors, cut into shards, with the index. Parameters times bytes per value equals the index total. A checker finds no problem in the saved files. The tokenizer, the config and the generation settings are in the repo. The card names the license, the base model, the limits, the settings you tested and the minimum library version. A tag or commit is released, and servers start from its full hash.</p>`,
+      `<p>Before you hand the model over. The weights are in safetensors, cut into shards, with the index. Parameters times bytes per value equals the index total. A checker finds no problem in the saved files. The tokenizer, the config and the generation settings are in the repo. The card names the licence of the model, the code and the data, the base model, the limits, the settings you tested and the minimum library version. A tag or commit is released, and servers start from its full hash.</p>`,
       `<p>Not covered here: where the weights came from, quantized copies of them, and security scans beyond the file format. Next: how embedding models are trained and how vector search works (lesson 10.6).</p>`,
     ],
     callout: { kind: 'tip', text: 'Release the folder, not just the weights: files, hash, card and settings together.' },
@@ -195,7 +213,7 @@ export const lesson = {
     { text: 'What a model repo holds, and why', step: 2 },
     { text: 'How a safetensors file and its index work', step: 3 },
     { text: 'Why a version is a commit hash', step: 6 },
-    { text: 'What to check before you upload', step: 9 },
+    { text: 'What to check before you upload', step: 10 },
   ],
   steps,
   extras: {

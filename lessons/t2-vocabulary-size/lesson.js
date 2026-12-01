@@ -21,7 +21,7 @@ const steps = [
   {
     short: 'Two tokenizers', chapter: 'problem', title: 'The same text in fewer tokens',
     body: [
-      `<p>A model reads and writes <b>tokens</b>, pieces of text from a fixed list (lesson 2.1). That list is its <b>vocabulary</b>. ${L2.name} knew ${fmtInt(L2.V)} tokens. ${L3.name} knows ${fmtInt(L3.V)}: the paper says "${say('l3vocab')}" and "${say('l3compress')}"</p>`,
+      `<p>A model reads and writes <b>tokens</b>, pieces of text from a fixed list (lesson 2.1). That list is its <b>vocabulary</b>. ${L2.name} knew ${fmtInt(L2.V)} tokens (its config says ${code('vocabLlama2')}). ${L3.name} knows ${fmtInt(L3.V)} (the Llama-3.1-8B config): the paper says "${say('l3vocab')}" and "${say('l3compress')}"</p>`,
       `<p>Our arithmetic on those two figures: ${fmtInt(TEXT_CHARS)} characters of English take ${tokens(s.big.tokA)} tokens with the first tokenizer and ${tokens(s.big.tokB)} with the second, ${pct(s.big.fewer)} fewer. The paper's own reason: "${say('l3read')}"</p>`,
       `<p>But a bigger vocabulary means a bigger table of numbers inside the model. This lesson asks: when do fewer tokens beat the bigger table, and when does tying the tables help? We use Qwen3-8B and the smaller Qwen3-0.6B on one H100, by arithmetic only. We ran no GPU job.</p>`,
     ],
@@ -52,7 +52,7 @@ const steps = [
     short: 'Two tables', chapter: 'concept', title: 'Two jobs: look up, then score',
     body: [
       `<p>The table is used twice. At the start, the <b>input table</b> turns each token into its row: a lookup of one row per token. At the end, the <b>output layer</b> (called the <b>lm_head</b>) turns the model's last hidden state into one score per token of the vocabulary: it multiplies by every row. The sampler (lesson 5.5) picks from those scores.</p>`,
-      `<p>vLLM's Qwen3 code names the two ${code('vllmNames')} The scores are cast to FP32 (four bytes each) for sampling, so one position makes ${fmtInt(s.logitsRow)} bytes of scores with this vocabulary.</p>`,
+      `<p>vLLM's Qwen3 code names the two ${code('vllmNames')}. We count each score as FP32 (four bytes; our assumption, as in lesson 5.12), so one position makes ${fmtInt(s.logitsRow)} bytes of scores with this vocabulary.</p>`,
       `<p>The two jobs cost differently. The lookup touches ${fmtInt(s.rowBytes)} bytes per token. The output layer touches the whole table, ${fmtGB(q8.headBytes)}, at every step. That gap is the thread of the lesson (our reading of how the model is built).</p>`,
     ],
     callout: { kind: 'insight', text: 'The input table is a lookup; the output layer reads every row.' },
@@ -136,8 +136,8 @@ const steps = [
   {
     short: 'Tying', chapter: 'concept', title: 'Tying: one table for both jobs',
     body: [
-      `<p>Why keep two tables? Press and Wolf asked the same: "${say('pwRecommend')}" They add: "${say('pwHalf')}" That is for translation models with shared word lists, so it is a hint here, not a rule for chat models.</p>`,
-      `<p>Qwen3-0.6B ties them: ${code('tied06')} In vLLM's Qwen3 code the output layer takes the input table's weights: ${code('vllmTie')} Qwen3-8B says ${code('untied8')} and keeps two.</p>`,
+      `<p>Why keep two tables? Press and Wolf asked the same: "${say('pwRecommend')}" They add: "${say('pwHalf')}" Their translation result relies on the source and target languages sharing many BPE subwords in one vocabulary, so for chat models it is a hint, not a rule.</p>`,
+      `<p>Qwen3-0.6B ties them: ${code('tied06')}. In vLLM's Qwen3 code the output layer takes the input table's weights: ${code('vllmTie')}. Qwen3-8B says ${code('untied8')} and keeps two.</p>`,
       `<p>What tying saves, our arithmetic: memory. Untied, Qwen3-0.6B would carry ${fmtMB(s.tieSave06)} more, ${pct(s.tieSave06Share)} on top of its ${fmtGB(s.bytesTied)}. What it does not save: step time. The output layer is still read in full every step, and the lookup never read the other table, so the bytes read per step are the same (${fmtGB(s.readTied)} either way).</p>`,
     ],
     callout: { kind: 'insight', text: 'Tying removes a copy from memory, not a read from the step.' },
@@ -151,7 +151,7 @@ const steps = [
     short: 'Checklist', chapter: 'result', title: 'When each one helps',
     body: [
       `<p>A bigger vocabulary pays when it cuts tokens by more than it lengthens the step. On Qwen3-8B's shape the Llama-3-sized change did (${pct(s.big.faster)} less time); on Qwen3-0.6B's shape it did by less (${pct(s.small.faster)}). Check it with your own text and your own tokenizer.</p>`,
-      `<p>Tying pays where memory is short and the table is a big share: small models. In the configs we saved, ${s.mis.name}, ${s.l3.name} and ${q8.name} are untied and ${q06.name} is tied. Our reading: we saw the choice, not the reason.</p>`,
+      `<p>Our reading: tying pays where memory is short and the table is a big share, which means small models. In the configs we saved, ${s.mis.name}, ${s.l3.name} and ${q8.name} are untied and ${q06.name} is tied. We saw the choice in the configs, not the reason for it.</p>`,
       `<p>What this lesson did not do: it measured nothing on a GPU, it did not compare model quality at different vocabulary sizes, and the paper's characters per token are for English. Next: attention and its heads (lesson 2.4).</p>`,
     ],
     callout: { kind: 'tip', text: 'Compare tokens per text first, then the share the table adds to each step.' },

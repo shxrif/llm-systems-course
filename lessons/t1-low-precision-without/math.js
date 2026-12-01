@@ -4,7 +4,7 @@
 import { LR, INIT, data, grads } from '../t1-gradient-bugs/math.js';
 
 export { LR, INIT };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't1-low-precision-without/';
 const MP = 't0-number-formats/micikevicius-mixed-precision-1710.03740.txt', BF = 't0-number-formats/kalamkar-bfloat16-1905.12322.txt';
 const US = 't1-batches-noise-accumulatio/ultrascale-playbook.txt', GS = D + 'pytorch-v2.9.0-grad_scaler.py', AMP = D + 'pytorch-2.9-amp.txt';

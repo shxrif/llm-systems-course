@@ -9,6 +9,7 @@ import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
 
 const s = story(), d = s.demo, T = DEMO.sizes[0], G1 = DEMO.sizes[1], G2 = DEMO.sizes[2];
 const clean = d.clean[T], big = d.big[T], inn = d.inside[G1].inn, out = d.inside[G1].out, inn2 = d.inside[G2].inn, out2 = d.inside[G2].out;
+const R = s.rot;
 const metric = (v, sub) => ({ v, tone: '', sub });
 const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const code = (k) => `<code>${esc(say(k))}</code>`;
@@ -184,6 +185,20 @@ const steps = [
       `${CMD.w4}: activations stay sixteen-bit`,
       `${CMD.w8}: activations rounded too`,
     ], 'weights now, activations later'),
+  },
+  {
+    short: 'Rotate first', chapter: 'concept', title: 'Rotate before you round',
+    body: [
+      `<p>One outlier stretches the scale. So spread the outlier out before rounding. A <b>rotation</b> turns a list of numbers into a new list with the same total length, but with the big value shared among many entries. The QuaRot paper (Ashkboos et al.) does this to a whole model. Its abstract: "${say('quarot')}" We read only the abstract, not the method or its tables.</p>`,
+      `<p>Why does it work? Our reading: a rotation keeps the length of the list (the square root of the sum of squares) but not the largest entry. Our made-up list has one planted outlier of ${f2(DEMO.big)}. After a Hadamard rotation (our choice of rotation for this demo) the length stays ${f3(R.normBefore)} against ${f3(R.normAfter)}, yet the largest entry drops from ${f3(R.maxBefore)} to ${f3(R.maxAfter)}, about ${times(R.shrink, 1)} smaller. The scale follows the largest entry, so the grid gets finer for everyone.</p>`,
+      `<p>The check, on the same ${fmtInt(DEMO.n)} made-up weights, one ${bitsName(DEMO.bits)} scale for the whole list: the typical error is ${pct(R.shareBefore, 0)} of the spread without the rotation and ${pct(R.shareAfter, 0)} with it. Zeros among the weights fall from ${pct(R.zerosBefore, 0)} to ${pct(R.zerosAfter, 0)}. Rotating back gives the original list up to rounding noise of the computer, so the model output does not change if nothing is rounded. This is our demo on made-up weights, not a measurement of QuaRot or of any real model.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'A rotation keeps the length of the list and shrinks its largest entry, so one scale fits everything better. This is our made-up demo, not a QuaRot result.' },
+    changes: [['~', `largest entry ${times(R.shrink, 1)} smaller after rotation (our demo)`]], metrics: chips('our made-up weights', 'a rotation to apply', `error ${pct(R.shareBefore, 0)} to ${pct(R.shareAfter, 0)} of the spread`),
+    scene: () => barsCard('Typical error, as a share of the spread (our demo)', [
+      { label: 'rounded as is', v: R.shareBefore, text: pct(R.shareBefore, 0), color: COL.own },
+      { label: 'rotated first', v: R.shareAfter, text: pct(R.shareAfter, 0), color: COL.hit },
+    ], 'rotate, then round'),
   },
   {
     short: 'Two errors', chapter: 'concept', title: 'Closest weight, or closest answer?',

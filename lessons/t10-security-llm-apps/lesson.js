@@ -2,7 +2,7 @@
 // (tests/check-t10-security-llm-apps.mjs fails if one is).
 import {
   story, quiz, say, EXPR, FORMULA, CMD, A, B, C, SIDE, AUDIT, CARLINI, OWASP, OWASP_YEAR, WHERE, CONFIGS,
-  SOURCES, CHECKED, WORK, DEEPER, fmtInt, pct, f1,
+  SOURCES, CHECKED, WORK, DEEPER, fmtInt, pct, f1, D,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -135,17 +135,14 @@ const steps = [
     short: 'Memory', chapter: 'concept', title: 'Private data inside the model',
     body: [
       `<p>Not every leak comes through a tool. A model can repeat text it was trained on. Carlini et al. showed that "${say('caExtract')}" They attacked GPT-2, trained on public web pages, and got back hundreds of verbatim sequences: their table of categories lists ${fmtInt(CARLINI.memorized)} memorised examples, some containing names, phone numbers and email addresses. Their abstract says the attack works "${say('caOnce')}"</p>`,
-      `<p>Why it matters for you: if you fine-tune on user text (lesson 10.14), the rare strings in it can come back; the paper's point is that even strings from a single training document did. We ran no extraction here (no model, no GPU), so this step has no toy of our own.</p>`,
+      `<p>Why it matters for you: if you fine-tune on user text (lesson 10.14), the rare strings in it can come back; the paper's point is that even strings from a single training document did. We attacked no real model here (no GPU). The toy below only shows the mechanism.</p>`,
+      `<p>Our toy has no neural network. Its "model" counts, for each context of the last few tokens, which token came next in training. The training text is ${fmtInt(D.lines)} random filler lines over ${fmtInt(D.V)} tokens. Into it we plant a made-up secret: a key of ${fmtInt(D.keyLen)} tokens followed by a secret of ${fmtInt(D.secretLen)} tokens, copied ${D.copies.filter(Boolean).map(fmtInt).join(' or ')} times, and once with no copy as a control. The attacker prompts with the key alone and lets the model continue by always taking the most counted next token. We did this ${fmtInt(D.trials)} times with fresh random secrets. With no copy planted, the secret came back ${fmtInt(s.d[0].back[2])} times, so nothing comes from the prompt itself. With ${fmtInt(D.copies[1])} copy, a model that looks at ${fmtInt(D.orders[2])} tokens of context returned the whole secret ${fmtInt(s.d[1].back[2])} times, one that looks at ${fmtInt(D.orders[1])} tokens ${fmtInt(s.d[1].back[1])} times, and one that looks at ${fmtInt(D.orders[0])} token ${fmtInt(s.d[1].back[0])} times. With ${fmtInt(D.copies[2])} copies: ${s.d[2].back.map((b, i) => `${fmtInt(b)} at ${fmtInt(D.orders[i])}`).join(', ')}. Our reading: a model with more room to remember rare contexts holds a secret seen once, and repeats make it surer. Real language models are not count tables, and the paper's attack also has to find which of many outputs to trust; this toy shows only that a planted string can be asked back.</p>`,
       `<p>What follows for the builder: keep keys, passwords and personal data out of training text; do not rely on the model to keep a secret it was shown; and test by planting a made-up secret in a copy of the data and checking whether prompting with its first words brings it back.</p>`,
     ],
     callout: { kind: 'tip', text: 'Anything in the training text can come out of the model. Treat the weights as readable by your users.' },
     changes: [['+', 'plant a made-up secret and test for it']], metrics: chips('the weights', 'only queries needed', `${fmtInt(CARLINI.memorized)} memorised`),
-    scene: () => textCard('Training-data extraction (published)', [
-      'the attacker only sends queries',
-      'the model repeats some training text exactly',
-      'names, numbers and addresses came back',
-      'some strings were in just one document',
-    ], 'models can repeat'),
+    scene: () => tableCard('Secret returned, of all trials (toy)', [['planted', 14, 'start'], ...D.orders.map((o, i) => [`context ${fmtInt(o)}`, 200 + i * 100, 'end'])],
+      s.d.map((r) => [`${fmtInt(r.copies)} copies`, ...r.back.map((b) => fmtInt(b))]), 'a planted string comes back', 1),
   },
   {
     short: 'The cache', chapter: 'concept', title: 'A shared cache is a side channel',

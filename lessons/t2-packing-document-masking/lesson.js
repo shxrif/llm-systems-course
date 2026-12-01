@@ -35,7 +35,7 @@ const steps = [
   {
     short: 'Three fixes', chapter: 'concept', title: 'Flatten the batch, or pack the rows',
     body: [
-      `<p>Two ideas remove padding. <b>Padding-free batching</b>: TRL's docs say "${say('trlPadFree')}", and that it "${say('trlIntact')}". In Hugging Face Transformers the collator ${raw(CMD.flat)} does it: it "${say('collFlat')}".</p>`,
+      `<p>Two ideas remove padding. <b>Padding-free batching</b>: TRL's docs say "${say('trlPadFree')}", and that "${say('trlIntact')}". In Hugging Face Transformers the collator ${raw(CMD.flat)} does it: it "${say('collFlat')}".</p>`,
       `<p><b>Packing</b> chooses which documents share a row: "${say('trlPack')}", and its best-fit strategy is one "${say('trlBfd')}". Padding-free keeps the batch you sampled; packing rearranges documents to fill rows.</p>`,
       `<p>Either way a row now holds pieces of several documents. That raises two questions: how to choose the pieces, and how to keep them from looking at each other. The next steps take them in that order. (Causal attention, where each token looks only backward, is lesson 2.6.)</p>`,
     ],
@@ -80,7 +80,7 @@ const steps = [
     short: 'The leak', chapter: 'concept', title: 'Packed rows let documents see each other',
     body: [
       `<p>Causal attention lets each token look at every earlier token in its row. After packing, a token in the second document can look at the whole first document. Nothing in the plain mask stops it. Ding et al. describe the usual habit: "${say('dingStd')}".</p>`,
-      `<p>On our toy rows, the share of tokens that sit behind another document, and so can see it, is ${pct(wrap.foreign, 0)} with concatenation and ${pct(sp.foreign, 0)} with best-fit split (our arithmetic). Krell et al. call this <b>cross-contamination</b> and say it "${say('krellClean')}" (their words, on a BERT model).</p>`,
+      `<p>On our toy rows, the share of tokens that sit behind another document, and so can see it, is ${pct(wrap.foreign, 0)} with concatenation and ${pct(sp.foreign, 0)} with best-fit split (our arithmetic). Krell et al. call this <b>cross-contamination</b> and write that "${say('krellClean')}" (their words; the paper focuses on BERT).</p>`,
       `<p>Our reading of why it matters: the model learns to use text from an unrelated document, which it never gets at use time, when a request is one document. Training and use then differ.</p>`,
     ],
     callout: { kind: 'warn', text: 'Without a document mask, a packed row trains on context the model will never have at use.' },
@@ -121,7 +121,7 @@ const steps = [
     short: 'The kernel', chapter: 'concept', title: 'How the attention kernel learns the borders',
     body: [
       `<p>A flattened row has no pad tokens and no separate rows, so the attention code needs to be told where documents start. FlashAttention's variable-length path takes <b>cumulative lengths</b>: the offsets where each document starts, plus the total. For our row: ${demo.cu.join(', ')}.</p>`,
-      `<p>Transformers ${TF} can read them from the positions. Its comment: "${say('faRestart')}" and the borders come from ${code('faCu')} Why it does this: ${code('faWhy')} The collator can also return them itself with ${raw(CMD.kwargs)} (names such as ${raw(CMD.cu)}).</p>`,
+      `<p>Transformers ${TF} can read them from the positions. Its comment: "${say('faRestart')}" and the borders come from ${code('faCu')} The comment before its use of the varlen function: ${code('faWhy')} The collator can also return them itself with ${raw(CMD.kwargs)} (names such as ${raw(CMD.cu)}).</p>`,
       `<p>The collator carries a warning: "${say('collWarn')}" Our reading: if the attention code is not one that reads the borders, the flattened batch is one long row and the documents see each other again. Check which attention implementation your trainer uses.</p>`,
     ],
     callout: { kind: 'warn', text: 'Flattening is safe only with attention that reads the borders; verify it, do not assume it.' },
@@ -137,11 +137,11 @@ const steps = [
     short: 'Evidence', chapter: 'concept', title: 'Does the mask change the result?',
     body: [
       `<p>Sometimes a little, sometimes a lot. Llama 3's authors: "${say('llamaLimited')}"</p>`,
-      `<p>Ding et al. tested it on a small model: "${say('dingSetup')}". Their Table 10 rows (perplexity, lower is better, and the context-following score, higher is better): ${TABLE10.map((t) => `${t.name} ${f2(t.ppl)} and ${f2(t.ctx)}`).join('; ')}. Our arithmetic: the mask alone moved perplexity by ${f2(s.pplGain)} and the context score by ${f2(s.ctxGainMask)} points; best-fit packing with the mask reached ${f2(s.ctxGainPack)} points over the plain baseline. In the same table the summarization score fell from ${f2(TABLE10[0].sum)} to ${f2(TABLE10[1].sum)} when only the mask was added.</p>`,
-      `<p>It is one table from one small model, and we do not know the spread between runs, so read it as "the mask helps a little here and packing helps more", not as a law. The authors' own note: "${say('dingNote')}"</p>`,
+      `<p>Ding et al. ran an ablation on a 2k-length model: "${say('dingSetup')}". Their Table 10 rows (perplexity, lower is better, and the context-following score, higher is better): ${TABLE10.map((t) => `${t.name} ${f2(t.ppl)} and ${f2(t.ctx)}`).join('; ')}. Our arithmetic: the mask alone moved perplexity by ${f2(s.pplGain)} and the context score by ${f2(s.ctxGainMask)} points; best-fit packing with the mask reached ${f2(s.ctxGainPack)} points over the plain baseline. In the same table the summarization score fell from ${f2(TABLE10[0].sum)} to ${f2(TABLE10[1].sum)} when only the mask was added.</p>`,
+      `<p>It is one table from one 2k-length model, and we do not know the spread between runs, so read it as "the mask helps a little here and packing helps more", not as a law. The authors' own note: "${say('dingNote')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'The mask matters more as sequences get longer; packing well matters on top of it.' },
-    changes: [['~', 'small gain from the mask alone']], metrics: chips('2k-length model', `${f2(s.ctxGainPack)} context points`, 'packing plus mask'),
+    changes: [['~', 'small gain from the mask alone']], metrics: chips('2k-length model', `+${f2(s.ctxGainPack)} context pts`, 'packing plus mask'),
     scene: () => tableCard('Ding et al., Table 10 (2k-length model)', [['rows', 14, 'start'], ['PPL', 300, 'end'], ['CTX', 406, 'end']],
       TABLE10.map((t) => [t.name, f2(t.ppl), f2(t.ctx)]), 'mask helps, packing more', 2),
   },

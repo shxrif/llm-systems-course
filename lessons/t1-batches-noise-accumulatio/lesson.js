@@ -56,7 +56,7 @@ const steps = [
     body: [
       `<p>The noise scale is not fixed. The true gradient shrinks as the model improves, while single examples stay just as scattered. The paper expects the result: "${say('grows')}".</p>`,
       `<p>Our toy shows it. We measured at three weights while training moves toward the best one (${f2(s.wStar)}). At weight ${s.at[0].w} the true gradient is ${f3(s.at[0].G)} and the noise scale ${f2(s.at[0].scale)}. At weight ${s.at[1].w} it is ${f3(s.at[1].G)} and ${f2(s.at[1].scale)}. At weight ${s.at[2].w} it is ${f3(s.at[2].G)} and ${f2(s.at[2].scale)}. The variance hardly changed (${f3(s.at[0].V)}, ${f3(s.at[1].V)}, ${f3(s.at[2].V)}); the signal shrank.</p>`,
-      `<p>Our reading: early in a real run a small batch already points the right way, and late in the run a larger one pays off. That is one reason big runs raise the batch over time. One weight is not a language model; the paper measures it on real tasks, and we do not claim a number for any model here.</p>`,
+      `<p>Our reading: early in a real run a small batch already points the right way, and late in the run a larger one may be needed to see through the noise. One weight is not a language model; the paper measures it on real tasks, and we do not claim a number for any model here.</p>`,
     ],
     callout: { kind: 'insight', text: 'Near the end of training the signal is small, so the same noise needs a bigger batch to see through.' },
     changes: [['~', 'noise scale rises as the gradient shrinks']], metrics: chips('later: bigger', 'unchanged', `${f2(s.at[0].scale)} to ${f2(s.at[2].scale)}`),
@@ -91,7 +91,7 @@ const steps = [
   {
     short: 'Accumulate', chapter: 'concept', title: 'Gradient accumulation: a big batch from small pieces',
     body: [
-      `<p>A big batch may not fit in GPU memory. The Ultra-Scale Playbook: "${say('accum')}" Run forward and backward on each micro-batch, keep adding the gradients, and take one optimizer step at the end. PyTorch does the adding for you: "${say('adds')}" So accumulation means calling ${raw(CMD.back)} on each micro-batch and calling ${raw(CMD.step)}, then ${raw(CMD.zero)}, once per group.</p>`,
+      `<p>A big batch may not fit in GPU memory. The Ultra-Scale Playbook: "${say('accum')}" Run forward and backward on each micro-batch, keep adding the gradients, and take one optimizer step at the end. PyTorch does the adding for you: "${say('adds')}" So accumulation means calling ${raw(CMD.back)} on every micro-batch, then calling ${raw(CMD.step)} and ${raw(CMD.zero)} once per group of micro-batches.</p>`,
       `<p>One detail: "${say('accumAvg')}" Divide by the number of micro-batches, or the gradient is that many times too big.</p>`,
       `<p>Our check: ${s.ac.K} micro-batches of ${s.ac.m} tokens each, ${s.ac.tokens} tokens in all. The accumulated gradient equals the one-big-batch gradient (${f4(s.ac.acc)} both ways, equal to twelve decimals). The Playbook's count: ${FORMULA.accum}. Memory stays flat ("${say('memConst')}") but it is not free: it needs more passes, "${say('accumCost')}".</p>`,
     ],
@@ -120,11 +120,11 @@ const steps = [
   {
     short: 'Padding trap', chapter: 'concept', title: 'The trap: a mean of means is not the batch mean',
     body: [
-      `<p>Text batches are padded: short sequences get empty positions so the batch is a neat block, and the loss ignores those. So micro-batches hold different numbers of real tokens. The natural code divides each micro-batch loss by its own token count, then by the number of micro-batches. That is ${FORMULA.naive}. Hugging Face found that it does not match one big batch: "${say('gaSupposed')}"</p>`,
+      `<p>Text batches are padded: short sequences get empty positions so the batch is a neat block, and the loss ignores those. So micro-batches hold different numbers of real tokens. The natural code divides each micro-batch loss by its own token count, then by the number of micro-batches. That is the mean of the micro-batch means (${FORMULA.naive}). Hugging Face found that it does not match one big batch: "${say('gaSupposed')}"</p>`,
       `<p>Their explanation: "${say('hfCorrect')}"</p>`,
       `<p>Our toy: ${s.ac.lens.length} micro-batches with ${s.ac.lens.join(', ')} real tokens (${s.ac.total} in all). The true batch gradient is ${f4(s.ac.bigU)}. The mean of the micro-batch means gives ${f4(s.ac.naive)}, off by ${pct(s.ac.off)}. Why: a token in a micro-batch of ${s.ac.kShort} tokens gets weight one over ${s.ac.lens.length} times ${s.ac.kShort}, while one in a micro-batch of ${s.ac.kLong} gets one over ${s.ac.lens.length} times ${s.ac.kLong}. Short micro-batches count ${times(s.ac.ratio, 0)} more per token. Add every token's gradient and divide once by ${s.ac.total}: ${f4(s.ac.right)}, equal to the big batch.</p>`,
     ],
-    callout: { kind: 'warn', text: 'With uneven micro-batches the mean of means is the wrong gradient. It is quiet: the loss still falls.' },
+    callout: { kind: 'warn', text: 'With uneven micro-batches the mean of means is the wrong gradient. It is quiet: nothing crashes (our reading).' },
     changes: [['-', 'dividing each micro-batch by its own count']], metrics: chips('uneven pieces', 'unchanged', `${pct(s.ac.off)} off`),
     scene: () => barsCard('Gradient for uneven pieces', [
       { label: 'one big batch', v: s.ac.bigU, text: f4(s.ac.bigU), color: COL.hit },
@@ -136,8 +136,8 @@ const steps = [
     short: 'The fix', chapter: 'concept', title: 'The fix: sum first, divide once',
     body: [
       `<p>Count the real tokens of the whole group first, sum the loss over tokens in each micro-batch, and divide once at the end: ${raw(CMD.sumLoss)}. In the blog's fix the loss line became ${raw(say('hfFix'))}, then a division by the total count.</p>`,
-      `<p>The Transformers Trainer counts them for you. In v4.57.0 it runs ${raw(say('count'))} over all micro-batches of the group (ignored positions are marked in the labels). When it cannot count, its code says it will "${say('oldNorm')}", the mean-of-means way (our reading of that code path).</p>`,
-      `<p>The same rule holds across GPUs. The ImageNet paper: "${say('aggNorm')}" Each GPU divides by the total over all GPUs, not its own count.</p>`,
+      `<p>The Transformers Trainer counts them for you. In v4.57.0 it runs ${raw(say('count'))} over all micro-batches of the group (ignored positions are marked in the labels). The Trainer code has a fallback for when the model does not take loss arguments or no count was made: its comment says "${say('oldNorm')}". Our reading: that is the divide-by-the-number-of-pieces way, which is only exact when the pieces hold equal token counts.</p>`,
+      `<p>The same rule holds across GPUs. The ImageNet paper: "${say('aggNorm')}." Each GPU divides by the total over all GPUs, not its own count.</p>`,
     ],
     callout: { kind: 'tip', text: 'Count first, divide once: tokens over all micro-batches and all GPUs.' },
     changes: [['+', 'one count for the whole group'], ['~', 'sum, not mean, per micro-batch']], metrics: chips('uneven pieces', 'unchanged', 'exact gradient'),

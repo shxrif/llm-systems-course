@@ -4,7 +4,7 @@
 // Our running example is lesson 1.8's: Adam on four weights with seeded noise (imported, not edited).
 import { CFG, pm, mult } from '../t1-warmup-schedules/math.js';
 
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't1-stability-by-design/';
 const PALM = D + 'arxiv-2204.02311-palm.txt', VIT = D + 'arxiv-2302.05442-dehghani-vit22b.txt', WORT = D + 'arxiv-2309.14322-wortsman-small-proxies.txt';
 const OLMO = D + 'arxiv-2501.00656-olmo2.txt', CLIP = D + 'pytorch-2.9-clip_grad_norm.txt';
@@ -236,7 +236,7 @@ export const DEEPER = [
   { title: 'PaLM, the training instability section', url: SOURCES.palm.url, why: 'The first large-scale account of spikes at irregular intervals, the z-loss term, and the rewind-and-skip fix with its numbers.' },
   { title: 'Wortsman et al., small-scale proxies', url: SOURCES.wortsman.url, why: 'Reproduces two big-run instabilities (growing attention scores, drifting output scores) in small models, and shows the fixes working there.' },
   { title: 'Kimi technical report', url: SOURCES.kimi.url, why: 'Where QK-clip comes from: why normalising queries and keys did not fit their attention design, and the per-head weight rescaling they used instead.' },
-  { title: 'The OLMo model report', url: SOURCES.olmo.url, why: 'A fully open recipe that adopts all three guards, with a figure for each one.' },
+  { title: 'The OLMo model report', url: SOURCES.olmo.url, why: 'A fully open recipe that adopts all three guards, with the reason it gives for each.' },
   { title: 'Hugging Face, The Smol Training Playbook', url: SOURCES.smol.url, why: 'Practical advice for a small team: which guards to use, which to skip, and what to do when a spike comes.' },
 ];
 
@@ -248,10 +248,10 @@ export function quiz() {
     { q: 'What goes wrong in attention when the query and key weights grow, and how does QK-norm help?',
       a: `The scores are query · key, so their size grows with both vectors. In our toy, scaling the vectors by ${hi.s} lifted the largest weight from ${f3(lo.plainMax)} to ${f3(hi.plainMax)}: attention became one-hot. With each vector divided by its own root-mean-square first, the largest weight stayed at ${f3(hi.normMax)} (our toy, not a measurement of a real model).` },
     { q: 'How is weight decay on the embedding table different from weight decay on other weights?',
-      a: `A token row gets a gradient only when its token appears, but decay shrinks it every step. In our arithmetic, a row with no gradient halves after ${f2(dc.half)} steps at the toy's settings. OLMo reports that decayed embeddings gave "${say('olmoNorm')}"` },
+      a: `A token row gets a gradient only when its token appears, but decay shrinks it every step. In our arithmetic, a row with no gradient halves after ${fmtInt(dc.half)} steps at the toy's settings. OLMo reports that decayed embeddings gave "${say('olmoNorm')}"` },
     { q: 'A spike hit. When do you keep going, and when do you rewind?',
       a: `Keep going if the loss returns by itself; rewind to a checkpoint and skip the bad batches if recovery is very slow ("${say('smolSlow')}"); if the run diverges or plateaus worse, "${say('smolMore')}" In our toy the bad batches took the run to a peak of ${f3(p.through.peak)} and it ended at ${f6(p.through.end)}, against ${f6(p.clean.end)} for a clean run; the rewind ended at ${f6(p.skip.end)}.` },
     { q: 'What does a rewind cost in our toy, and what does it depend on?',
-      a: `Work done again: ${EXPR.redo} = ${p.redo} steps, ${pct(p.redoShare, 0)} of the ${p.T}-step run, because the last checkpoint was at step ${p.lastCk}. It depends on how often you save checkpoints (our arithmetic, a toy).` },
+      a: `Work done again: ${EXPR.redo} steps, ${pct(p.redoShare, 0)} of the ${p.T}-step run, because the last checkpoint was at step ${p.lastCk}. It depends on how often you save checkpoints (our arithmetic, a toy).` },
   ];
 }

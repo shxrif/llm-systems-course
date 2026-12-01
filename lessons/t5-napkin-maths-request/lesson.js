@@ -49,7 +49,7 @@ const steps = [
     short: 'Bytes', chapter: 'concept', title: 'Count the bytes',
     body: [
       `<p>Qwen3-8B's weights are stored in BF16, two bytes per number. Its safetensors index says: ${raw(say('total'))}. That is ${fmtGB(s.m.weightBytes)}, so the model has ${fmtInt(s.params)} stored numbers, its <b>parameters</b> (our arithmetic: bytes ÷ two).</p>`,
-      `<p>Not all of them are used in the maths. The config lists ${raw(say('untied'))}, so the model keeps two big tables of vocabulary × hidden size: the input embedding (a lookup, no multiplication) and the output layer. That leaves ${fmtInt(s.lp)} parameters in the layers and the output layer (lesson 5.12's count).</p>`,
+      `<p>Not all of them are used in the maths. The config lists ${raw(say('untied'))}, so the model keeps two big tables of vocabulary × hidden size: the input embedding (a lookup, no multiplication) and the output layer. Our floor counts maths only for the parameters outside both tables: ${fmtInt(s.lp)} (lesson 5.12's count). The output layer does multiply once per token, so the maths floor is a little low (our reading); the reading floor still counts every byte.</p>`,
       `<p>One more byte count: each token's keys and values (the K and V in the KV cache, lesson 5.7) take ${fmtInt(s.perTok)} bytes. A decode step reads all of the chat's K and V as well as the weights.</p>`,
     ],
     callout: { kind: 'tip', text: 'Bytes per step = the whole weight file, plus K and V for the context so far.' },
@@ -64,7 +64,7 @@ const steps = [
   {
     short: 'Maths', chapter: 'concept', title: 'Count the maths: two operations per parameter',
     body: [
-      `<p>Hugging Face's Ultra-Scale Playbook gives the rule: "${say('fwd')}" The full line reads two times tokens times parameters. Each parameter is multiplied once and added once, so one token costs ${EXPR.flops} = ${f1(s.gflopsTok)} billion operations (our arithmetic).</p>`,
+      `<p>Hugging Face's Ultra-Scale Playbook gives the rule: "${say('fwd')}" The full line reads two times tokens times parameters. Our reading of the rule: each parameter is multiplied once and added once, so one token costs ${EXPR.flops} = ${f1(s.gflopsTok)} billion operations (our arithmetic).</p>`,
       `<p>The speed to divide by comes from NVIDIA's H100 page, which lists "${say('bf16')}" and marks it "${say('withSparsity')}". Sparse means a trick that skips zeros in a special pattern; ordinary dense maths gets half. The Hopper blog says sparsity is "${say('sparsity')}". So the dense peak is ${f1(s.tflops)} teraFLOPS (a teraFLOP is a million million operations per second).</p>`,
       `<p>One token's maths therefore takes at least ${fmtUs(s.computeTok)}. Using the sparse figure by mistake would make every prefill floor look twice as fast as it can be (our arithmetic).</p>`,
     ],
@@ -123,7 +123,7 @@ const steps = [
     body: [
       `<p>A prompt of ${fmtInt(s.preRows[1].p)} tokens goes through the model in one pass. The maths is ${FORMULA.prefill}: ${fmtUs(s.computeTok)} × ${fmtInt(s.preRows[1].p)} = ${fmtMs(s.preRows[1].computeS)}. The reading is still about ${fmtMs(s.preRows[1].memoryS)}, because the weights are read once however many tokens ride along. The maths is longer, so the floor is ${fmtMs(s.ttft.s)}.</p>`,
       `<p>Short prompts are the exception. A prompt of ${fmtInt(s.preRows[0].p)} tokens has ${fmtMs(s.preRows[0].computeS)} of maths against ${fmtMs(s.preRows[0].memoryS)} of reading, so it is still reading-bound. The two clocks meet at about ${fmtInt(s.cross)} prompt tokens (our arithmetic). Past that, doubling the prompt doubles the floor.</p>`,
-      `<p>The floor leaves out attention maths, which grows faster than the prompt does, so real long prompts take longer than a straight line (the next steps list what else is missing).</p>`,
+      `<p>The floor leaves out attention maths, which grows faster than the prompt does (our reading), so real long prompts take longer than a straight line (the next steps list what else is missing).</p>`,
     ],
     callout: { kind: 'insight', text: 'Prefill floor grows in a straight line with prompt length once the prompt is past the crossover.' },
     changes: [['+', `crossover near ${fmtInt(s.cross)} prompt tokens`]], metrics: chips('multiply units', fmtMs(s.ttft.s), `${fmtInt(s.cross)} tokens to cross`),
@@ -163,7 +163,7 @@ const steps = [
     body: [
       `<p>The two floors depend on different things. Prefill depends on the maths: parameters, prompt length, peak speed. Decode depends on the bytes: weights, context, bandwidth.</p>`,
       `<p>Try one change. If every weight took one byte (FP8 instead of BF16) the weights would take ${fmtGB(s.halfBytes)} and the decode floor at the same context would fall from ${fmtMs(s.dc.s)} to ${fmtMs(s.fp8.s)}: ${tps(s.fp8.tokS)}, ${times(s.fp8.gain, 2)} faster. This is the best case of our arithmetic: it ignores scale values and keeps K and V in BF16. Whether the prefill maths gets faster depends on the FP8 speed of the GPU; we did not check that here.</p>`,
-      `<p>Another change: a longer context raises the decode floor (two steps back); a longer prompt raises the prefill floor in a straight line. A faster memory chip lowers the decode floor and leaves the prefill one alone, a faster maths unit does the reverse.</p>`,
+      `<p>Another change: a longer context raises the decode floor (two steps back); a longer prompt raises the prefill floor in a straight line. A faster memory chip lowers the decode floor and, for a prompt past the crossover, leaves the prefill one alone; a faster maths unit does the reverse.</p>`,
     ],
     callout: { kind: 'tip', text: 'Before you try an optimisation, ask which of the two floors it moves.' },
     changes: [['~', `decode ${fmtMs(s.dc.s)} to ${fmtMs(s.fp8.s)} if every weight took one byte`]], metrics: chips('decode side', 'fewer bytes', times(s.fp8.gain, 2)),

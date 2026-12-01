@@ -1,7 +1,7 @@
 // Lesson 1.9, "Initialization": the single source of truth for every fact and number.
 // Facts: saved files under sources/t1-initialization/ (README.txt says how each was saved).
 // tests/check-t1-initialization.mjs finds every quote below, word for word, in its saved file.
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't1-initialization/';
 const GLO = D + 'glorot-2010-aistats.txt', HE = D + 'he-2015-delving-deep-1502.01852.txt', INIT = D + 'pytorch-2.9-nn-init.txt', HFU = D + 'transformers-v4.57.0-modeling_utils.py';
 const CFG = 'Qwen_Qwen3-8B-config.json';

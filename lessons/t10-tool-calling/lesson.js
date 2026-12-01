@@ -187,6 +187,23 @@ const steps = [
     ], 'thinking sits beside calls'),
   },
   {
+    short: 'MCP and design', chapter: 'concept', title: 'MCP, and how to design a tool the model can use',
+    body: [
+      `<p>So far the tools lived inside one app. <b>MCP</b>, the Model Context Protocol, is a standard way to put a tool in another program and let many apps use it. The spec we saved says: "${say('mcpArch')}" It "${say('mcpJson')}". A <b>host</b> is the app the user runs; a <b>client</b> is the part of it that holds one connection; a <b>server</b> is the program that offers the tools.</p>`,
+      `<p>The client asks for the tools: "${say('mcpList')}" Each tool has a name, a description and a schema in the field "${say('mcpSchema')}". That is the same kind of description as in the second step, so it ends up in the prompt in the same way. Our reading: MCP changes who supplies the tool list and who runs the call. It does not change what the model sees or writes. We did not run an MCP server.</p>`,
+      `<p>The spec says who decides: "${say('mcpModel')}". It also asks for a person to stay in charge: "${say('mcpHuman')}" Errors split in two. A call that ran and failed comes back in the result. The spec: "${say('mcpErr')}" That matches the idea in the compounding step of sending a short error back as the tool result.</p>`,
+      `<p>Now the design. Anthropic's post on building agents has an appendix on tools, written from their coding agents. Its advice for a definition: "${say('aeShoes')}" Also: "${say('aePoka')}" Their example, from an agent built for the SWE-bench coding tests: the model slipped on relative file paths once it had left the root folder, so "${say('aeAbs')}" and it then used the tool without that mistake. That is the authors' report of their own setup, not a measurement we repeated.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Write each tool description for a model that has nothing else to go on, and shape the arguments so the wrong call is hard to write.' },
+    changes: [['+', 'tools can live in an MCP server'], ['+', 'design tools to be hard to misuse']], metrics: chips('host, client, server', 'a description per tool', 'shared across apps'),
+    scene: () => textCard('MCP and tool design', [
+      'host: the app the user runs',
+      'client: one connection to a server',
+      'server: offers the tools and runs them',
+      'design: clear text, hard-to-misuse arguments',
+    ], 'same prompt text, new plumbing'),
+  },
+  {
     short: 'Checklist', chapter: 'result', title: 'Where each failure shows up',
     body: [
       `<p>Four places to look, in the order a call travels. Template: are the tools in the prompt, is the call format the one the parser expects? Parser: did the reply come back as <code>tool_calls</code> or as plain text with tags in it? Check: is the tool known, do the arguments fit the schema? Test: is the call the right call?</p>`,

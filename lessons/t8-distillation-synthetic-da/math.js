@@ -76,6 +76,7 @@ export const SLIP = { eps: 0.02, lengths: [20, ANSWER_TOKENS] };
 export const GKD = { gains: { summarization: 2.1, translation: 1.7, arithmetic: 1.9 } };        // relative gains over baseline KD, averaged over T5 students (arXiv 2306.13649, introduction)
 export const NMT = { faster: 10 };                      // arXiv 1606.07947 abstract: 10 times faster
 export const SI = { instructions: 52, gain: 33, rouge: 0.7 };   // arXiv 2212.10560: 52K instructions, 33% absolute on SuperNI, ROUGE-L below 0.7
+export const R1D = { samples: 800, epochs: [2, 3], ctx: 32768 };   // arXiv 2501.12948 (v2), appendix B.3.3 and B.4.3: 800k samples, 2 to 3 epochs, maximum context 32,768 tokens
 export const TRL_DEFAULTS = { temperature: 0.9, lmbda: 0.5, beta: 0.5, maxNew: ANSWER_TOKENS };   // gkd_config.py
 
 export function story() {
@@ -85,6 +86,7 @@ export function story() {
   const slip = SLIP.lengths.map((L) => ({ L, any: 1 - Math.pow(1 - SLIP.eps, L) }));
   return {
     V: VOCAB, per, ans, all, allGB: all / 1e9, ansMB: ans / 1e6, topPer, topAns: ANSWER_TOKENS * topPer, topRatio: per / topPer, hardAns: ANSWER_TOKENS * INT32_BYTES,
+    long: { L: R1D.ctx, ans: R1D.ctx * per, ansGB: R1D.ctx * per / 1e9, ratio: R1D.ctx / ANSWER_TOKENS }, r1: R1D,
     teacherGB: TEACHER_WEIGHT_BYTES / 1e9, t, study, kl, slip, eps: SLIP.eps,
     // our mean-of-two reading of how much each T keeps off the top token
     gains: GKD.gains, faster: NMT.faster, si: SI, defaults: TRL_DEFAULTS, ns: SAMPLE.ns, repeats: SAMPLE.repeats,
@@ -119,6 +121,7 @@ export const FORMULA = {
 // ---- quotes: [text, file under sources/] ----
 const D = 't8-distillation-synthetic-da/', P = D + 'papers/', TRLF = D + 'trl-v1.19.0-';
 const HIN = P + '1503.02531.txt', KIM = P + '1606.07947.txt', GKDP = P + '2306.13649.txt', SIP = P + '2212.10560.txt', COL = P + '2305.17493.txt';
+const R1P = P + '2501.12948.txt', TRDT = TRLF + 'docs-distillation_trainer.md';
 const TRT = TRLF + 'trl-experimental-gkd-gkd_trainer.py', TRC = TRLF + 'trl-experimental-gkd-gkd_config.py', TRD = TRLF + 'docs-gkd_trainer.md';
 export const Q = {
   softer: ['Using a higher value for T produces a softer probability distribution over classes.', HIN],
@@ -161,6 +164,14 @@ export const Q = {
   trlSample: ['"temperature": args.temperature,', TRT],
   trlLossCall: ['labels=shifted_labels, beta=self.beta, num_items_in_batch=num_items_in_batch,', TRT],
   trlFull: ['never materializes the full logits.', TRT],
+  r1NoRl: ['For distilled models, we apply only SFT and do not include an RL stage, even though incorporating RL could substantially boost model performance.', R1P],
+  r1Vs: ['distilling more powerful models into smaller ones yields excellent results, whereas smaller models relying on the large-scale RL mentioned in this paper require enormous computational power and may not even achieve the performance of distillation.', R1P],
+  r1Beyond: ['advancing beyond the boundaries of human intelligence may still require more powerful base models and larger-scale reinforcement learning.', R1P],
+  r1Epochs: ['we fine-tune the corresponding base model for 2–3 epochs using the 800k data', R1P],
+  r1Ctx: ['The maximum context length is 32,768 tokens', R1P],
+  r1Rejection: ['generate reasoning trajectories by performing rejection sampling from the checkpoint of the first-stage RL training.', R1P],
+  trlDistOn: ["trains a smaller student model to match a teacher's next-token distribution on the student's own on-policy generations.", TRDT],
+  trlDistWhy: ['Learning from its own generations lets the student correct its own mistakes, which generally outperforms off-policy distillation.', TRDT],
   trlVllm: ['`DistillationTrainer` covers this run and additionally supports vLLM generation and a chunked loss that', TRT],
 };
 export const say = (k) => Q[k][0];
@@ -175,6 +186,8 @@ export const SOURCES = {
   trlDoc: { label: `TRL ${TRL_VERSION} docs: Generalized Knowledge Distillation trainer`, url: GH('huggingface', 'trl', TRL_VERSION, 'docs/source/gkd_trainer.md') },
   trlTrainer: { label: `TRL ${TRL_VERSION}: the GKD trainer code (gkd_trainer.py)`, url: GH('huggingface', 'trl', TRL_VERSION, 'trl/experimental/gkd/gkd_trainer.py') },
   trlConfig: { label: `TRL ${TRL_VERSION}: the GKD settings and their defaults (gkd_config.py)`, url: GH('huggingface', 'trl', TRL_VERSION, 'trl/experimental/gkd/gkd_config.py') },
+  r1: { label: 'DeepSeek-AI, DeepSeek-R1 (arXiv 2501.12948, version v2: distillation in section 4.1 and appendix B.3.3 and B.4.3)', url: 'https://arxiv.org/abs/2501.12948' },
+  trlDist: { label: `TRL ${TRL_VERSION} docs: Distillation trainer (on-policy)`, url: GH('huggingface', 'trl', TRL_VERSION, 'docs/source/distillation_trainer.md') },
   qwen8: { label: 'Qwen3-8B config.json (vocabulary size)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json' },
   qwen06: { label: 'Qwen3-0.6B config.json (vocabulary size)', url: 'https://huggingface.co/Qwen/Qwen3-0.6B/blob/main/config.json' },
   qwen8Index: { label: 'Qwen3-8B model.safetensors.index.json (total weight bytes)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/model.safetensors.index.json' },
@@ -184,7 +197,7 @@ export const WORK = {
   lead: 'Use this when you want a small model to copy a bigger one for your own job, or to train on answers a bigger model wrote.',
   rows: [
     { want: 'Pick a teacher and a student that can talk to each other.', do: 'Choose two models with the same vocabulary, such as Qwen3-8B and Qwen3-0.6B, so the student can be compared with the teacher token by token. Check the licence or terms of the teacher before you train on its outputs.', check: 'Compare `vocab_size` in the two config files. GKDTrainer stops with an error if they differ, and its message points to GOLD for different tokenizers.' },
-    { want: 'Start with the cheapest recipe.', do: 'Have the teacher answer your prompts, drop duplicates and bad answers, then fine-tune the student on the kept answers with the usual SFT loss and loss mask.', check: 'Read a handful of the kept answers yourself before training, and score the student on prompts it never saw.' },
+    { want: 'Start with the cheapest recipe.', do: 'Have the teacher answer your prompts, drop duplicates and bad answers, then fine-tune the student on the kept answers with the usual SFT loss and loss mask. For a reasoning teacher, keep the whole long trace, check the final answer against a known one, and read some traces end to end (the reasoning-recipe lesson).', check: 'Read a handful of the kept answers yourself before training, and score the student on prompts it never saw.' },
     { want: 'Match the teacher more closely than answers allow.', do: 'Use GKDTrainer with `lmbda` at zero so the student learns the teacher\'s whole distribution on fixed text. Both models sit in memory and the loss reads a full row of scores per position.', check: 'Watch peak memory and the loss on held-out prompts, then compare a task score with the answers-only run.' },
     { want: 'Fix the student\'s own mistakes.', do: 'Raise `lmbda` so the student writes some of its own answers and the teacher scores them. Try `beta` at both ends before settling on a value.', check: 'Run the same prompts and the same eval at `lmbda` zero and at your value; generation adds time to every step.' },
     { want: 'Use synthetic data without narrowing the model.', do: 'Filter near-duplicates, keep human-written examples in the mix, and keep a held-out set of prompts the teacher never wrote.', check: 'Test on rare cases, not only on average prompts: the research on training with generated data finds the rare cases disappear first.' },
@@ -193,7 +206,7 @@ export const WORK = {
 
 export const DEEPER = [
   { title: 'Hinton, Vinyals and Dean: Distilling the Knowledge in a Neural Network', url: SOURCES.hinton.url, why: 'The original soft-target idea, with temperature and the reason the small probabilities carry knowledge.' },
-  { title: 'Kim and Rush: Sequence-Level Knowledge Distillation', url: SOURCES.kim.url, why: 'Training the student on the teacher\'s own generated sentences, and why that can be enough.' },
+  { title: 'DeepSeek-AI: DeepSeek-R1', url: SOURCES.r1.url, why: 'Long reasoning answers from a big model used as plain fine-tuning data for small ones, and what the authors say that route cannot do.' },
   { title: 'Agarwal et al.: On-policy Distillation of Language Models', url: SOURCES.gkd.url, why: 'The paper behind the GKD trainer: student-written sequences, teacher scores and the choice of divergence.' },
   { title: 'TRL: Generalized Knowledge Distillation trainer', url: SOURCES.trlDoc.url, why: 'The three settings, the dataset format and a runnable example.' },
 ];

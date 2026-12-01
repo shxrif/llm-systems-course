@@ -1,7 +1,7 @@
 // Lesson 2.10: RoPE, position as rotation. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t2-rope-position-as.mjs fails if one is).
 import {
-  story, quiz, say, EXPR, FORMULA, CMD, CFG, BLEU, NUMS, WORK, DEEPER, SOURCES, CHECKED, fmtInt, f1, f2, f3, f6, f8,
+  story, quiz, say, EXPR, FORMULA, CMD, CFG, BLEU, NUMS, WORK, DEEPER, SOURCES, CHECKED, SMOL, fmtInt, f1, f2, f3, f6, f8,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -141,6 +141,20 @@ const steps = [
       [`pair ${w.lastPair}, tokens per turn`, fmtInt(Math.round(w.waveLast))],
       [`pairs not yet turned once`, String(w.slow)],
     ], 'fast and slow pairs', 3),
+  },
+  {
+    short: 'NoPE layers', chapter: 'concept', title: 'Some layers skip the rotation: NoPE',
+    body: [
+      `<p>Not every layer has to turn q and k. <b>NoPE</b> (no position encoding) means a layer that skips the rotation, so its scores come from content alone. ${SMOL}, a small open model, mixes the two. Its blog lists it under architecture: "${say('nope')}"</p>`,
+      `<p>Read that sentence as the ${SMOL} team's own report on their own model. The blog does not give the test setup in that sentence, and we did not rerun it. Our reading: the other layers keep the rotation of this lesson, so the model still gets distance from them, and the layers without it are the ones the team ties to long text.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'NoPE is a choice per layer, not a switch for the whole model. The evidence here is one team reporting on its own model.' },
+    changes: [['~', 'some layers skip the turn of q and k']], metrics: chips('in chosen layers', 'no turn at all', 'content only'),
+    scene: () => textCard('Two kinds of layer in a NoPE mix', [
+      'rotation layers: q and k turned by position',
+      'NoPE layers: no turn, content only',
+      `reported by the ${SMOL} team, not rerun here`,
+    ], 'skip the turn in some layers'),
   },
   {
     short: 'Limits', chapter: 'concept', title: 'What this does not give you',

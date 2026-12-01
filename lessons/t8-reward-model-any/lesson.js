@@ -1,7 +1,7 @@
 // Lesson 8.10: is the reward model any good? Every fact comes from ./math.js; no number is typed here
 // (tests/check-t8-reward-model-any.mjs fails if one is).
 import {
-  story, quiz, say, TOY, RB, EXPR, FORMULA, CMD, SOURCES, CHECKED, WORK, DEEPER, fmtInt, pct, pts, f2, f3,
+  story, quiz, say, TOY, RB, EXPR, FORMULA, CMD, LW, SOURCES, CHECKED, WORK, DEEPER, fmtInt, pct, pts, f2, f3,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -131,6 +131,20 @@ const steps = [
       ['accuracy', pct(s.overall), pct(s.accAfter)],
       [`${W.label} confidence gap`, `${pts(s.hard.gapBefore)} pts`, `${pts(s.hard.gapAfter)} pts`],
     ], 'ranking unchanged', 1),
+  },
+  {
+    short: 'Per step', chapter: 'concept', title: 'A score for each step, not only for the answer',
+    body: [
+      `<p>Everything so far scored a whole answer. For reasoning there is a second choice. An <b>outcome</b> reward model learns from the final result only. A <b>process</b> reward model learns from a label on every step. Lightman and colleagues define the two like this: ${qt('lwKinds')}</p>`,
+      `<p>Their process model scores a whole solution so: ${qt('lwScore')} They judge each kind of model the same way: ${qt('lwEval')} Best-of-N means sampling N solutions, letting the reward model pick one, and grading that pick by its final answer.</p>`,
+      `<p>Their setup: maths problems from the MATH test set (a representative subset), ${LW.n} solutions per problem from one large generator model. Best-of-${LW.n} selection solved ${LW.orm}% of problems with the outcome model, ${LW.prm}% with the process model, and ${LW.vote}% by majority vote. Those are their measurements on that task, not ours. The same paper notes an earlier study: ${qt('lwSimilar')}</p>`,
+      `<p>Our reading: a step-level label tells the model where a solution went wrong, which a right-or-wrong final answer cannot. It costs more, because a person must mark each step. Whether it pays off depends on the task, so run the slice audit above on a process model too.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'An outcome score says whether the answer was right. A process score says which step broke.' },
+    changes: [['+', 'a reward model that scores each step']], metrics: chips('MATH, best-of-N', `${LW.orm}% outcome`, `${LW.prm}% process`),
+    scene: () => tableCard('Lightman et al.: share of MATH problems solved', [['selected by', 14, 'start'], ['solved', 406, 'end']], [
+      ['outcome model', `${LW.orm}%`], ['process model', `${LW.prm}%`], ['majority vote', `${LW.vote}%`],
+    ], 'their setup, not ours', 1),
   },
   {
     short: 'The audit', chapter: 'result', title: 'A short audit before you trust a reward model',

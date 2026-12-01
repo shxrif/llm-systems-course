@@ -5,7 +5,7 @@ import { story as story528 } from '../drafting2/math.js';
 import { MODELS, GPUS, KV_DTYPES, bytesPerToken, fmtInt, logitsBytes, SOURCES as SC } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 export const M = MODELS['qwen3-8b'], G = GPUS['h100-sxm'];
 const BW = parseFloat(G.bandwidthTBs) * 1e12;     // H100 SXM memory bandwidth, bytes per second
@@ -136,14 +136,15 @@ export const Q = {
   pwHalf: ['weight tying can reduce the size of neural translation models to less than half of their original size without harming their performance.', PW],
   pwBpe: ['BPE segments rare words into their more commonly appearing subwords.', PW],
   vllmTie: ['if config.tie_word_embeddings: self.lm_head = self.lm_head.tie_weights(self.model.embed_tokens)', VQ],
-  vllmNames: ['"embed_tokens": "input_embeddings", "lm_head": "output_embeddings",', VQ],
-  tied06: ['"tie_word_embeddings": true,', 'Qwen_Qwen3-0.6B-config.json'],
-  untied8: ['"tie_word_embeddings": false,', 'Qwen_Qwen3-8B-config.json'],
+  vllmNames: ['"embed_tokens": "input_embeddings", "lm_head": "output_embeddings"', VQ],
+  tied06: ['"tie_word_embeddings": true', 'Qwen_Qwen3-0.6B-config.json'],
+  untied8: ['"tie_word_embeddings": false', 'Qwen_Qwen3-8B-config.json'],
   vocab8: ['"vocab_size": 151936', 'Qwen_Qwen3-8B-config.json'],
-  hidden8: ['"hidden_size": 4096,', 'Qwen_Qwen3-8B-config.json'],
-  hidden06: ['"hidden_size": 1024,', 'Qwen_Qwen3-0.6B-config.json'],
+  hidden8: ['"hidden_size": 4096', 'Qwen_Qwen3-8B-config.json'],
+  hidden06: ['"hidden_size": 1024', 'Qwen_Qwen3-0.6B-config.json'],
   params06: ['"parameters":{"BF16":751632384}', 'Qwen_Qwen3-0.6B-api-blobs.json'],
   vocabMistral: ['"vocab_size": 32000', 'mistralai_Mistral-7B-v0.1-config.json'],
+  vocabLlama2: ['"vocab_size": 32000', 'NousResearch_Llama-2-70b-hf-config.json'],
   vocabLlama3: ['"vocab_size": 128256', 'NousResearch_Meta-Llama-3.1-8B-config.json'],
 };
 export const say = (k) => Q[k][0];
@@ -156,6 +157,7 @@ export const SOURCES = {
   qwen06: { label: 'Qwen3-0.6B config.json and model page on Hugging Face (hidden size, tied embeddings, BF16 parameter count)', url: 'https://huggingface.co/Qwen/Qwen3-0.6B' },
   mistral: { label: 'Mistral-7B-v0.1 config.json on Hugging Face (vocabulary 32,000)', url: 'https://huggingface.co/mistralai/Mistral-7B-v0.1' },
   llama31: { label: 'Llama-3.1-8B config.json on Hugging Face (vocabulary 128,256; mirror by NousResearch)', url: 'https://huggingface.co/NousResearch/Meta-Llama-3.1-8B' },
+  llama2: { label: 'Llama-2-70b-hf config.json on Hugging Face (vocabulary 32,000; mirror by NousResearch)', url: 'https://huggingface.co/NousResearch/Llama-2-70b-hf' },
   h100: SC.h100, h100Smi: SC.h100Smi,
 };
 

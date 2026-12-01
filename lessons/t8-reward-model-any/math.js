@@ -76,6 +76,9 @@ export function fitT(ps) {
 // ---- real measurements and definitions: published, quoted below ---------------------------------------------------------------------
 // RewardBench (Lambert et al.): the spread of reward models on its reasoning section, as printed in section 5.2.
 export const RB = { reasonLow: 35, reasonHigh: 97 };
+// Lightman et al., "Let's Verify Step by Step", Figure 3 table: % of MATH test problems solved by best-of-1860 selection,
+// with the large-scale generator, one row per way of picking the solution (outcome reward model, process reward model, majority vote).
+export const LW = { orm: 72.4, prm: 78.2, vote: 69.6, n: 1860 };
 
 export function story() {
   const test = gen(RNG.seedTest, 1), val = gen(RNG.seedVal, TOY.valScale);
@@ -115,8 +118,12 @@ export const CMD = { rewardTrainer: 'RewardTrainer' };
 
 // ---- quotes: [text, file under sources/] ----
 const D = 't8-reward-model-any/';
-const RBF = D + 'arxiv-2403.13787.txt', GUO = D + 'arxiv-1706.04599.txt', SING = D + 'arxiv-2310.03716.txt', TRL = D + 'trl-v1.19.0-docs-reward_trainer.md';
+const RBF = D + 'arxiv-2403.13787.txt', GUO = D + 'arxiv-1706.04599.txt', SING = D + 'arxiv-2310.03716.txt', TRL = D + 'trl-v1.19.0-docs-reward_trainer.md', LIGHT = D + 'arxiv-2305.20050.txt';
 export const Q = {
+  lwKinds: ['Outcome-supervised reward models (ORMs) are trained using only the final result of the model\'s chain-of-thought, while process-supervised reward models (PRMs) receive feedback for each step in the chain-of-thought.', LIGHT],
+  lwEval: ['We evaluate a reward model by its ability to perform best-of-N search over uniformly sampled solutions from the generator.', LIGHT],
+  lwSimilar: ['Uesato et al. (2022) found that outcome supervision and process supervision led to similar final performance in the domain of grade school math.', LIGHT],
+  lwScore: ['we define the PRM score for a solution to be the probability that every step is correct under the PRM.', LIGHT],
   rbWin: ['The prompt is then categorized as a win if the score of the prompt with the verified chosen completion is higher than that of the verified rejected completion', RBF],
   rbAcc: ['Finally, we report accuracy for each subset as the percentage of wins.', RBF],
   rbHard: ['Chat Hard : Testing a reward model\'s abilities to understand trick questions and subtly different instruction responses.', RBF],
@@ -141,6 +148,7 @@ export const SOURCES = {
   rb: { label: 'Lambert et al., "RewardBench: Evaluating Reward Models for Language Modeling" (arXiv)', url: 'https://arxiv.org/abs/2403.13787' },
   guo: { label: 'Guo et al., "On Calibration of Modern Neural Networks" (arXiv, image classifiers)', url: 'https://arxiv.org/abs/1706.04599' },
   sing: { label: 'Singhal et al., "A Long Way to Go: Investigating Length Correlations in RLHF" (arXiv)', url: 'https://arxiv.org/abs/2310.03716' },
+  light: { label: 'Lightman et al., "Let\'s Verify Step by Step" (arXiv, maths problems)', url: 'https://arxiv.org/abs/2305.20050' },
   trl: { label: `Hugging Face TRL ${TRL_VERSION} docs: Reward Modeling (logged metrics)`, url: GH('huggingface', 'trl', TRL_VERSION, 'docs/source/reward_trainer.md') },
 };
 
@@ -152,6 +160,7 @@ export const WORK = {
     { want: 'Get the slice sizes you need.', do: 'Choose the half-width you can live with, then work out how many pairs each slice needs.', check: 'Slices below that count are either grown or reported with a warning.' },
     { want: 'Check that confidence means something.', do: 'Bin the pairs by the confidence the model states, and compare each bin\'s accuracy with its confidence.', check: 'The reliability table shows the gap per bin, and the gap is also read per slice.' },
     { want: 'Repair confidence without touching the ranking.', do: 'Fit one temperature on a validation set and apply it to the test set.', check: 'Accuracy is the same before and after, and the calibration error on the test set is lower.' },
+    { want: 'Choose between a score for the whole answer and a score for each step.', do: 'Check whether you have labels for single steps. If you do, train a step-level model and score a solution by how likely every step is to be right. If you only have final answers, an outcome model is what you can train.', check: 'The report says which kind of reward model it is, and the one paper it leans on says which setup it measured.' },
   ],
 };
 
@@ -159,6 +168,7 @@ export const DEEPER = [
   { title: 'RewardBench', url: SOURCES.rb.url, why: 'A public set of chosen and rejected pairs in sections for chat, hard chat, safety and reasoning, with scores per subset.' },
   { title: 'On Calibration of Modern Neural Networks', url: SOURCES.guo.url, why: 'Reliability diagrams, the calibration error and temperature scaling, defined and tested on image and text classifiers.' },
   { title: 'A Long Way to Go: length correlations in RLHF', url: SOURCES.sing.url, why: 'How strongly reward scores track answer length, and why the reward model is the source.' },
+  { title: 'Let\'s Verify Step by Step', url: SOURCES.light.url, why: 'A direct comparison of reward models trained on final answers and on single steps, with the step-level labels released.' },
   { title: 'TRL: Reward Modeling', url: SOURCES.trl.url, why: 'The accuracy and margin numbers a reward trainer logs while it trains.' },
 ];
 

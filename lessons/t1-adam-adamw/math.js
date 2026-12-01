@@ -5,7 +5,7 @@ import { DATA as TOY, INIT, data, grads } from '../t1-gradient-bugs/math.js';
 
 export { TOY, INIT };
 
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const PT = '2.9';
 const D = 't1-adam-adamw/';
 const ADAMP = D + 'kingma-ba-2014-adam-1412.6980v8.txt', WP = D + 'loshchilov-hutter-2017-adamw-1711.05101.txt';
@@ -21,6 +21,7 @@ export const Q = {
   biased: ['biased towards zero, especially during the initial timesteps', ADAMP],
   counter: ['this initialization bias can be easily counteracted, resulting in bias-corrected estimates', ADAMP],
   defaults: ['Good default settings for the tested machine learning problems are', ADAMP],
+  sparse: ['The first case only happens in the most severe case of sparsity: when a gradient has been zero at all timesteps except at the current timestep.', ADAMP],
   bounds: ['The effective stepsize has two upper bounds', ADAMP],
   equal: ['L 2 regularization and weight decay regularization are equivalent for standard stochastic gradient descent (when rescaled by the learning rate), but as we demonstrate this is not the case for adaptive gradient algorithms, such as Adam.', WP],
   decouple: ['we propose a simple modification to recover the original formulation of weight decay regularization by decoupling the weight decay from the optimization steps taken w.r.t. the loss function', WP],

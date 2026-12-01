@@ -255,8 +255,31 @@ export const Q = {
   ignoreHead: ['ignore=["lm_head"],', FP8D],
   batchEnv: ['not envs.VLLM_BATCH_INVARIANT', QD + 'vllm-v0.34.0-layers-quantization-auto_awq.py'],
   mixed: ['Mixed-precision quantization for accuracy recovery', QD + 'llm-compressor-docs-steps-choosing-algo.md'],
+  hwYes: ['indicates that the quantization method is supported on the specified hardware.', 'precision/vllm-v0.34.0-docs-quantization-README.md'],
+  hwChange: ['This compatibility chart is subject to change as vLLM continues to evolve and expand its support for different hardware platforms and quantization methods.', 'precision/vllm-v0.34.0-docs-quantization-README.md'],
+  hwTuring: ['Turing does not support Marlin MXFP4.', 'precision/vllm-v0.34.0-docs-quantization-README.md'],
+  hwFp8Cc: ['FP8 computation is supported on NVIDIA GPUs with compute capability >= 8.9 (Ada Lovelace, Hopper, Blackwell).', 'precision/vllm-v0.34.0-docs-quantization-llm_compressor-fp8.md'],
+  hwFp8Old: ['FP8 models will run on compute capability >= 7.5 (Turing) as weight-only W8A16, utilizing FP8 Marlin.', 'precision/vllm-v0.34.0-docs-quantization-llm_compressor-fp8.md'],
+  hwNoFp8: ['GPUs without native FP8 support (e.g. Turing/Ampere)', 'precision/vllm-v0.34.0-docs-quantization-llm_compressor-fp8.md'],
 };
 export const say = (k) => Q[k][0];
+
+// ---- which formats run on which GPU generation: the vLLM v0.34.0 "Supported Hardware" table, rows copied (the test re-reads the saved page) ----
+// cells: 1 = runs, 0 = does not, for Volta, Turing, Ampere, Ada, Hopper; amd is the AMD GPU column. sm = the page's own footnote (Ampere has two: 8.0 and 8.6).
+export const HW = {
+  gens: ['Volta', 'Turing', 'Ampere', 'Ada', 'Hopper'],
+  sm: [7.0, 7.5, [8.0, 8.6], 8.9, 9.0],
+  rows: [
+    { name: 'AWQ', doc: 'AWQ', cells: [0, 1, 1, 1, 1], amd: 0 },
+    { name: 'GPTQ', doc: 'GPTQ', cells: [1, 1, 1, 1, 1], amd: 0 },
+    { name: 'Marlin', doc: 'Marlin (GPTQ/AWQ/FP8/FP4)', cells: [0, 1, 1, 1, 1], amd: 0, turingStar: true },
+    { name: 'INT8 W8A8', doc: 'llm-compressor INT8 (W8A8)', cells: [0, 1, 1, 1, 1], amd: 0 },
+    { name: 'INT8 W4A8', doc: 'llm-compressor INT8 (W4A8)', cells: [0, 0, 0, 0, 0], amd: 0 },
+    { name: 'FP8 W8A8', doc: 'llm-compressor FP8 (W8A8)', cells: [0, 0, 0, 1, 1], amd: 1 },
+  ],
+};
+export const hwRow = (name) => HW.rows.find((r) => r.name === name);
+export const hwGens = (r) => HW.gens.filter((g, i) => r.cells[i]);
 
 const GV = `https://github.com/vllm-project/vllm/blob/${VERSION}/`;
 export const SOURCES = {
@@ -286,6 +309,7 @@ export const WORK = {
   rows: [
     { want: 'Pick a format for a new model and card.', do: 'Name the limit that binds first: memory room, time per token at light load, throughput at heavy load, or quality. Read the real file sizes on the Hub, then work out the floor and the cache room for each file.', check: 'Treat every floor as a floor by our model and every room figure as a best case, and confirm on your own GPU before you promise anything. Check that your engine version loads each file: one community four-bit float file is in a format the vLLM v0.34.0 docs say was removed.' },
     { want: 'Choose between a four-bit weight file and FP8 on a Hopper card.', do: 'Start from the LLM Compressor docs pick for your GPU generation, then replay your traffic through a four-bit weight file and an FP8 file at your real concurrency.', check: 'The docs pick by GPU generation, not by load, and our floors with the cache counted do not show FP8 ahead at heavy load. The point where one overtakes the other depends on model, hardware and task, so compare latency percentiles and throughput at your load, not at one request.' },
+    { want: 'Check that your card runs the format.', do: 'Open the supported-hardware table in the quantization docs of the exact vLLM version you serve, find your GPU generation, and look up each file you shortlisted.', check: 'The table says a format runs, not that it is faster, and it changes between versions. Some cards load a file through a weight-only kernel and get no speed from the math.' },
     { want: 'Set the quality limit.', do: 'Write it as recovery against BF16 on your own tasks: the quantized score divided by the BF16 score, on the same prompts with the same sampling settings.', check: 'Fix the cut-off before you look at the result. The reasoning paper\'s bands are one convention to borrow.' },
     { want: 'Run the replay.', do: 'Serve both models with the same vLLM version, evaluate through vLLM, add the BOS token when your model uses one and you run `lm_eval` (`add_bos_token=True`), repeat with several seeds, and record the length of each answer. Qwen3-8B lists no BOS token, so for it check that both runs send the same first tokens.', check: 'A quantized model that writes longer answers is showing a symptom; look at those prompts first.' },
     { want: 'Size the test.', do: 'Run a pilot of a few hundred prompts through both models, and through BF16 twice, to see how many prompts get a different answer. With sampling on, BF16 already disagrees with itself, so that share is not all quantization. Then size the test from the share and the margin you need.', check: 'A margin is the half-width of the interval, not the power to see a loss. Pick a margin well below the loss you care about, and add prompts if the interval is wider than your limit.' },
@@ -294,6 +318,7 @@ export const WORK = {
 };
 
 export const DEEPER = [
+  { title: `vLLM ${VERSION} quantization overview`, url: SOURCES.vllmQuant.url, why: 'The Supported Hardware table, row by row, with its notes. Read it for the vLLM version you serve before you choose a file.' },
   { title: 'Give Me BF16 or Give Me Death? (arXiv 2411.02355)', url: SOURCES.giveMe.url, why: 'The big outside study of formats on Llama 3.1 models: recovery against BF16, and which format wins at light load and at heavy load.' },
   { title: 'Quantization Hurts Reasoning? (arXiv 2504.04823)', url: SOURCES.hurts.url, why: 'The only paper we have that tests Qwen3-8B, with five reasoning tasks, three seeds, answer lengths and the effect of the calibration data.' },
   { title: `vLLM ${VERSION} FP8 W8A8 page`, url: SOURCES.vllmFp8.url, why: 'The recipe, the test command with the BOS note, and a printed result with its error bar.' },

@@ -6,7 +6,7 @@
 import { fmtInt } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't1-batches-noise-accumulatio/';
 const MC = D + 'arxiv-1812.06162-mccandlish-large-batch.txt', GO = D + 'arxiv-1706.02677-goyal-large-minibatch.txt';
 const US = D + 'ultrascale-playbook.txt', HF = D + 'hf-blog-gradient-accumulation-fix.txt', TR = D + 'transformers-v4.57.0-trainer.py';
@@ -180,7 +180,7 @@ export const WORK = {
   lead: 'Use this when you change the batch size of a training run, or when one GPU cannot hold the batch you want.',
   rows: [
     { want: 'Change the batch size and keep training stable.', do: 'Scale the learning rate with the batch (linear for SGD, a gentler rule for Adam), and add a warmup before you trust it.', check: 'Run a short test at the new batch and compare the loss curve with the old one at the same number of examples seen, not the same number of steps.' },
-    { want: 'Pick a batch size that is worth its cost.', do: 'Estimate the noise scale from your own gradients (two batch sizes are enough) and stay at or below it.', check: 'If doubling the batch no longer cuts the steps you need, you are past the noise scale.' },
+    { want: 'Pick a batch size that is worth its cost.', do: 'Estimate the noise scale from your own gradient measurements (the noise paper explains how) and treat it as the point where more batch stops paying.', check: 'If doubling the batch no longer cuts the steps you need, you are past the noise scale.' },
     { want: 'Fit a big batch in a small memory.', do: 'Split it into micro-batches and accumulate the gradients, then take one optimizer step.', check: 'Run one step both ways on the same data and compare the gradients: they should match to rounding.' },
     { want: 'Train on text with padding and uneven lengths.', do: 'Add up the loss over all real tokens of every micro-batch and divide once by the total token count.', check: 'Log the token count per micro-batch. If the counts differ and you divide each micro-batch by its own count, the loss is wrong.' },
     { want: 'Report one batch size that others can compare.', do: 'Write it in tokens per optimizer step, from micro-batch, length, accumulation steps and data-parallel copies.', check: 'Multiply the four numbers and check the product against the logged tokens per step.' },

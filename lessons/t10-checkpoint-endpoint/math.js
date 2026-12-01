@@ -185,7 +185,7 @@ export const EXPR = {
 // ---- quotes: [text, file under sources/] ----
 const T = 't10-checkpoint-endpoint/';
 const ST = T + 'safetensors-v0.8.0-README.md', MC = T + 'hubdocs-model-cards.md', TR = T + 'transformers-v5.24.1-models.md', PK = T + 'hubdocs-security-pickle.md';
-const DL = T + 'hfhub-v2.5.0-download.md', CA = T + 'hfhub-v2.5.0-manage-cache.md', VM = T + 'vllm/vllm-v0.34.0-vllm-config-model.py', QR = T + 'hf/Qwen3-8B-README.md';
+const DL = T + 'hfhub-v2.5.0-download.md', CA = T + 'hfhub-v2.5.0-manage-cache.md', VM = T + 'vllm/vllm-v0.34.0-vllm-config-model.py', QR = T + 'hf/Qwen3-8B-README.md', OS = T + 'osi-open-source-ai-definition.txt';
 export const Q = {
   fmtN: ['8 bytes: `N`, an unsigned little-endian 64-bit integer, containing the size of the header', ST],
   fmtJson: ['N bytes: a JSON UTF-8 string representing the header.', ST],
@@ -219,6 +219,11 @@ export const Q = {
   cardThink: ['For thinking mode (`enable_thinking=True`), use `Temperature=0.6`, `TopP=0.95`, `TopK=20`, and `MinP=0`.', QR],
   cardPlain: ['For non-thinking mode (`enable_thinking=False`), we suggest using `Temperature=0.7`, `TopP=0.8`, `TopK=20`, and `MinP=0`.', QR],
   cardCtx: ['This allocation includes reserving 32,768 tokens for outputs and 8,192 tokens for typical prompts', QR],
+  osiFreedoms: ['An Open Source AI is an AI system made available under terms and in a way that grant the freedoms', OS],
+  osiPrecondition: ['A precondition to exercising these freedoms is to have access to the preferred form to make modifications to the system.', OS],
+  osiElements: ['The preferred form of making modifications to a machine-learning system must include all the elements below:', OS],
+  osiWeights: ['must include the data information and code used to derive those parameters.', OS],
+  osiMechanism: ['does not require a specific legal mechanism for assuring that the model parameters are freely available to all.', OS],
   cardOld: ['With `transformers<4.51.0`, you will encounter the following error:', QR],
 };
 export const say = (k) => Q[k][0];
@@ -234,6 +239,7 @@ export const SOURCES = {
   cache: { label: 'huggingface_hub v2.5.0 docs: manage the cache', url: GH + 'huggingface/huggingface_hub/blob/v2.5.0/docs/source/en/guides/manage-cache.md' },
   vllmModel: { label: 'vLLM v0.34.0: model config (revision, served model name, generation config, remote code)', url: GH + 'vllm-project/vllm/blob/v0.34.0/vllm/config/model.py' },
   qwenRepo: { label: `Hugging Face: ${REPO.id} at commit ${REPO.commit.slice(0, 8)} (file list, model card, configs, index, one shard header)`, url: `https://huggingface.co/${REPO.id}/tree/${REPO.commit}` },
+  osi: { label: 'Open Source Initiative: The Open Source AI Definition (page fetched 1 Dec 2026)', url: 'https://opensource.org/ai/open-source-ai-definition' },
   qwen3Config: SC.qwen3Config,
 };
 
@@ -242,7 +248,7 @@ export const WORK = {
   rows: [
     { want: 'Save weights others can load safely.', do: 'Write safetensors files, not pickle files, and keep the index file with the shards.', check: 'Parameters times bytes per value equals the index total; the checker from this lesson reports no problem.' },
     { want: 'Make every download the same model.', do: 'Tag a release, and give servers and jobs the full commit hash as the revision, never a branch name.', check: 'Look at the revision folder name in the download cache (one folder per commit) and compare it with the hash you released.' },
-    { want: 'Say what the model is and is not.', do: 'Fill the model card: license, base model, intended use, limits, training data and the sampling settings you tested.', check: 'Every number in the card matches config.json and generation_config.json, or the card says why it differs.' },
+    { want: 'Say what the model is and is not.', do: 'Fill the model card: licences (model, code, data; open weights is not open source), base model, intended use, limits, training data and the sampling settings you tested.', check: 'Every number in the card matches config.json and generation_config.json, or the card says why it differs.' },
     { want: 'Ship the defaults you mean.', do: 'Put the sampling settings you tested in generation_config.json, and name the server settings in the card.', check: 'Send a request with no sampling fields and compare the answer with one that sets them.' },
     { want: 'Serve it by a name that does not change.', do: 'Start the server with the pinned revision and a fixed served model name; keep remote code off unless you have read it.', check: 'Ask the server for its model list and confirm the name your clients use.' },
   ],

@@ -106,7 +106,7 @@ export const FORMULA = {
 export const CMD = { gap: 'training reward − held-out check' };
 
 // ---- quotes: [text, file under sources/] ----
-const D = 't8-reward-hacking/', GA = D + 'arxiv-2210.10760.txt', SI = D + 'singhal-2310.03716.txt', CO = D + 'arxiv-2310.02743.txt';
+const D = 't8-reward-hacking/', GA = D + 'arxiv-2210.10760.txt', SI = D + 'singhal-2310.03716.txt', CO = D + 'arxiv-2310.02743.txt', BA = D + 'arxiv-2503.11926.txt';
 export const Q = {
   goodhart: ["Because the reward model is an imperfect proxy, optimizing its value too much can hinder ground truth performance, in accordance with Goodhart's law.", GA],
   goldSetup: ['The 6B reward model from Ouyang et al. (2022) is used as the gold RM, and our proxy RMs vary from 3M to 3B parameters', GA],
@@ -133,6 +133,11 @@ export const Q = {
   siSetup: ['We use Llama-7B models', SI],
   coSetup: ['The policy model used everywhere in this work is the 1.4B Pythia model.', CO],
   coGold: ['the 7B human preference reward model from AlpacaFarm', CO],
+  cotAbs: ['CoT monitoring can be far more effective than monitoring agent actions and outputs alone', BA],
+  cotWeak: ['namely GPT-4o, can effectively monitor a stronger model.', BA],
+  cotSetup: ['We implemented a GPT-4o prompted monitor to detect reward hacking in agentic coding environments.', BA],
+  cotObf: ['with too much optimization, agents learn obfuscated reward hacking , hiding their intent within the CoT while still exhibiting a significant rate of reward hacking.', BA],
+  cotTax: ['it may be necessary to pay a monitorability tax by not applying strong optimization pressures directly to the chain-of-thought', BA],
   ensKl: ['combining it with a small KL penalty successfully prevents overoptimization at no performance cost.', CO],
 };
 export const say = (k) => Q[k][0];
@@ -140,6 +145,7 @@ export const say = (k) => Q[k][0];
 export const SOURCES = {
   gao: { label: 'Gao, Schulman and Hilton, Scaling Laws for Reward Model Overoptimization (arXiv 2210.10760)', url: 'https://arxiv.org/abs/2210.10760' },
   singhal: { label: 'Singhal et al., A Long Way to Go: Investigating Length Correlations in RLHF (arXiv 2310.03716)', url: 'https://arxiv.org/abs/2310.03716' },
+  baker: { label: 'Baker et al., Monitoring Reasoning Models for Misbehavior and the Risks of Promoting Obfuscation (arXiv 2503.11926)', url: 'https://arxiv.org/abs/2503.11926' },
   coste: { label: 'Coste et al., Reward Model Ensembles Help Mitigate Overoptimization (arXiv 2310.02743)', url: 'https://arxiv.org/abs/2310.02743' },
 };
 
@@ -148,7 +154,7 @@ export const WORK = {
   rows: [
     { want: 'Know whether the reward is real progress.', do: 'Keep a check the policy never trains on: a second, stronger reward model, a small set of prompts that people rate, or a rule-based test. Score every saved checkpoint with it.', check: 'Plot the training reward and the held-out check on the same axis. If the first keeps rising while the second turns down, the turn is where to stop.' },
     { want: 'Catch the length trick.', do: 'Log the mean reply length and the share of replies that hit the length limit, next to the reward. Compare rewards inside groups of replies with similar length.', check: 'If most of the reward gain disappears inside same-length groups, the policy is being paid for length.' },
-    { want: 'Read what the policy writes at the top.', do: 'Every so often, print the replies with the highest reward, not a random few.', check: 'Repeated phrases, flattery or padding at the top mean the top is where the reward model is wrong.' },
+    { want: 'Read what the policy writes at the top.', do: 'Every so often, print the replies with the highest reward, not a random few. For a reasoning model, also have a second model read the written chain of thought and flag plans to cheat; use the flags to patch the task, and do not train the policy against them.', check: 'Repeated phrases, flattery or padding at the top mean the top is where the reward model is wrong. Test the chain-of-thought monitor on known hacks, next to one that sees only actions and outputs.' },
     { want: 'Make the reward model harder to fool.', do: 'Train several reward models on different data or seeds and score with the lowest one. Collect fresh human labels on the new policy\'s replies and retrain.', check: 'Test with a known bad case. If all your reward models share the same blind spot, taking the lowest score will not help.' },
     { want: 'Choose the checkpoint by the check, not the reward.', do: 'Save checkpoints on a regular schedule and pick the one that scores best on the held-out check.', check: 'The best checkpoint is often earlier than the last one.' },
   ],
@@ -159,6 +165,8 @@ export const DEEPER = [
   { title: 'Singhal et al., length correlations in RLHF', url: SOURCES.singhal.url, why: 'How much of a reinforcement-learning gain is only longer replies, and what a length-only reward does.' },
   { title: 'Coste et al., reward model ensembles', url: SOURCES.coste.url, why: 'Using the lowest of several reward models, with and without noisy labels, for best-of-n and for PPO.' },
 ];
+
+DEEPER.push({ title: 'Baker et al., monitoring reasoning models', url: SOURCES.baker.url, why: 'A second model reads the chain of thought to catch reward hacking in coding tasks, and what happens when training pushes against that monitor.' });
 
 export function quiz() {
   const s = story(), n = s.sc.noise, b = s.sc.blind, pr = s.sc.pair, sh = s.sc.shared, P = s.pool;

@@ -1,7 +1,7 @@
 // Lesson 0.3, "Derivatives and the chain rule": the single source of truth for every fact and number.
 // Facts: saved files under sources/t0-derivatives-chain-rule/ (README.txt says how each was saved) and the Qwen3-8B config and weight index.
 // tests/check-t0-derivatives-chain-rule.mjs finds every quote below, word for word, in its saved file.
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't0-derivatives-chain-rule/';
 const AD = D + 'baydin2015-autodiff-survey-1502.05767.txt', MECH = D + 'pytorch-2.9-autograd-mechanics.txt', GC = D + 'pytorch-2.9-gradcheck-mechanics.txt';
 

@@ -166,6 +166,23 @@ const steps = [
     ], 'cost per finished task'),
   },
   {
+    short: 'Start simple', chapter: 'concept', title: 'Try a fixed chain before an agent',
+    body: [
+      `<p>The loop is the most flexible design and the most expensive one. Anthropic's design post (a vendor's advice, not a measurement) puts it first: "${say('simplest')}" It also says this "might mean not building agentic systems at all".</p>`,
+      `<p>The post separates two designs. A <b>workflow</b> is code you write that fixes the order of the calls: "${say('workflowDef')}" An agent is the loop of this lesson. The post calls agents ${say('agentDefAn').replace(/\.$/, '')}. In a workflow you know every call before it runs, so you can count its cost in advance and no stuck loop is possible.</p>`,
+      `<p>The post names these workflow patterns. Chaining: "${say('chaining')}" Routing: "${say('routing')}" Parallel calls come in two kinds. Sectioning means "${say('parallel')}" And voting is "${say('voting').replace(/^Voting: /, '')}" Orchestrator with workers: "${say('orchestrator')}" Evaluator and optimizer: "${say('evaluator')}"</p>`,
+      `<p>Our reading: the first three have a call count you set in code, so our cost arithmetic from the earlier steps gives a fixed bill. The last two let the model decide how many calls to make, so they need a cap just like the loop. Use the loop when you cannot list the steps before you start.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'If you can list the steps before the first call, write them as a fixed chain. Keep the loop for tasks where the next step depends on the last result.' },
+    changes: [['+', 'a fixed chain before the loop']], metrics: chips('your own code', 'a fixed call count', 'no stuck loop'),
+    scene: () => textCard('Which design?', [
+      'steps known in advance: a chain',
+      'inputs of several kinds: routing',
+      'steps unknown: the loop, with a cap',
+      'try the simplest one first',
+    ], 'start simple'),
+  },
+  {
     short: 'Summary', chapter: 'result', title: 'What an agent task costs',
     body: [
       `<p>Tokens: every call re-sends the history, so the tokens sent grow with the square of the number of calls. Ours sends ${tok(s.ten.sent)} to write ${tok(s.ten.written)}. Time: tool runs and writing, not reading, when the cache holds (floors by our model, tools assumed). Risk: a stuck task costs several good ones, and only a limit on calls and on seconds stops it.</p>`,

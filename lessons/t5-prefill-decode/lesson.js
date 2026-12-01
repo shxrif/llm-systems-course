@@ -47,9 +47,9 @@ const steps = [
   {
     short: 'Decode', chapter: 'concept', title: 'Decode: one token per step',
     body: [
-      `<p>A new answer token depends on the one before it, so the model cannot write them side by side. Each step carries one new token. The vLLM paper says of this phase that it "${say('vllmPaper')}".</p>`,
+      `<p>A new answer token depends on the one before it, so the model cannot write them side by side. Each step carries one new token. The vLLM paper says that, in this phase, "${say('vllmPaper')}".</p>`,
       `<p>Our chat needs ${fmtInt(s.decodeSteps)} decode steps after the prefill (the first token came out of the prefill). At the floor of ${fmtMs(s.plain.s)} for a step with ${fmtInt(CTX)} tokens cached (the story's context half-way through the answer), that is ${fmtSec(s.replyS)}. Our arithmetic.</p>`,
-      `<p>One step with one token takes about as long as the whole prefill of ${fmtInt(CHAT.prompt)} tokens, within a factor of ${times(s.ratio, 1)}. The next steps show why.</p>`,
+      `<p>On our floors, one reply step takes ${fmtMs(s.plain.s)} and the whole ${fmtInt(CHAT.prompt)}-token prefill ${fmtMs(s.prompt.s)}, only ${times(s.ratio, 1)} as long for ${fmtInt(CHAT.prompt)} times the tokens (our arithmetic). The next steps show why.</p>`,
     ],
     callout: { kind: 'insight', text: 'Decode is many small steps; each token waits for the one before.' },
     changes: [['+', `${fmtInt(s.decodeSteps)} steps of one token`]], metrics: chips('one token per step', 'memory', fmtMs(s.plain.s)),
@@ -65,7 +65,7 @@ const steps = [
     body: [
       `<p>To compute anything, the GPU must bring the weights from its memory to its maths units. Qwen3-8B's weights are ${fmtGB(M.weightBytes)} in BF16. NVIDIA lists the H100 SXM's memory speed as "${say('bandwidth')}" (the row's other column is the PCIe card, which we do not use). The floor for reading them once: ${EXPR.weights}.</p>`,
       `<p>That cost is the same whether the step carries one token or ${fmtInt(CHAT.prompt)}. Sarathi-Serve puts it this way: "${say('amortize')}"</p>`,
-      `<p>So a prompt pays the reading once and shares it among many tokens. A decode step pays it for one token. The H100 can read faster than it can think only if tokens are few; the next step counts the thinking.</p>`,
+      `<p>So a prompt pays the reading once and shares it among many tokens. A decode step pays it for one token. With few tokens, the reading takes longer than the maths. The next step counts the maths.</p>`,
     ],
     callout: { kind: 'tip', text: `Rule of thumb: a step costs at least the weights divided by the memory speed, whatever its size.` },
     changes: [['+', `${fmtMs(s.weightS)} to read the weights once`]], metrics: chips('read the weights', tbs, fmtMs(s.weightS)),
@@ -80,8 +80,8 @@ const steps = [
     short: 'Maths', chapter: 'concept', title: 'The maths: two operations per token per parameter',
     body: [
       `<p>The Hugging Face Ultra-Scale Playbook gives the rule of thumb for a forward pass: about two operations for each token and each parameter (${FORMULA.flops}). We count only the parameters the layers multiply by (${fmtInt(s.params)}); the two vocabulary matrices are left out, as in lesson 5.12.</p>`,
-      `<p>NVIDIA's H100 page lists ${raw(say('sparse'))}, and the footnote on that row says "With sparsity". The Hopper architecture blog says sparsity is ${raw(say('sparsity'))}, so the dense speed is half: ${EXPR.dense}, ${s.tflops.toFixed(1)} on our floors.</p>`,
-      `<p>The maths for one token: ${fmtUs(s.plain.computeS)}. For the whole prompt (${EXPR.flops}): ${fmtMs(s.prompt.computeS)}. Set beside the ${fmtMs(s.weightS)} to read the weights, one token needs ${pct(s.useOne, 2)} of the time for reading; the prompt needs more than the reading takes.</p>`,
+      `<p>NVIDIA's H100 page lists ${raw(say('sparse'))}, and the footnote on that row says "With sparsity". The Hopper architecture blog says sparsity is ${raw(say('sparsity'))}, so the dense speed is half: ${EXPR.dense}. Our floors use that dense figure.</p>`,
+      `<p>The maths for one token: ${fmtUs(s.plain.computeS)}. For the whole prompt (${EXPR.flops}): ${fmtMs(s.prompt.computeS)}. Set beside the ${fmtMs(s.weightS)} to read the weights, one token's maths is only ${pct(s.useOne, 2)} of the step time (the reading dominates); the prompt's maths takes longer than the reading.</p>`,
     ],
     callout: { kind: 'insight', text: 'One token needs microseconds of maths but the same milliseconds of reading as a whole prompt.' },
     changes: [['~', `${fmtUs(s.plain.computeS)} of maths per token`]], metrics: chips('multiply and add', `${fmtUs(s.plain.computeS)} for one token`, `${fmtMs(s.prompt.computeS)} for the prompt`),
@@ -150,7 +150,7 @@ const steps = [
     short: 'In vLLM', chapter: 'concept', title: 'What the engine does about it',
     body: [
       `<p>vLLM ${VERSION} does not keep the two stages apart. A comment in its scheduler says: "${say('noPhase')}" Each step has a budget of tokens (${raw(CMD.batched)}); decodes go first, and prompt pieces fill the rest.</p>`,
-      `<p>The vLLM docs give the reason: "${say('mixed')}" A decode token adds almost no reading and uses maths that were idle; a prompt piece uses that maths. Together the step is closer to the ridge than either alone.</p>`,
+      `<p>The vLLM docs give the reason: "${say('mixed')}" A decode token adds almost no reading and uses maths that were idle; a prompt piece uses that maths. Together, in our reading, the step lands closer to the ridge than either kind alone.</p>`,
       `<p>We cover this in lessons 5.3 (why decode batching is almost free) and 5.12 (long prompts without stalls). The idea starts here: the two stages need different things from the GPU, so mix them.</p>`,
     ],
     callout: { kind: 'tip', text: 'A larger token budget favours prompts; a smaller one favours steady replies.' },

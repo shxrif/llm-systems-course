@@ -8,7 +8,7 @@ import { bytesPerToken, denseFlops, KV_DTYPES, MODELS, SOURCES as SC } from '../
 import { SPLITWISE } from '../workload/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 
 // ---- the box and the models ----------------------------------------------------------------------------------------------------
@@ -148,7 +148,7 @@ export const WORK = {
     { want: 'Turn tokens into requests.', do: 'Use the median prompt and the median answer of your own traffic, and divide the cache tokens by their sum.', check: 'The `Maximum concurrency` log line uses the model maximum length instead, so it gives a much lower count. Compare both and say which one you mean.' },
     { want: 'Choose how to split the GPUs.', do: 'For a model that fits one GPU with room to spare, compare many one-GPU copies against fewer copies of several GPUs each. Use only sizes that divide the model heads.', check: 'Time the same load on each layout. Tensor-parallel sizes beyond one only help if the model needs the room or the speed per request matters more than total requests.' },
     { want: 'Check the second limit.', do: 'Compare the request count the cache allows with the `--max-num-seqs` value your server runs with.', check: 'If the cache allows more, raise the value on purpose and re-measure; otherwise the extra cache sits unused.' },
-    { want: 'Plan for a GPU that fails.', do: 'Count what is left of the slots when one copy of the model goes down.', check: 'A layout with one copy on every GPU in the node loses everything at once.' },
+    { want: 'Plan for a GPU that fails.', do: 'Count what is left of the slots when one copy of the model goes down.', check: 'A layout that puts one copy across all the GPUs in the node loses everything at once.' },
   ],
 };
 

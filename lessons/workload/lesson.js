@@ -2,7 +2,7 @@
 // (tests/check-workload.mjs fails if one is).
 import {
   story, quiz, shapeAtLoad, aloneS, M, G, B, BUDGET, SHAPES, SPLITWISE, MOONCAKE, OPENAI, PAGED_6_1, QWEN3, R1, DISTSERVE, PRICES, TGI,
-  QUOTES, SOURCES, CHECKED, VLLM, TRY, MIX, fmtInt, fmtGB, ms, usd, f1, pct,
+  QUOTES, SOURCES, CHECKED, VLLM, TRY, MIX, IMG, fmtInt, fmtGB, ms, usd, f1, pct,
 } from './math.js';
 import { pill, labelScaleNow } from '../../js/iso.js';
 import { WORK, DEEPER } from './math.js';
@@ -12,7 +12,7 @@ import { codeCell, quizBox, sourcesBox } from '../../js/extras.js';
 import { t2, card } from '../paged-attention/lesson.js';
 
 const s = story();
-const { chat, code, doc, think, tripled } = s;
+const { chat, code, doc, think, tripled, pic } = s;
 const all = [chat, code, doc, think];
 const metric = (v, tone, sub) => ({ v, tone, sub });
 const COLOR = { Chat: 'var(--c-a)', 'Code completion': 'var(--c-b)', 'Long context': 'var(--c-c)', Reasoning: 'var(--c-wait)' };
@@ -162,6 +162,20 @@ const steps = [
     ],
     callout: { kind: 'warn', text: `A request's wait grows with its answer length × the step time. No scheduling order makes a ${fmtInt(think.O)}-token answer fast for its user; fewer tokens, faster steps, or more tokens per step (speculative decoding, lesson 5.25) do.` },
     changes: [['+', `reasoning: ${ms(think.gpuS)} GPU time, ${ms(think.waitAtLoadS)} wait`]], metrics: atLoad(think, 'bad'), scene: costTable,
+  },
+  {
+    short: 'Pictures', chapter: 'concept', title: 'Pictures and video are prompt tokens too',
+    body: [
+      `<p>Thinking tokens come after the prompt. Pictures and video go the other way: they are turned into tokens that sit in the prompt. The vLLM docs say of video: "${QUOTES.vllmVideo}" So for video, the docs tie the tokens to prefill time and to cache use.</p>`,
+      `<p>Our reading: a picture works the same way. Take a chat request and add one picture worth ${fmtInt(IMG.tokens)} tokens. That count is an assumption for this lesson, not a measurement; real counts depend on the model and the image size. The prompt grows from ${fmtInt(chat.P)} to ${fmtInt(pic.P)} tokens. The cache each request holds grows by ${fmtGB(s.picKvBytes)} on ${M.name}, a text model used here only to show the size of the effect. At full load the server holds ${fmtInt(pic.fit)} such requests at once, not ${fmtInt(chat.fit)}.</p>`,
+      `<p>Cost follows the same rule as any long prompt: prompt tokens are billed as input and read at prefill. Pruning video tokens, as the docs describe, trades some accuracy for less of both.</p>`,
+    ],
+    callout: { kind: 'tip', text: `Before sizing a server for a model that reads pictures, find out how many tokens one picture becomes. Then count them as prompt.` },
+    changes: [['+', `one picture: ${fmtInt(chat.fit)} to ${fmtInt(pic.fit)} requests at once`]], metrics: atLoad(pic, '', 'chat with picture'),
+    scene: () => textCard('Chat request plus one picture (assumed)', [
+      [`prompt: ${fmtInt(chat.P)} to ${fmtInt(pic.P)} tokens`, true], [`requests at once: ${fmtInt(chat.fit)} to ${fmtInt(pic.fit)}`, true],
+      [`extra cache per request: ${fmtGB(s.picKvBytes)}`], ['picture size is our assumption', false, 'muted'],
+    ], 'pictures are prompt tokens'),
   },
   {
     short: 'Prices', chapter: 'tradeoff', title: 'What price lists say',

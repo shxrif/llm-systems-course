@@ -43,12 +43,12 @@ const steps = [
   {
     short: 'Greedy or draw', chapter: 'concept', title: 'Two ways to pick: the top score, or a draw',
     body: [
-      `<p>Turn scores into chances with <b>softmax</b>: raise e to each score and divide by the total, so the chances add up to one. In our toy the raw chances are ${WORDS.map((x, i) => `${x} ${f2(s.rawProbs[i])}`).join(', ')}.</p>`,
+      `<p>Turn scores into chances with <b>softmax</b>: raise e to each score and divide by the total, so the chances add up to one. In our toy the raw chances are ${WORDS.map((x, i) => `"${x}" ${f2(s.rawProbs[i])}`).join(', ')}.</p>`,
       `<p>Greedy takes the top one every time ("${w(s.pickA)}" here). Sampling draws by those chances, so "${the}" wins most often and "${a}" sometimes. vLLM's field doc: "${say('tempZero')}" Its code: "${say('gumbel')}"</p>`,
-      `<p>vLLM does not walk a running total of chances. It adds random noise to the scores and takes the highest, the Gumbel-Max trick, which "${say('gumbelTrick')}" (Jang, Gu and Poole). Our toy draws by a running total with seeded numbers instead; the choices follow the same chances.</p>`,
+      `<p>vLLM does not walk a running total of chances. Our reading of its code comment: it adds random noise to the scores and takes the highest, the Gumbel-Max trick, which "${say('gumbelTrick')}" (Jang, Gu and Poole). Our toy draws by a running total with seeded numbers instead; the choices follow the same chances.</p>`,
     ],
     callout: { kind: 'tip', text: 'Temperature zero means greedy: the same scores give the same token.' },
-    changes: [['+', 'greedy picks the top; sampling draws']], metrics: chips('last step of the loop', 'no extra GPU pass', `top ${pct(Math.max(...s.rawProbs), 0)} in toy`),
+    changes: [['+', 'greedy picks the top; sampling draws']], metrics: chips('last step of the loop', 'one pick per row', `top ${pct(Math.max(...s.rawProbs), 0)} in toy`),
     scene: () => barsCard('Toy chances before any setting', WORDS.slice(0, 5).map((x, i) => ({ label: x, v: s.rawProbs[i], text: f2(s.rawProbs[i]), color: i === 0 ? COL.hit : COL.mixed })), 'chances from scores'),
   },
   {
@@ -58,7 +58,7 @@ const steps = [
       `<p>Order matters because each stage sees what the last one left. A penalty changes which word is on top; temperature changes how far apart the chances are; a filter then cuts using those chances. Swap two stages and the same settings can keep different words. The next four steps take them one by one, on three requests of our toy batch: ${REQS.map((r) => `${r.id}, ${r.label}`).join('; ')}.</p>`,
     ],
     callout: { kind: 'insight', text: 'Penalties, then temperature, then min_p, then top_k and top_p, then the pick.' },
-    changes: [['+', 'the same order for every request']], metrics: chips('GPU, before the pick', 'small kernels', 'same order each step'),
+    changes: [['+', 'the same order for every request']], metrics: chips('GPU, before the pick', 'one pass per stage', 'same order each step'),
     scene: () => tableCard('vLLM sampler stages', [['stage', 14, 'start'], ['changes', 406, 'end']], [
       ['penalties', 'scores'],
       ['temperature', 'scores'],
@@ -73,7 +73,7 @@ const steps = [
       `<p>Three penalties work on the scores. Repetition: "${say('repDoc')}" Frequency: "${say('freqDoc')}" Presence: "${say('presDoc')}"</p>`,
       `<p>In code, the repetition rule is "${say('repRule')}" (${FORMULA.rep}); frequency is ${code('freqRule')} (${FORMULA.freq}); presence is ${code('presRule')} (${FORMULA.pres}).</p>`,
       `<p>Toy: the chat so far used "${the}" ${W0} times and "${cat}" once, and the prompt held "${HISTORY.prompt[0]}". Request ${REQS[1].id} sets frequency ${f2(REQS[1].freq)} and presence ${f2(REQS[1].pres)}. "${the}" drops from ${f2(LOGITS[0])} to ${f2(B.stages[1][0])} (${f2(LOGITS[0])} − ${f2(REQS[1].freq)} × ${W0} − ${f2(REQS[1].pres)}); "${a}", never used, stays at ${f2(LOGITS[1])}. The top word changes from "${the}" to "${a}" (our arithmetic). Request ${REQS[0].id} has no penalties and keeps "${the}".</p>`,
-      `<p>Penalties need a count of every token per request. The saved code keeps one whole-vocabulary row for that: ${code('counts')}, so ${fmtInt(s.countsRow)} bytes per request slot at Qwen3-8B's vocabulary (our reading of the shape and the integer type). If no request in the batch uses a penalty the kernel is skipped: "${say('skipPen')}"</p>`,
+      `<p>Penalties need a count of every token per request. The saved code keeps one whole-vocabulary row for that: ${code('counts')}, so the count row alone is ${fmtInt(s.countsRow)} bytes per request slot at Qwen3-8B's vocabulary (our reading of the shape and the integer type; the file keeps a prompt mask too). If no request in the batch uses a penalty the kernel is skipped: "${say('skipPen')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'Penalties change scores, not just chances, so their strength depends on how big your scores are. Test them on your own prompts.' },
     changes: [['~', `${the}: ${f2(LOGITS[0])} to ${f2(B.stages[1][0])}`]], metrics: chips('scores, per request', `${fmtInt(s.countsRow)} B per slot`, `top word becomes ${a}`),
@@ -93,7 +93,7 @@ const steps = [
   {
     short: 'top_k, top_p', chapter: 'concept', title: 'top_k counts words, top_p counts chance',
     body: [
-      `<p><b>top_k</b> keeps the k highest scores: "${say('topKDoc')}" Request ${REQS[2].id} sets k to ${REQS[2].topK}, so after min_p it also drops "${list(gone(C.stages[3], C.stages[4]))}", leaving ${list(left(C))}.</p>`,
+      `<p><b>top_k</b> keeps the k highest scores, and a k of zero turns it off ("${say('topKDoc')}"). Request ${REQS[2].id} sets k to ${REQS[2].topK}, so after min_p it also drops "${list(gone(C.stages[3], C.stages[4]))}", leaving ${list(left(C))}.</p>`,
       `<p><b>top_p</b>: "${say('topPDoc')}" In code the words are sorted from the lowest score up and a running total of chances is kept; a word goes while that total is at most one minus p: ${code('topPMask')}, and the last word always stays (${code('topPOne')}). The PyTorch version's own note: "${say('topPSort')}"</p>`,
       `<p>Request ${REQS[1].id} sets top_p ${f2(REQS[1].topP)}. The three lowest words, ${list(s.dropB.words)}, hold ${f3(s.dropB.mass)} of the chance together, under ${f2(s.cutP)}, so they go; adding the next word would pass that line, so it stays. ${B.kept.length} of ${WORDS.length} words are left. The chances are taken after earlier cuts and renormalised, so top_p judges what is left, not the raw vocabulary (our reading of the order above).</p>`,
     ],
@@ -104,9 +104,9 @@ const steps = [
   {
     short: 'One batch', chapter: 'concept', title: 'One batch, a different recipe per row',
     body: [
-      `<p>The step's batch holds one row of scores per request, and each request keeps its own settings. The kernels look their request up row by row: ${code('perReq')} The saved sampler copies the scores to FP32 and runs the stages on that copy. In our toy: ${s.runs.map((r) => `request ${r.r.id} (${r.r.label}) has ${r.kept.length} of ${WORDS.length} words left`).join('; ')}. Nobody has to wait for anybody: the settings are data, not separate runs.</p>`,
-      `<p>Draws: with seeded random numbers (Park and Miller's generator, the same in the Python cell), ${fmtInt(DRAWS)} draws for request ${REQS[1].id} gave ${B.kept.map((i) => `${w(i)} ${fmtInt(s.drawsB[i])}`).join(', ')}, close to the chances ${B.kept.map((i) => `${f2(B.probs[i])}`).join(', ')} (our simulation).</p>`,
-      `<p>Cost of the scores themselves: one FP32 row is ${EXPR.row}. For ${BATCH} requests, ${EXPR.batch} = ${fmtMB(s.logitsBatch)}; reading it once at the H100's memory speed takes ${s.logitsUs.toFixed(1)} µs, ${pct(s.logitsShare, 2)} of the ${fmtMs(s.winB)} floor for the whole step (our arithmetic; lesson 5.12 looks at the logits tensor too). The expensive parts are the extra passes over the vocabulary (the sort for top_p, the counts for penalties), and we have not measured those.</p>`,
+      `<p>The step's batch holds one row of scores per request, and each request keeps its own settings. The kernels look their request up row by row: ${code('perReq')} In our toy: ${s.runs.map((r) => `request ${r.r.id} (${r.r.label}) has ${r.kept.length} of ${WORDS.length} words left`).join('; ')}. The settings are data held per row, not separate runs.</p>`,
+      `<p>Draws: with seeded random numbers (Park and Miller's generator, the same in the Python cell), ${fmtInt(DRAWS)} draws for request ${REQS[1].id} gave ${B.kept.map((i) => `"${w(i)}" ${fmtInt(s.drawsB[i])}`).join(', ')}, close to the chances ${B.kept.map((i) => `${f2(B.probs[i])}`).join(', ')} in the same order (our simulation).</p>`,
+      `<p>Cost of the scores themselves: one FP32 row is ${EXPR.row}. For ${BATCH} requests, ${EXPR.batch} = ${fmtMB(s.logitsBatch)}; reading it once at the H100's memory speed takes ${s.logitsUs.toFixed(1)} µs, ${pct(s.logitsShare, 2)} of the ${fmtMs(s.winB)} floor for the whole step (our floor for ${BATCH} chats at the course chat's half-way context on one H100, lesson 5.12; our arithmetic; lesson 5.12 looks at the logits tensor too). The expensive parts are the extra passes over the vocabulary (the sort for top_p, the counts for penalties), and we have not measured those.</p>`,
     ],
     callout: { kind: 'tip', text: 'A mixed batch is normal: every request carries its own temperature, penalties and cut-offs.' },
     changes: [['+', 'settings are per row, not per batch']], metrics: chips('GPU, one row each', `${fmtMB(s.logitsBatch)} at ${BATCH}`, `${pct(s.logitsShare, 2)} of the floor`),
@@ -116,7 +116,7 @@ const steps = [
     short: 'Logprobs', chapter: 'concept', title: 'Logprobs: which numbers come back',
     body: [
       `<p>A <b>logprob</b> is the natural log of a token's chance (zero for certain, more negative for less likely). vLLM's field doc: "${say('logprobsDoc')}" The server mode decides which scores they come from: the default is ${code('modeDefault')}, and "${say('rawDoc')}" The other kind: "${say('procDoc')}" Our reading of the saved sampler: it reads the scores before the stages unless the mode asks for the processed ones.</p>`,
-      `<p>So by default a returned logprob is not the chance the draw used. In the toy: request ${REQS[1].id} drew "${s.tops[1].word}" from chance ${f2(s.tops[1].p)}, whose log is ${f3(s.tops[1].proc)}; the default mode would report ${f3(s.tops[1].raw)}, the model's view before penalties, temperature and cut-offs. Request ${REQS[2].id}: ${f3(s.tops[2].raw)} against ${f3(s.tops[2].proc)}. Request ${REQS[0].id} (greedy, no penalties): ${f3(s.tops[0].raw)} both ways.</p>`,
+      `<p>So by default a returned logprob is not the chance the draw used. In the toy: request ${REQS[1].id} ends with "${s.tops[1].word}" on top at chance ${f2(s.tops[1].p)}, whose log is ${f3(s.tops[1].proc)}; the default mode would report ${f3(s.tops[1].raw)}, the model's view before penalties, temperature and cut-offs. Request ${REQS[2].id}: ${f3(s.tops[2].raw)} against ${f3(s.tops[2].proc)}. Request ${REQS[0].id} (greedy, no penalties): ${f3(s.tops[0].raw)} both ways.</p>`,
       `<p>To read what the draw used, start the server with ${raw(CMD.mode)}; to ask for the top few alongside the chosen token, set ${raw(CMD.logprobs)}.</p>`,
     ],
     callout: { kind: 'warn', text: 'Default logprobs show the model\'s view, not the chances after your settings.' },
@@ -127,7 +127,7 @@ const steps = [
     short: 'n answers', chapter: 'concept', title: 'n above one: several answers, several rows',
     body: [
       `<p>"${say('nDoc')}" In vLLM's current engine the parent request is split into children: ${code('childN')}, and when a seed is set "${say('childSeed')}" (the comment says each child gets a clone with its own seed). Our reading: each child is an ordinary request with its own row of scores, its own draws and its own cache.</p>`,
-      `<p>So n answers cost n rows in every step. On our floor model (every sequence's cache read, one H100): ${s.floorN.map((f) => `n = ${f.n}: ${fmtMs(f.s)}`).join('; ')}, against ${fmtMs(s.plain)} for one answer, ${times(s.floorN[2].over)} at the widest (our arithmetic; the floor counts every sequence's cache read separately). Storing the shared prompt once is lesson 5.9.</p>`,
+      `<p>So n answers cost n rows in every step. On our floor model (every sequence's cache read, one H100, the course chat's half-way context): ${s.floorN.map((f) => `n = ${f.n}: ${fmtMs(f.s)}`).join('; ')}. At the widest that is ${times(s.floorN[2].over)} the one-answer step (our arithmetic; the floor counts every sequence's cache read separately). Storing the shared prompt once is lesson 5.9.</p>`,
       `<p>A seed makes the set repeatable: ${raw(CMD.seed)}. Without temperature above zero the children would be identical, since greedy has nothing to draw.</p>`,
     ],
     callout: { kind: 'tip', text: 'n is not free: each extra answer is another row in every step, even when the prompt is shared.' },
@@ -137,10 +137,10 @@ const steps = [
   {
     short: 'Beam search', chapter: 'concept', title: 'Beam search keeps several paths',
     body: [
-      `<p>Hugging Face: "${say('hfBeam')}" At the end it picks the sequence with the highest total chance. vLLM's SamplingParams doc says: "${say('noOpenAI')}" It is its own call, ${raw(CMD.beam)}, not a sampling option.</p>`,
+      `<p>Hugging Face: "${say('hfBeam')}" In its docs, after some steps it selects the sequence with the highest overall probability. vLLM's SamplingParams doc says: "${say('noOpenAI')}" It is its own call, ${raw(CMD.beam)}, not a sampling option.</p>`,
       `<p>Our reading of the saved loop: every beam goes back to the engine as a one-token request, asking for twice the width in logprobs ("${say('twoW')}"). The loop then ranks all candidates and keeps the best few: ${code('beamKeep')}. Ranking uses ${code('beamScore')} (${FORMULA.beam}); the length-penalty doc: "${say('beamLen')}"</p>`,
       `<p>Toy: first word "${Object.keys(BEAM.first)[0]}" has chance ${f2(Object.values(BEAM.first)[0])}, "${Object.keys(BEAM.first)[1]}" ${f2(Object.values(BEAM.first)[1])}. Greedy takes "${s.beams.greedy.text}" with ${f2(s.beams.greedy.p)}. Beam search of width ${BEAM.width} keeps both first words, tries every second word, and finds "${s.beams.best.text}" with ${f2(s.beams.best.p)}: a better whole, from a first word that looked worse.</p>`,
-      `<p>The price: a width-${BEAM.width} beam is ${BEAM.width} rows per step and goes through the engine's front door every round (our reading). Whether a repeated prompt is reused from the prefix cache depends on that cache (lesson 5.23); we did not check it for beams.</p>`,
+      `<p>The price: a width-${BEAM.width} beam is ${BEAM.width} rows per step and is sent to the engine as new requests every round (our reading). Whether a repeated prompt is reused from the prefix cache depends on that cache (lesson 5.23); we did not check it for beams.</p>`,
     ],
     callout: { kind: 'insight', text: 'Beam search is a loop around the sampler, not a stage inside it: it ranks whole paths by total chance.' },
     changes: [['+', `${s.beams.best.text} beats ${s.beams.greedy.text}`]], metrics: chips('loop around sampler', `${BEAM.width} rows per step`, `${f2(s.beams.best.p)} against ${f2(s.beams.greedy.p)}`),
@@ -150,7 +150,7 @@ const steps = [
     short: 'Checklist', chapter: 'result', title: 'What to set, and what it costs',
     body: [
       `<p>Per step, per request: copy scores, penalties, temperature, min_p, top_k and top_p, then the pick. Greedy needs none of the filters. Each request carries its own settings in the same batch.</p>`,
-      `<p>Beyond one token: logprobs read the model's raw view unless told otherwise; n makes n requests; beam search is a loop that makes several requests per round. All of that is more rows, not a different engine.</p>`,
+      `<p>Beyond one token: logprobs read the model's raw view unless told otherwise; n makes n requests; beam search is a loop that makes several requests per round. n and beam search add rows; logprobs only change which numbers are read.</p>`,
       `<p>Next: how a web request becomes tokens, and how streaming and cancelling work (lesson 5.6).</p>`,
     ],
     callout: { kind: 'tip', text: 'Know which stage each setting touches, check which logprobs you read, and count rows when you raise n or the beam width.' },

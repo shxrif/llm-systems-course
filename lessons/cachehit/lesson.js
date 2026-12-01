@@ -3,7 +3,7 @@
 import {
   story, quiz, say, tryState, tryNote, BOT, P, RAG, REPEAT, FORMULA, POOL_BYTES, POOL_BLOCKS, HEAD_BLOCKS, STARTS_FIT, OWN_FULL, FULL, CUSTOMERS, CPU_GB,
   EXAMPLE, PROVIDER, MANUAL_HEAD, SESSION_ID, TRY, FLAGS, NAMES, SG_POLICIES, SOURCES_TIER, VERSION, BLOCK, SOURCES, CHECKED,
-  WORK, DEEPER, fmtInt, pct, fmtGB, tokens, times, METRICS,
+  WORK, DEEPER, fmtInt, pct, fmtGB, tokens, times, METRICS, TIER,
 } from './math.js';
 import { paint } from '../../js/player.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
@@ -16,6 +16,8 @@ const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const code = (k) => `<code>${esc(say(k))}</code>`;
 const raw = (x) => `<code>${esc(x)}</code>`;
 const g = s.gpuOnly, c = s.withCpu, k = s.capped;
+const ms = (x) => `${x.toFixed(1)} ms`, mb = (x) => `${x.toFixed(1)} MB`;
+const [tHead, tManual] = s.tier.rows, lk = s.leak;
 
 // ---------- cards ----------------------------------------------------------------
 
@@ -227,6 +229,37 @@ const steps = [
     ], 'GPU, CPU, disk'),
   },
   {
+    short: 'Load or redo', chapter: 'concept', title: 'Worked example: load a block back, or compute it again',
+    body: [
+      `<p>A tier only helps if getting a block back is faster than computing it again. Take the shared start of one bot: ${tokens(tHead.tokens)}, which is ${mb(tHead.mb)} of KV cache for Qwen3-8B (lesson 5.7's size per token). Recompute time is the floor of one prefill step on an H100, as in lesson 5.12: a best case, real steps are slower. Load time is the bytes over the link, with no start-up cost. The link speeds are our example inputs, not measurements: ${TIER.cpuGBs} GB/s to CPU memory, ${TIER.diskGBs} GB/s to a disk.</p>`,
+      `<p>For ${tokens(tHead.tokens)}: recompute ${ms(tHead.recompute)}, load from CPU ${ms(tHead.cpu)}, load from disk ${ms(tHead.disk)}. For a manual's start of ${tokens(tManual.tokens)} (lesson 5.23): recompute ${ms(tManual.recompute)}, CPU ${ms(tManual.cpu)}, disk ${ms(tManual.disk)}. In this example the CPU tier wins and the disk loses, at both lengths.</p>`,
+      `<p>Our reading: once a prefill step is compute-bound, recompute costs the same time per token at any length, and so does loading. So the question becomes one speed. On this GPU and model, a link slower than about ${s.tier.breakEven.toFixed(1)} GB/s loses to recompute whatever the length. Here, a disk tier would be for room or for sharing, not for speed.</p>`,
+      `<p>A measurement, not a model. The LMCache paper's authors: "${say('lmcSetup')}" At the lower speed: "${say('lmcLow')}" At the higher speeds: "${say('lmcHigh')}" Their advice: "${say('lmcAdaptive')}" On slow remote storage: "${say('lmcShort')}" Our reading: their crossover moves with length, ours does not, so our straight-line model leaves out a cost that grows or shrinks with length. Treat our numbers as a way to ask the question, not as an answer.</p>`,
+      `<p>One more reported result, with no setup given beyond this: a user of that system, called Company C in the paper, loaded KV from its own remote object store, "${say('lmcCompanyC')}" The paper does not name the model or the hardware.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'A tier pays only when loading a block is faster than recomputing it: compare the link speed with recompute before you buy capacity.' },
+    changes: [['+', 'load against recompute']], metrics: chipsOf(k.rate),
+    scene: () => tableCard('Load or recompute (floors)', [['same start, in', 14, 'start'], ['recompute', 190, 'end'], ['CPU', 290, 'end'], ['disk', 406, 'end']], [
+      [tokens(tHead.tokens), ms(tHead.recompute), ms(tHead.cpu), ms(tHead.disk)],
+      [tokens(tManual.tokens), ms(tManual.recompute), ms(tManual.cpu), ms(tManual.disk)],
+    ], 'CPU wins, disk loses', 0),
+  },
+  {
+    short: 'Break it', chapter: 'concept', title: 'Break it: a cache hit shows in the clock',
+    body: [
+      `<p>A hit skips work, so its first token comes sooner, and anyone can watch the clock. The paper that audited this: "${say('tpLeak')}" Its method treats a hit as a fast first token: "${say('tpHit')}" Setup of its audit: "${say('tpAudit')}" from outside, by timing. Its finding: "${say('tpGlobal')}"</p>`,
+      `<p>Now our platform. Customer A's system prompt (${tokens(tHead.tokens)}) is in the cache. Customer B sends a guess of that text plus its own question (${tokens(P)} in all). This is a toy, with the floors of lesson 5.12 for the times. Right guess: ${tokens(lk.open.right.hit)} hit, first token in ${ms(lk.open.right.ms)}. Wrong guess: no hit, ${ms(lk.open.wrong.ms)}. B can tell, and the gap is ${ms(lk.openGap)}. Real servers add noise, so one probe tells little; the paper's authors use a statistical test over many probes. Only whole blocks hit ("${say('fullOnly')}"), so, our reading, each probe tests the guess one block of ${BLOCK} tokens at a time.</p>`,
+      `<p>The fix in vLLM ${VERSION} is a request field, not a server flag: ${raw(NAMES.salt)}. The design doc: "${say('saltWhat')}" The code agrees: ${code('saltFirst')}. Because each hash includes the one before it (lesson 5.23), a changed first block changes all the rest. Give each customer its own secret salt, set by your gateway, never by the customer. Then B's blocks never match A's. In the toy: right guess, ${tokens(lk.salted.right.hit)} hit and ${ms(lk.salted.right.ms)}; wrong guess, ${ms(lk.salted.wrong.ms)}. The gap is ${ms(lk.saltedGap)}. Two requests of the same customer share a salt, so they still hit: ${tokens(lk.same.right.hit)}.</p>`,
+      `<p>What it costs: "${say('saltGroup')}" So text shared between customers is no longer shared. Our bots each have their own system prompt, so the toy loses nothing; a manual that all customers send would be cached once per customer. The paper's expectation, not a measurement of ours: "${say('tpUnlikely')}" The doc says the salt "${say('saltClaim').replace(/^This /, '')}" We did not test that on a real server; the toy shows the mechanism only. The paper names another way out, and its price: "${say('tpDelay')}"</p>`,
+    ],
+    callout: { kind: 'warn', text: 'A hit is visible in the clock. Where customers must not learn from each other, give each its own secret salt, and accept that text shared between them is no longer shared.' },
+    changes: [['-', `${ms(lk.openGap)} → ${ms(lk.saltedGap)} gap`]], metrics: chipsOf(k.rate),
+    scene: () => tableCard('B guesses A\'s prompt: first token', [['setup', 14, 'start'], ['right', 330, 'end'], ['wrong', 406, 'end']], [
+      ['no salt', ms(lk.open.right.ms), ms(lk.open.wrong.ms)],
+      ['salt per customer', ms(lk.salted.right.ms), ms(lk.salted.wrong.ms)],
+    ], 'salt: same time either way', 1),
+  },
+  {
     short: 'Watch it', chapter: 'concept', title: 'Watching the cache on a live server',
     body: [
       `<p>Start with the hit rate of lesson 5.23 (${raw(METRICS.hits)} over ${raw(METRICS.queries)}, in tokens) and compare it with the layout's ceiling. Then the fill: ${raw(NAMES.usage)}, "${say('mUsageDoc')}"</p>`,
@@ -324,6 +357,7 @@ export const lesson = {
     { text: 'Why a good layout still misses', step: 5 },
     { text: 'Which block is evicted first', step: 6 },
     { text: 'CPU and disk tiers, and what to watch', step: 10 },
+    { text: 'Load against recompute; the timing leak and its fix', step: 13 },
   ],
   steps,
   extras: {

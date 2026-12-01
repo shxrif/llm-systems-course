@@ -1,7 +1,7 @@
 // Lesson 0.7, "Number formats": the single source of truth for every fact and number.
 // Facts: saved files under sources/t0-number-formats/ (README.txt says how each was saved) and the Qwen3-8B files.
 // tests/check-t0-number-formats.mjs finds every quote below, word for word, in its saved file.
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 
 // ---- the formats: sign bit, e exponent bits, m mantissa bits, exponent bias ---------------------------------------------
 // topLoss: how many of the top mantissa patterns are given to NaN (E4M3 gives one away, so its largest value is 448).

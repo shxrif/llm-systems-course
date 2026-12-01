@@ -5,7 +5,7 @@ import { fmtInt, SOURCES as SC, stepFloor, bytesPerToken, KV_DTYPES } from '../c
 import { M, G, CHAT, CTX, bigStep } from '../specdec/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';      // the engine of the course story
 export const TF = 'v4.57.0';           // Hugging Face Transformers, the version of the saved code
 

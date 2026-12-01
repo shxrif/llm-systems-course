@@ -1,7 +1,7 @@
 // Lesson 0.2, "Matrix multiply: shapes, FLOPs, rank": the single source of truth for every fact and number.
 // Facts: saved files under sources/t0-matrix-multiply-shapes/ (README.txt says how each was saved) and the Qwen3-8B config.
 // tests/check-t0-matrix-multiply-shapes.mjs finds every quote below, word for word, in its saved file.
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 
 // ---- the small seeded demo (Park-Miller, the same in the Python cell) ---------------------------------------------------
 export const RNG = { mul: 48271, mod: 2147483647, seed: 7, digits: 9 };      // each entry is a whole number from zero up to eight
@@ -121,7 +121,7 @@ export const WORK = {
 
 export const DEEPER = [
   { title: 'NVIDIA: Matrix Multiplication Background User\'s Guide', url: SOURCES.nvidia.url, why: 'The shapes, the count of multiply-adds, arithmetic intensity and why odd sizes waste work on tiles, from the people who build the chips.' },
-  { title: 'LoRA: Low-Rank Adaptation of Large Language Models', url: SOURCES.lora.url, why: 'The paper that made low-rank updates the standard way to tune a big model cheaply, with its limits stated.' },
+  { title: 'LoRA: Low-Rank Adaptation of Large Language Models', url: SOURCES.lora.url, why: 'The paper that introduced low-rank updates for tuning a big model cheaply, with its limits stated.' },
   { title: 'Qwen3-8B config.json', url: SOURCES.qwen3Config.url, why: 'Where the sizes in this lesson come from: hidden size, feed-forward size, heads and layers.' },
 ];
 

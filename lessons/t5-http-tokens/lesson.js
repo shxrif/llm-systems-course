@@ -64,7 +64,7 @@ const steps = [
       `<p>The second route is open-ended: "${say('kwargs')}" For Qwen3 the useful one is <code>enable_thinking</code>. The template checks ${code('tplThink')} and then writes ${code('tplEmpty')} The model is handed an empty thinking block, so it skips straight to the answer. In our example that is ${s.offExtra} more characters at the end of the prompt, and fewer tokens generated for thinking.</p>`,
       `<p>A third switch lets you start the model's reply for it: "${say('prefill')}" It cannot be combined with the generation prompt.</p>`,
     ],
-    callout: { kind: 'tip', text: `Send ${CMD.kwargs} on each request, or set it as a server default, when you want no thinking.` },
+    callout: { kind: 'tip', text: `Send ${CMD.kwargs} on each request, or set it as a server default (vLLM's --default-chat-template-kwargs option), when you want no thinking.` },
     changes: [['~', 'template inputs change the prompt text']], metrics: chips('API server, CPU', `${s.offExtra} extra characters`, 'thinking off'),
     scene: () => tableCard('The end of the prompt', [['setting', 14, 'start'], ['it ends with', 406, 'end']], [
       ['default', 'assistant turn open'],
@@ -118,7 +118,7 @@ const steps = [
     body: [
       `<p>A closed tab does not tell the GPU anything; the API server has to notice. The chat route is wrapped for this (${code('route')}). The wrapper starts two tasks, one doing the work and one waiting for the disconnect: "${say('race')}" For streaming, the response object takes over the listening: "${say('streamListen')}"</p>`,
       `<p>The cancel reaches the engine's front: "${say('genCancel')}" The abort is logged as ${code('abortLog')} and sent to the core: ${code('coreAbort')} The scheduler's own note: "${say('schedAbort')}"</p>`,
-      `<p>Without that chain, the server would keep decoding words nobody reads, and hold their KV cache while it did.</p>`,
+      `<p>Our reading: without that chain, the server would keep decoding words nobody reads, and hold their KV cache while it did.</p>`,
     ],
     callout: { kind: 'insight', text: 'Closing the connection is the cancel button: the server cancels the handler and aborts the request.' },
     changes: [['+', 'disconnect listener per request']], metrics: chips('API server and core', 'a task per request', 'work stops'),
@@ -133,13 +133,13 @@ const steps = [
     short: 'What it frees', chapter: 'concept', title: 'What a cancel gives back',
     body: [
       `<p>The scheduler frees the request's cache: "${say('freeDoc')}" The cache holds a key and a value for every token read so far: ${EXPR.per} = ${fmtInt(s.per)} bytes, ${fmtKiB(s.per)} per token (Qwen3-8B config; lesson 5.7).</p>`,
-      `<p>Blocks hold ${BLOCK} tokens each (lesson 5.8). Block count: ${FORMULA.blocks}. If the user leaves after ${c2.n} tokens: ${EXPR.blocks} = ${c2.blocks} blocks, up to ${fmtMB(c2.bytes)} (our arithmetic; the exact count can differ by a token). Leaving after the first token: ${c1.blocks} blocks. After the whole reply: ${c3.blocks}. The prompt is most of the cache, so a cancel frees most of its blocks even right away.</p>`,
-      `<p>It also saves the steps that would have run: ${c2.restSteps} of them at ${fmtMs(s.plain)} is ${fmtMs(s.waste, 0)} of one batch slot. The blocks go back in reverse order: "${say('tailFirst')}" The prompt's blocks can stay in the prefix cache (lesson 5.23), so a retry can start from them.</p>`,
+      `<p>Blocks hold ${BLOCK} tokens each (lesson 5.8). Block count: ${FORMULA.blocks}. If the user leaves after ${c2.n} tokens: ${EXPR.blocks} = ${c2.blocks} blocks, up to ${fmtMB(c2.bytes)} (our arithmetic; the exact count can differ by a token). Leaving after the first token: ${c1.blocks} blocks. After the whole reply: ${c3.blocks}. The prompt fills almost all of these blocks, so even a cancel after the first token frees nearly everything the request will ever hold.</p>`,
+      `<p>It also saves the steps that would have run: ${c2.restSteps} of them at ${fmtMs(s.plain)} is ${fmtMs(s.waste, 0)} of one batch slot. The blocks go back in reverse order: "${say('tailFirst')}" Our reading: the prompt's blocks can stay in the prefix cache (lesson 5.23), so a retry can start from them.</p>`,
     ],
     callout: { kind: 'tip', text: 'A cancel frees the whole cache of that request; the prompt is most of it.' },
-    changes: [['-', `${fmtMB(c2.bytes)} of KV cache`]], metrics: chips('GPU memory', `${c2.blocks} blocks at ${c2.n} tokens`, `${c2.restSteps} steps saved`),
+    changes: [['-', `${fmtMB(c2.bytes)} of KV cache`]], metrics: chips('GPU memory', `${c2.blocks} blocks after ${c2.n} out`, `${c2.restSteps} steps saved`),
     scene: () => tableCard('Leaving early (our arithmetic)', [['leaves after', 14, 'start'], ['blocks', 250, 'end'], ['KV cache', 406, 'end']],
-      s.cancel.map((c) => [`${c.n} tokens`, String(c.blocks), fmtMB(c.bytes)]), 'blocks come back', 1),
+      s.cancel.map((c) => [`${c.n} out`, String(c.blocks), fmtMB(c.bytes)]), 'blocks come back', 1),
   },
   {
     short: 'Chunk size', chapter: 'concept', title: 'How often to send a piece',

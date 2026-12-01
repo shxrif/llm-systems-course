@@ -181,6 +181,6 @@ export function quiz() {
     { q: `A GPU is busy half of the hours you pay for. What does that do to the price per million tokens?`,
       a: `It doubles it: the paid hours are twice as many as the busy hours. At ${pct(BUSY[BUSY.length - 1], 0)} busy the price is ${times(s.busyCut, 0)} the busy-all-hours price.` },
     { q: 'Spot is cheaper per hour. Is the cost of interruptions the main risk?',
-      a: `In our arithmetic, not for the bill: ${PER_DAY[1]} interruptions a day with ${fmtSec(s.load.slow, 0)} to load the weights and ${fmtInt(WAIT_S[1])} s to find replacement capacity lose ${pct(s.sRef.lost, 1)} of the day. The risk is dropped requests and no capacity at all: AWS's own page says it plainly: "${say('spotRuns')}" Draining ${CHAT.answer}-token chats at the floor takes about ${fmtSec(s.drainS)}, inside the ${NOTICE_S}-second notice.` },
+      a: `In our arithmetic, not for the bill: ${PER_DAY[1]} interruptions a day with ${fmtSec(s.load.slow, 0)} to load the weights and ${fmtInt(WAIT_S[1])} s to find replacement capacity lose ${pct(s.sRef.lost, 1)} of the day. The risk is dropped requests and no capacity at all: AWS's guide says: "${say('spotRuns')}" (our reading: no replacement is promised). Draining ${CHAT.answer}-token chats at the floor takes about ${fmtSec(s.drainS)}, inside the ${NOTICE_S}-second notice.` },
   ];
 }

@@ -4,7 +4,7 @@
 import { fmtInt, SOURCES as SC } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const TRL = 'v1.19.0', TF = 'v5.24.1';
 
 // ---- our model: Qwen3-8B's config says how long one row may be at most (max_position_embeddings) ------------------------------
@@ -200,7 +200,7 @@ export const WORK = {
 };
 
 export const DEEPER = [
-  { title: 'Fewer Truncations Improve Language Modeling (arXiv 2404.10830)', url: SOURCES.ding.url, why: 'The best-fit packing method, a drawn example, and an ablation of the document mask on a small model.' },
+  { title: 'Fewer Truncations Improve Language Modeling (arXiv 2404.10830)', url: SOURCES.ding.url, why: 'The best-fit packing method, a drawn example, and an ablation of the document mask on a small trained model.' },
   { title: 'Efficient Sequence Packing without Cross-contamination (arXiv 2107.02027)', url: SOURCES.krell.url, why: 'The packing problem as bin packing, the measured padding in common datasets, and why separator tokens alone are not enough.' },
   { title: `TRL ${TRL}: reducing memory usage`, url: SOURCES.trlMemory.url, why: 'The three packing strategies and padding-free batching, side by side.' },
   { title: `Transformers ${TF}: DataCollatorWithFlattening`, url: SOURCES.collator.url, why: 'The few lines that flatten a batch and build position ids and labels.' },

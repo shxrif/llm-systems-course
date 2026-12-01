@@ -26,7 +26,7 @@ const steps = [
       `<p>This lesson is about the guards that teams build in <i>before</i> the run, so spikes are rarer, and about what to do when one comes anyway. We keep the small Adam toy of lesson 1.8 (four weights, seeded noise) for the spike demo, and add three tiny demos for the guards. They are ours; no real model was trained (no GPU here).</p>`,
     ],
     callout: { kind: 'insight', text: 'Stability work has two halves: guards you add before the run, and a plan for the spike that comes anyway.' },
-    changes: [['+', 'guards before the run']], metrics: chips('—', '—', 'fewer spikes'),
+    changes: [['+', 'guards before the run']], metrics: chips('guards, then a plan', 'setup before the run', 'fewer lost runs'),
     scene: () => textCard('Stability by design', [
       'before: guards in the recipe',
       'during: watch loss and gradient norm',
@@ -38,10 +38,10 @@ const steps = [
     body: [
       `<p>The Smol Training Playbook (Hugging Face; small-model training, their SmolLM3 run) sorts spikes into two kinds. "${say('smolKinds')}" For the slow case: "${say('smolSlow')}"</p>`,
       `<p>The other kind: "${say('smolNon')}" and then "${say('smolMore')}"</p>`,
-      `<p>Why does a spike come at all? Nobody has a full answer. PaLM ran a check: "${say('palmCombo')}" They replayed the same batches from an earlier checkpoint and saw no spike. Our reading: a bad batch alone is not the whole story, so "just remove the bad data" is not a complete fix.</p>`,
+      `<p>Why does a spike come at all? Nobody has a full answer. PaLM ran a check: "${say('palmCombo')}" In their check they trained on the batches around a spike starting from a different, earlier checkpoint, and saw no spike. Our reading: a bad batch alone is not the whole story, so "just remove the bad data" is not a complete fix.</p>`,
     ],
     callout: { kind: 'insight', text: 'Read the recovery: if the loss comes back, keep going; if it does not, rewinding is not enough.' },
-    changes: [['+', 'recoverable: keep going or rewind'], ['+', 'non-recoverable: change the setup']], metrics: chips('—', '—', 'a decision rule'),
+    changes: [['+', 'recoverable: keep going or rewind'], ['+', 'non-recoverable: change the setup']], metrics: chips('keep, rewind, change', 'watching the loss', 'a decision rule'),
     scene: () => textCard('What the playbook says', [
       'comes back fast: keep going',
       'comes back slowly: rewind, skip batches',
@@ -56,7 +56,7 @@ const steps = [
       `<p>Next we add the guards one at a time, then return to this run and treat it.</p>`,
     ],
     callout: { kind: 'warn', text: 'A few huge batches can leave a mark that lasts for the rest of the run.' },
-    changes: [['+', `${SP.len} bad batches at step ${SP.at}`]], metrics: chips('—', '—', `end loss ${times(p.through.end / p.clean.end, 0)} worse`),
+    changes: [['+', `${SP.len} bad batches at step ${SP.at}`]], metrics: chips('bad batches', 'a ruined run', `end loss ${times(p.through.end / p.clean.end, 0)} worse`),
     scene: () => barsCard('End loss in our toy', [
       { label: 'clean run', v: p.clean.end, text: f4(p.clean.end), color: COL.hit },
       { label: 'bad batches', v: p.through.end, text: f4(p.through.end), color: COL.changed },
@@ -97,7 +97,7 @@ const steps = [
     body: [
       `<p>QK-norm needs the query and key vectors to be there to divide. The Kimi K2 report (Kimi Team; a very large mixture-of-experts model) says it cannot use it: "${say('kimiNoQkNorm')}" (MLA, multi-head latent attention, is a design that stores a compressed key instead of the full one, to save memory.) Its instability came from the optimizer: "${say('kimiWhy')}" (Muon is a different optimizer from Adam; the report prefers it for using tokens well.)</p>`,
       `<p>A second tool exists, the logit soft-cap, but the report finds it too late: "${say('kimiSoft')}" So they act on the weights instead. <b>QK-clip</b>: "${say('kimiClip')}" For each head it takes the <b>max logit</b>, the largest score that head produced in the batch, and compares it with a limit the report calls tau. If the max logit is under tau, nothing happens. If it is over, the query and key weights of that head are scaled down. The report says the step "${say('kimiNoChange')}" and applies it "${say('kimiPerHead')}" because "${say('kimiSubset')}"</p>`,
-      `<p>Our toy, one head at weights scaled by ${s.qc.scale}: the largest score is ${f2(s.qc.S)}. With tau at ${QC.tau}, the factor gamma is tau divided by that score, ${f4(s.qc.gamma)}. Queries and keys are each scaled by the square root of gamma, ${f4(s.qc.each)} (the report's balancing choice of one half), so the score, which uses both, is scaled by gamma and lands on ${f2(s.qc.after)}. In code: ${raw(CMD.qclip)} (our arithmetic; the report's clip is applied after each optimizer update, ours is one step of it).</p>`,
+      `<p>Our toy, one head at weights scaled by ${s.qc.scale}: the largest score, averaged over the trials, is ${f2(s.qc.S)}. With tau at ${QC.tau}, the factor gamma is tau divided by that score, ${f4(s.qc.gamma)}. Queries and keys are each scaled by the square root of gamma, ${f4(s.qc.each)} (the report's balancing choice of one half), so the score, which uses both, is scaled by gamma and lands on ${f2(s.qc.after)}. In code: ${raw(CMD.qclip)} (our arithmetic; the report's clip is applied after each optimizer update, ours is one step of it).</p>`,
       `<p>Our reading: QK-norm and QK-clip both stop the scores from running away, but at different places. QK-norm sits inside every forward pass and changes the model. QK-clip sits in the optimizer, does nothing while scores are small, and shrinks only the heads that grew too much. Qwen3 and OLMo, which we saved, use the first; the second is the report's own answer to a model where the first does not fit.</p>`,
     ],
     callout: { kind: 'insight', text: 'QK-norm divides the vectors inside every pass; QK-clip shrinks the weights of only the heads whose scores grew past a limit.' },
@@ -126,7 +126,7 @@ const steps = [
     body: [
       `<p>Weight decay (lesson 1.6) shrinks every weight a little each step: ${raw(FORMULA.decay)}. OLMo says of it: "${say('olmoWd')}"</p>`,
       `<p>Why embeddings? A token's row in the embedding table gets a gradient only when that token is in the batch, but decay acts on it every step. Our arithmetic, for a row that gets no gradient at all: with a learning rate of ${ED.lr} (one of the Smol playbook's learning-rate runs) and a decay of ${ED.wd} (OLMo's), it keeps ${f6(s.dc.keep)} of its size per step and halves after ${fmtInt(s.dc.half)} steps. After ${fmtInt(ED.steps[1])} steps it is at ${f2(s.dc.rows[1].norm)} of its size. A real row is pushed back up whenever its token appears, so this is the worst case, not a prediction.</p>`,
-      `<p>Small embeddings matter because the layer norm after them divides by the size of its input, so a smaller input gives bigger gradients (the OLMo explanation). Their result: "${say('olmoNorm')}" and "${say('olmoSpike')}" Their fix: "${say('olmoOff')}" The Smol playbook lists it as a stability guard too.</p>`,
+      `<p>Small embeddings matter because the layer norm after them divides by the size of its input, so a smaller input gives bigger gradients in the early layers (the OLMo report's explanation). Their result: "${say('olmoNorm')}" and "${say('olmoSpike')}" Their fix: "${say('olmoOff')}" The Smol playbook lists it as a stability guard too.</p>`,
     ],
     callout: { kind: 'tip', text: `In PyTorch, give the embedding table its own parameter group with weight decay zero: ${CMD.groups}.` },
     changes: [['+', 'embedding table: weight decay zero']], metrics: chips('no decay on embeds', 'two parameter groups', 'embedding norm settles'),
@@ -153,7 +153,7 @@ const steps = [
     body: [
       `<p>Two tools act on the spike itself. <b>Gradient clipping</b> caps the size of the gradient: ${code('clipDoc')} ${code('clipNorm')} (PyTorch 2.9; ${raw(CMD.clip)}). The playbook suggests: "${say('smolClip')}" <b>Rewind and skip</b>: "${say('smolSkip')}" PaLM did it by hand: "${say('palmRewind')}"</p>`,
       `<p>In our toy (the bad batches from step ${SP.at}): with the gradient norm clipped at ${SP.clip}, the peak is ${f3(p.clip.peak)} and the end loss ${f6(p.clip.end)} (the same clipping on a clean run ends at ${f6(p.cleanClip.end)}). With rewind and skip, the toy run goes back to the last checkpoint (step ${p.lastCk}; it holds the weights and Adam's two running averages), reads the ${SP.len} bad batches and throws them away. The loss never jumps: peak ${f3(p.skip.peak)}, end ${f6(p.skip.end)}, next to ${f6(p.clean.end)} for a clean run. Before step ${SP.at} the replay matches the original exactly.</p>`,
-      `<p>The price of the rewind, our arithmetic: ${EXPR.redo} = ${fmtInt(p.redo)} steps done again, ${pct(p.redoShare, 0)} of the run. Rewinding is cheap when checkpoints are close and when you notice the spike early. Clipping costs nothing extra but cannot undo damage that is done.</p>`,
+      `<p>The price of the rewind, our arithmetic: ${EXPR.redo} steps done again, ${pct(p.redoShare, 0)} of the run. Rewinding is cheap when checkpoints are close and when you notice the spike early. Clipping cannot undo damage that is done, and it is not free: at this level it also slows the clean run in our toy (end loss ${f6(p.cleanClip.end)} against ${f6(p.clean.end)}).</p>`,
     ],
     callout: { kind: 'insight', text: 'Clipping limits the damage of one batch; rewinding and skipping avoids it, at the cost of redoing steps.' },
     changes: [['+', 'clip the gradient norm'], ['+', 'rewind and skip the bad batches']], metrics: chips('clip, or rewind', `${fmtInt(p.redo)} steps redone`, 'run back on track'),

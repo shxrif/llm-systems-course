@@ -4,6 +4,7 @@
 import { fmtInt } from '../chunking/math.js';
 
 export { fmtInt };
+export const MCP_VER = '2025-11-25';   // the spec version we saved (page header: Version 2025-11-25)
 export const CHECKED = '1 Dec 2026';
 export const MODEL = 'Qwen3-8B';
 export const TF = 'v5.24.1', VLLM = 'v0.34.0';   // transformers docs tag; vLLM tag
@@ -148,6 +149,7 @@ export const FORMULA = { compound: 'chance that one call is fine ^ calls in the 
 // ---- quotes: [text, file under sources/] ----
 const D = 't10-tool-calling/', DOC = D + 'tf-v5.24.1-chat_extras.md', AC = D + 'agents-course-unit1-tools.mdx', TPLF = D + 'qwen3-8b-chat_template.jinja';
 const VD = D + 'vllm-v0.34.0-docs-features-tool_calling.md', HP = D + 'vllm-v0.34.0-vllm-tool_parsers-hermes_tool_parser.py', QD = D + 'qwen3-function_call.md';
+const MA = D + 'mcp-spec-2025-11-25-architecture.txt', MT = D + 'mcp-spec-2025-11-25-server-tools.txt', AE = D + 'anthropic-building-effective-agents.txt';
 const TFP = D + 'arxiv-2302.04761.txt', GP = D + 'arxiv-2305.15334.txt', TC = D + 'qwen3-8b-tokenizer_config.json';
 export const Q = {
   noCall: ["They have no way to call tools on their own.", AC],
@@ -204,6 +206,16 @@ export const Q = {
   gHf: ['we choose the most downloaded 20 models per task category (in a total of 925)', GP],
   gBase: ['we use the gpt-4-0314 checkpoint', GP],
   gAst: ['we adopt the AST tree-matching strategy', GP],
+  mcpArch: ['The Model Context Protocol (MCP) follows a client-host-server architecture where each host can run multiple client instances.', MA],
+  mcpJson: ['Built on JSON-RPC, MCP provides a stateful session protocol', MA],
+  mcpList: ['To discover available tools, clients send a tools/list request.', MT],
+  mcpSchema: ['inputSchema: JSON Schema defining expected parameters', MT],
+  mcpModel: ['Tools in MCP are designed to be model-controlled, meaning that the language model can discover and invoke tools automatically', MT],
+  mcpHuman: ['there SHOULD always be a human in the loop with the ability to deny tool invocations.', MT],
+  mcpErr: ['Tool Execution Errors contain actionable feedback that language models can use to self-correct and retry with adjusted parameters.', MT],
+  aeShoes: ['A good tool definition often includes example usage, edge cases, input format requirements, and clear boundaries from other tools.', AE],
+  aePoka: ['Poka-yoke your tools. Change the arguments so that it is harder to make mistakes.', AE],
+  aeAbs: ['we changed the tool to always require absolute filepaths', AE],
 };
 export const say = (k) => Q[k][0];
 
@@ -217,6 +229,9 @@ export const SOURCES = {
   vllmHermes: { label: `vLLM ${VLLM}: the Hermes tool parser`, url: GV + 'vllm/tool_parsers/hermes_tool_parser.py' },
   vllmReasoning: { label: `vLLM ${VLLM} docs: reasoning outputs`, url: GV + 'docs/features/reasoning_outputs.md' },
   toolformer: { label: 'Schick et al., Toolformer: Language Models Can Teach Themselves to Use Tools (arXiv 2302.04761)', url: 'https://arxiv.org/abs/2302.04761' },
+  mcpArch: { label: `Model Context Protocol specification ${MCP_VER}: architecture`, url: `https://modelcontextprotocol.io/specification/${MCP_VER}/architecture` },
+  mcpTools: { label: `Model Context Protocol specification ${MCP_VER}: server tools`, url: `https://modelcontextprotocol.io/specification/${MCP_VER}/server/tools` },
+  anthropicAgents: { label: 'Anthropic engineering, Building effective agents (appendix: prompt engineering your tools)', url: 'https://www.anthropic.com/engineering/building-effective-agents' },
   gorilla: { label: 'Patil et al., Gorilla: Large Language Model Connected with Massive APIs (arXiv 2305.15334)', url: 'https://arxiv.org/abs/2305.15334' },
 };
 
@@ -227,6 +242,7 @@ export const WORK = {
     { want: 'Know what the model really sees.', do: 'Render the prompt with the model\'s own chat template, tools included, and print the text.', check: 'Find the tools block, the call format and the way a tool result is wrapped. Count its characters, then count tokens with the real tokenizer.' },
     { want: 'Keep failures from reaching the user.', do: 'After the parser, check the tool name, the required arguments and their types against your own schema, and send the error text back to the model as the tool result.', check: 'Log how often each failure kind happens on your real traffic: unparsed text, unknown tool, bad arguments.' },
     { want: 'Catch the failures a schema cannot see.', do: 'Keep a small set of questions with the right call written down, and compare tool and arguments, not only the final answer.', check: 'A call that fits the schema but asks for the wrong thing needs a test with a known answer.' },
+    { want: 'Share one tool with several apps.', do: 'Put it behind an MCP server, so each app only needs an MCP client. Read the tool descriptions the server lists, because they go into the prompt.', check: 'Ask the server for its tool list from your client and read each description and schema as the model will.' },
     { want: 'Use a thinking model.', do: 'Prefer the template and parser the model\'s authors name, and avoid stop-word formats such as ReAct for models that think aloud.', check: 'Run a few multi-step tasks and read the raw text between the calls.' },
   ],
 };
@@ -236,6 +252,8 @@ export const DEEPER = [
   { title: 'Gorilla (Patil et al.)', url: SOURCES.gorilla.url, why: 'How invented tools were defined and counted, and how fine-tuning on real API documents changed them.' },
   { title: 'transformers: tool use', url: SOURCES.tfTools.url, why: 'How tools become a schema, how the template shows them, and how the call and result go back into the chat.' },
   { title: 'vLLM tool calling', url: SOURCES.vllmTools.url, why: 'Every tool_choice setting, the parser list and when the server forces a grammar.' },
+  { title: 'MCP specification: server tools', url: SOURCES.mcpTools.url, why: 'The exact fields of a tool, the two kinds of error and what the spec asks of apps for user control.' },
+  { title: 'Anthropic: Building effective agents', url: SOURCES.anthropicAgents.url, why: 'The appendix on tool design, written from building coding agents.' },
 ];
 
 export function quiz() {

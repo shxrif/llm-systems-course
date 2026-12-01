@@ -17,6 +17,8 @@ export const CFG = {
 };
 export const BYTES = 2;                                 // fp16: the llava config's torch_dtype is float16
 export const VIT_L = { layers: 24, hidden: 1024, mlp: 4096, heads: 16, paramsM: 307 };   // ViT paper Table 1, ViT-Large
+// training-set sizes quoted from the CLIP paper (400 million) and the LLaVA paper (595K, 158K); the setups are named in the lesson
+export const TRAIN = { clipPairs: 400000000, stage1Pairs: 595000, stage2Pairs: 158000 };
 export const RES = [
   { name: 'side 224, patch 16', side: 224, patch: 16 },
   { name: 'side 224, patch 14', side: 224, patch: 14 },
@@ -71,13 +73,19 @@ export function story() {
     headDim: c.llmHidden / c.llmHeads, kvPerToken: kv, kvKiB: kv / 1024, imageKvBytes: n * kv, imageKvMiB: (n * kv) / MIB,
     rows, doubleX: rows[3].tokens / base.tokens, vs16: base.tokens / rows[0].tokens,
     toy: toy(),
+    train: { clipPairs: TRAIN.clipPairs, stage1Pairs: TRAIN.stage1Pairs, stage2Pairs: TRAIN.stage2Pairs },
   };
 }
 
 // ---- quotes: [text, file under sources/] ----
 const D = 't11-image-becomes-tokens/';
-const VIT = D + 'arxiv-2010.11929.txt', LLAVA = D + 'arxiv-2304.08485.txt', L15 = D + 'arxiv-2310.03744.txt', MOD = D + 'modeling_llava-v4.57.1.py';
+const CLIP = D + 'arxiv-2103.00020.txt', VIT = D + 'arxiv-2010.11929.txt', LLAVA = D + 'arxiv-2304.08485.txt', L15 = D + 'arxiv-2310.03744.txt', MOD = D + 'modeling_llava-v4.57.1.py';
 export const Q = {
+  clipLoss: ['jointly training an image encoder and text encoder to maximize the cosine similarity of the image and text embeddings', CLIP],
+  clipSym: ['We optimize a symmetric cross entropy loss over these similarity scores.', CLIP],
+  clipName: ['Contrastive Language-Image Pre-training', CLIP],
+  llavaStage1: ['This stage can be understood as training a compatible visual tokenizer for the frozen LLM.', LLAVA],
+  llavaStage2: ['We always keep the visual encoder weights frozen, and continue to update both the pre-trained weights of the projection layer and LLM in LLaVA', LLAVA],
   vitFlatten: ['so we flatten the patches and map to D dimensions with a trainable linear projection', VIT],
   vitPos: ['Position embeddings are added to the patch embeddings to retain positional information.', VIT],
   vitCls: ['we prepend a learnable embedding to the sequence of embedded patches', VIT],
@@ -100,6 +108,7 @@ export const say = (k) => Q[k][0];
 const GH = 'https://github.com/huggingface/transformers/blob/v4.57.1/src/transformers/models/llava/modeling_llava.py';
 export const SOURCES = {
   vit: { label: 'Dosovitskiy et al., An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale (arXiv 2010.11929, version 2)', url: 'https://arxiv.org/abs/2010.11929' },
+  clip: { label: 'Radford et al., Learning Transferable Visual Models From Natural Language Supervision, the CLIP paper (arXiv 2103.00020)', url: 'https://arxiv.org/abs/2103.00020' },
   llava: { label: 'Liu et al., Visual Instruction Tuning, the LLaVA paper (arXiv 2304.08485, version 2)', url: 'https://arxiv.org/abs/2304.08485' },
   llava15: { label: 'Liu et al., Improved Baselines with Visual Instruction Tuning, the LLaVA-1.5 paper (arXiv 2310.03744, version 2)', url: 'https://arxiv.org/abs/2310.03744' },
   llavaConfig: { label: 'llava-hf/llava-1.5-7b-hf config.json (vision_config, image_token_index; branch main, fetched 1 Dec 2026)', url: 'https://huggingface.co/llava-hf/llava-1.5-7b-hf/blob/main/config.json' },
@@ -114,6 +123,7 @@ export const WORK = {
     { want: 'Estimate the memory an image adds.', do: 'Multiply the image tokens by the language model\'s KV-cache bytes per token (keys and values: two × layers × KV heads × head size × bytes).', check: 'Do it for a few image sizes before you set a context limit.' },
     { want: 'Tell which resolution a model really supports.', do: 'Look at the image size in its vision config and in the model card; do not assume a larger image is read at full detail.', check: 'Send the same picture at two sizes and look at the placeholder count.' },
     { want: 'Debug a prompt where the image seems ignored.', do: 'Check that the prompt contains the image placeholder and that your pipeline filled it with image features.', check: 'Print the token ids and look for the placeholder id from the config.' },
+    { want: 'Know which parts of a vision-language model were trained, and on what.', do: 'Read the model\'s paper for the training stages: which weights were frozen, which were updated, and what data each stage used.', check: 'Name the frozen parts and the trained parts before you plan any fine-tuning.' },
   ],
 };
 

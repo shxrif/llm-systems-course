@@ -19,7 +19,7 @@ const steps = [
   {
     short: 'Deep stacks', chapter: 'problem', title: 'A deeper stack should not learn worse, but it can',
     body: [
-      `<p>A <b>block</b> is one layer-sized step of a network. Stack many and the early blocks sit far from the loss. The ResNet paper reports a puzzle: "${say('degrade')}" And the cause was not overfitting: the paper says "${say('notOver')}".</p>`,
+      `<p>A <b>block</b> is one layer-sized step of a network. Stack many and the early blocks sit far from the loss. The ResNet paper reports a puzzle: "${say('degrade')}" The authors say this is not overfitting, because "${say('notOver')}" (their plain image networks, not a language model).</p>`,
       `<p>We build a tiny stack of our own (not a real model): ${TOY.depth} blocks on a vector of ${TOY.width} numbers, each block a random matrix followed by tanh (${raw(FORMULA.plain)}). The loss is the sum of the last vector, so the gradient (the slope that tells a weight how to change, lesson 1.2) starts as all ones, with a size of ${f4(s.plain.gLast)} at the last block.</p>`,
       `<p>Walking back to block zero, the gradient is ${f4(s.plain.gFirst)}: ${f4(s.plain.ratio)} of the last one, about ${fmtInt(s.shrink)} times smaller (our arithmetic, one random draw). The first blocks learn almost nothing.</p>`,
     ],
@@ -76,7 +76,7 @@ const steps = [
     body: [
       `<p>Each block adds something to the stream and nothing takes anything away. To measure size we use the <b>RMS</b>, the root mean square: ${raw(FORMULA.rms)}. In our residual toy the stream RMS was ${f4(s.res.rms1)} after block one, ${f4(s.res.rmsHalf)} after block ${TOY.half} and ${f4(s.res.rmsEnd)} after block ${TOY.depth} (our arithmetic).</p>`,
       `<p>A real model has the same shape of problem. Qwen3-8B has ${q.layers} layers, and each layer has two residual adds (one after attention, one after the MLP), so ${q.adds} adds land on one stream of ${fmtInt(q.d)} numbers per token (our arithmetic from the config and the code).</p>`,
-      `<p>If the stream's size drifts with depth, every block sees inputs at a different scale, and the weights of a deep block have to be tuned to that. That is what a norm is for.</p>`,
+      `<p>If the stream's size drifts with depth, every block sees inputs at a different scale. Our reading: that makes deep blocks harder to tune, and a norm is the usual fix.</p>`,
     ],
     callout: { kind: 'insight', text: 'Skips keep the signal alive. They do not keep its size steady.' },
     changes: [['~', 'stream RMS rises with depth']], metrics: chips('stream grows', f4(s.res.rmsEnd), `RMS after block ${TOY.depth}`),
@@ -102,7 +102,7 @@ const steps = [
   {
     short: 'Pre or post', chapter: 'concept', title: 'Where to put the norm: after the add, or before the branch',
     body: [
-      `<p>Two layouts are in use. <b>Post-norm</b> (the first Transformer) normalizes after the add: ${raw(FORMULA.post)}. <b>Pre-norm</b> normalizes only the branch's input: ${raw(FORMULA.pre)}. In pre-norm the skip path carries the stream with no norm on it.</p>`,
+      `<p>Two layouts are in use. <b>Post-norm</b> (the original Transformer, per the Xiong paper) normalizes after the add: ${raw(FORMULA.post)}. <b>Pre-norm</b> normalizes only the branch's input: ${raw(FORMULA.pre)}. In pre-norm the skip path carries the stream with no norm on it.</p>`,
       `<p>The Xiong paper studied this at the start of training. For post-norm, "${say('postLN')}" The authors then say that "${say('unstable')}" For pre-norm: "${say('preLN')}"</p>`,
       `<p>That is why post-norm models were trained with a slow start of the learning rate (lesson 1.8, warmup) and pre-norm models can often drop it, as the paper reports for its own tests. Those are the paper's setups (Transformers for translation and BERT pre-training), not ours.</p>`,
     ],
@@ -118,7 +118,7 @@ const steps = [
     short: 'In our toy', chapter: 'concept', title: 'The four layouts in our toy',
     body: [
       `<p>Same ${TOY.depth} matrices, same start, four layouts (our arithmetic). First-to-last gradient ratio: plain ${f4(s.plain.ratio)}, residual ${f4(s.res.ratio)}, pre-norm ${f4(s.pre.ratio)}, post-norm ${f4(s.post.ratio)}. Stream RMS after block ${TOY.depth}: ${f4(s.plain.rmsEnd)}, ${f4(s.res.rmsEnd)}, ${f4(s.pre.rmsEnd)}, ${f4(s.post.rmsEnd)}.</p>`,
-      `<p>Pre-norm cut the residual stack's ratio by ${times(s.cut)} and kept it near one. Post-norm kept the stream fixed at ${f4(s.post.rmsEnd)} and the ratio also stayed modest.</p>`,
+      `<p>Pre-norm cut the residual stack's ratio by ${times(s.cut)} to a ratio much closer to one. Post-norm kept the stream fixed at ${f4(s.post.rmsEnd)} and its ratio was also small.</p>`,
       `<p>Our reading: this toy has no attention and no training, so it cannot test the Xiong result about post-norm gradients near the output. It only shows that a skip path stops fading and that a norm on the branch input stops the growth. Do not read the post-norm row as a verdict on post-norm models.</p>`,
     ],
     callout: { kind: 'warn', text: 'One seed of a toy is a picture, not a measurement of real models.' },
@@ -135,7 +135,7 @@ const steps = [
     body: [
       `<p>Here is a decoder layer from Transformers ${TF}. Before attention: "${say('qNormIn')}". After attention, the add: "${say('qAdd')}". Before the MLP: "${say('qNormMid')}", and then the same add again.</p>`,
       `<p>The norm sits on the branch side of each add, which is pre-norm. After the last layer there is one more: "${say('qFinal')}" That matches the final-layer norm the Xiong paper describes: "${say('finalNorm')}"</p>`,
-      `<p>Counting from the code and config (our arithmetic): ${q.layers} layers with two norms each, plus the final one, gives ${q.norms} norms. Each holds one weight per number in the stream, so ${fmtInt(q.normWeights)} norm weights in all. Inside attention Qwen3 also norms the query and key vectors; lesson 1.13 covers why.</p>`,
+      `<p>Counting from the code and config (our arithmetic): ${q.layers} layers with two norms each, plus the final one, gives ${q.norms} norms. Each holds one weight per number in the stream, so ${fmtInt(q.normWeights)} norm weights in all. Inside attention Qwen3 also norms the query and key vectors; this lesson leaves those out.</p>`,
     ],
     callout: { kind: 'tip', text: 'When you read a new model, find the norm and the add in one layer. Their order tells you the layout.' },
     changes: [['+', `${q.norms} norms, ${q.adds} adds`]], metrics: chips('norm, branch, add', `${q.adds} adds`, `${q.norms} norms`),
@@ -150,7 +150,7 @@ const steps = [
     short: 'The price', chapter: 'concept', title: 'The price of a clean skip path',
     body: [
       `<p>The identity-mappings paper says: "${say('clean')}" is helpful for easing optimization. Pre-norm keeps that path clean. It has a cost, and we can see it in our toy.</p>`,
-      `<p>The pre-norm stream still grows (RMS ${f4(s.pre.rms1)} after block one, ${f4(s.pre.rmsEnd)} after block ${TOY.depth}), but each branch sees a norm-fixed input, so each branch adds about the same amount. Its size compared with the stream was ${f4(s.pre.shareFirst)} at block one and ${f4(s.pre.shareLast)} at block ${TOY.depth} (our arithmetic). Our reading: late blocks nudge a large stream, which is one reason for the final norm.</p>`,
+      `<p>The pre-norm stream still grows (RMS ${f4(s.pre.rms1)} after block one, ${f4(s.pre.rmsEnd)} after block ${TOY.depth}), but each branch sees a norm-fixed input, so the branch input has the same size at every depth. The branch output size compared with the stream was ${f4(s.pre.shareFirst)} at block one and ${f4(s.pre.shareLast)} at block ${TOY.depth} (our arithmetic). Our reading: late blocks nudge a large stream, which is one reason for the final norm.</p>`,
       `<p>Nothing here says one layout wins everywhere. It says what each one buys: skips buy a road, a norm on the branch input buys steady inputs, and the final norm resets the stream before the output.</p>`,
     ],
     callout: { kind: 'insight', text: 'Late branches are small next to a big stream. The final norm brings the stream back to a set size.' },

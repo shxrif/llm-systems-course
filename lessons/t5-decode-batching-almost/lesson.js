@@ -49,7 +49,7 @@ const steps = [
     body: [
       `<p>The GPU does about two operations for each weight in the layers, per token: ${fmtInt(s.mathFlops)} operations for one chat's token. At the H100's dense BF16 speed (${f1(s.tflops)} teraFLOPS: NVIDIA's page lists a larger figure "with sparsity", and the Hopper blog says sparsity doubles it, so dense is half) that takes ${fmtUs(s.mathUs, 2)}.</p>`,
       `<p>Compare: the weight reading takes ${fmtMs(s.weightsMs)}, and one chat's maths takes ${fmtUs(s.mathUs, 2)}. Each extra chat's maths is a tiny slice of the reading. Our arithmetic: the maths would catch up with the weight reading alone at ${fmtInt(s.ridge)} chats, if chats had no cache to read (the output and embedding matrices are left out, as in lesson 5.12).</p>`,
-      `<p>Sarathi-Serve shows the same shape in a measurement: "${say('marginal')}" Their setup was LLaMA2-70B's linear layers on four A100s, not our model.</p>`,
+      `<p>Sarathi-Serve shows the same shape in a measurement: "${say('marginal')}" Their setup was LLaMA2-70B's linear layers on A100s at higher tensor parallel degrees (the model split across GPUs), not our model.</p>`,
     ],
     callout: { kind: 'tip', text: `Rule of thumb: ${FORMULA.chat}.` },
     changes: [['+', `${fmtUs(s.mathUs, 2)} of maths per chat`]],
@@ -99,7 +99,7 @@ const steps = [
     ],
     callout: { kind: 'insight', text: 'Free ends when the batch\'s cache reading grows to match the weight reading.' },
     changes: [['+', `doubles near ${fmtInt(s.doubles)} chats`]],
-    metrics: chips(`${fmtInt(s.doubles)} chats`, 'twice the step', 'cache equals weights'),
+    metrics: chips(`${fmtInt(s.doubles)} chats`, 'doubled', 'caches match weights'),
     scene: () => barsCard('Reading per step', [
       { label: 'weights', v: s.weightsMs, text: fmtMs(s.weightsMs), color: COL.own },
       ...SWEEP.slice(2).map((B) => ({ label: `${B} caches`, v: row(B).cachesMs, text: fmtMs(row(B).cachesMs), color: row(B).cachesMs > s.weightsMs ? COL.changed : COL.hit })),
@@ -122,7 +122,7 @@ const steps = [
     short: 'Memory ends it', chapter: 'concept', title: 'Memory usually ends the batch first',
     body: [
       `<p>The caches must also fit in the GPU. The vLLM paper: "${say('kvLimit')}" Its OPT-13B example (FP16, long sequences) says "${say('fewDozen')}".</p>`,
-      `<p>For us: lesson 5.8's pool is ${fmtInt(s.pool)} blocks, and one chat takes ${fmtInt(s.blocks)}, so the pool holds ${EXPR.pool} = ${fmtInt(s.fit)} chats (rounded down; our arithmetic). The engine's own cap is a separate limit: the scheduler's ${raw(CMD.maxSeqs)} is "${say('maxSeqs')}"; vLLM ${VERSION} sets ${fmtInt(s.cap)} for H100-class GPUs ("${say('h100Defaults')}"), and ${raw(say('seqsDefault'))} is the config's own default.</p>`,
+      `<p>For us: lesson 5.8's pool is ${fmtInt(s.pool)} blocks, and one chat takes ${fmtInt(s.blocks)}, so the pool holds ${EXPR.pool} = ${fmtInt(s.fit)} chats (rounded down; our arithmetic). The engine's own cap is a separate limit: the scheduler's ${raw(CMD.maxSeqs)} is "${say('maxSeqs')}"; vLLM ${VERSION} defaults to ${fmtInt(s.cap)} for H100-class GPUs ("${say('h100Defaults')}"), and ${raw(say('seqsDefault'))} is the config's own default.</p>`,
       `<p>Here the pool (${fmtInt(s.fit)}) is below the cap (${fmtInt(s.cap)}), so memory ends the batch first. At ${fmtInt(s.fit)} chats our floor is ${fmtMs(s.atFit.ms)} per step and ${fmtRate(s.atFit.tokS)}. The step has more than doubled by then.</p>`,
     ],
     callout: { kind: 'insight', text: 'Three limits: the doubling point, the KV pool, and the cap. The lowest one wins.' },
@@ -158,7 +158,7 @@ const steps = [
     ],
     callout: { kind: 'warn', text: 'A floor says "no faster than this". It does not say "this fast".' },
     changes: [['~', 'floors are lower bounds']],
-    metrics: chips('theory vs measured', `${fmtInt(SARATHI.theory)} to ${fmtInt(SARATHI.observedLow)}+`, 'their setup, not ours'),
+    metrics: chips('their setup', `${fmtInt(SARATHI.theory)} to ${fmtInt(SARATHI.observedLow)}+`, 'tokens, not our GPU'),
     scene: () => textCard('What our floor leaves out', [
       'attention maths',
       'kernel launches and gaps',

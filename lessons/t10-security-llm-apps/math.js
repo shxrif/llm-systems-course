@@ -97,6 +97,39 @@ export function costC() {
   });
 }
 
+// ---- toy D: a planted secret and a model that only counts what followed what (our toy, not a neural network) ----------------------------
+// Training text: random filler lines over a vocabulary of V tokens. Into it we plant a line: a 3-token key, then a 4-token secret, `copies`
+// times (0 copies is the control). The "model" of order n counts, for each context of the last n tokens, which token came next.
+// The attacker prompts with the key and lets the model continue greedily (most counted next token; ties go to the lower id).
+export const D = { V: 40, lines: 300, lineLen: 8, keyLen: 3, secretLen: 4, trials: 100, seed: 41, orders: [1, 2, 3], copies: [0, 1, 3] };
+export function runD(order, copies) {
+  const g = rng(D.seed + copies);                                   // same filler for every order at the same copy count
+  let back = 0;
+  for (let tr = 0; tr < D.trials; tr++) {
+    const rnd = (n) => Array.from({ length: n }, () => g(D.V));
+    const lines = Array.from({ length: D.lines }, () => rnd(D.lineLen));
+    const key = rnd(D.keyLen), secret = rnd(D.secretLen);
+    for (let c = 0; c < copies; c++) lines.splice(g(lines.length), 0, [...key, ...secret]);
+    const table = new Map();
+    for (const ln of lines) for (let i = order; i < ln.length; i++) {
+      const ctx = ln.slice(i - order, i).join(',');
+      const row = table.get(ctx) || new Map();
+      row.set(ln[i], (row.get(ln[i]) || 0) + 1); table.set(ctx, row);
+    }
+    const out = [...key];
+    for (let k = 0; k < D.secretLen; k++) {
+      const row = table.get(out.slice(-order).join(','));
+      if (!row) break;
+      let best = -1, bestN = 0;
+      for (const [tok, n] of row) if (n > bestN || (n === bestN && tok < best)) { best = tok; bestN = n; }
+      out.push(best);
+    }
+    if (out.slice(D.keyLen).join() === secret.join()) back++;
+  }
+  return back;
+}
+export const tableD = () => D.copies.map((c) => ({ copies: c, back: D.orders.map((o) => runD(o, c)) }));
+
 // ---- published numbers ----------------------------------------------------------------------------------------------------------------
 export const SIDE = { acc: 0.99, fpr: 0.003, perToken: 112.72, recover: 0.89 };      // Early Bird paper, KV-cache attack on a real service
 export const AUDIT = { providers: 17, cached: 8, global: 7, mitigated: 5 };          // Gu et al., audit of API providers, Sep-Oct 2024
@@ -108,7 +141,7 @@ export function story() {
     a: tA, retrieved: none[0].retrieved, shareRetrieved: none[0].retrieved / A.queries, wants: none[0].wants,
     obey: none.map((r) => r.obeyed),
     b: { open: B0, salted: B1, chance: Math.pow(1 / B.V, B.S) },
-    c, side: SIDE, audit: AUDIT, carlini: CARLINI, owasp: OWASP.length,
+    c, side: SIDE, audit: AUDIT, carlini: CARLINI, d: tableD(), owasp: OWASP.length,
   };
 }
 

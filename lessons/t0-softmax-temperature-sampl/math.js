@@ -4,7 +4,7 @@
 import { fmtInt, SOURCES as SC } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const HFV = 'v4.57.0';
 const D = 't0-softmax-temperature-sampl/';
 const LP = D + 'transformers-v4.57.0-logits_process.py', GU = D + 'transformers-v4.57.0-generation-utils.py', CU = D + 'transformers-v4.57.0-configuration_utils.py';
@@ -25,6 +25,10 @@ export const Q = {
   sampleCode: ['probs = nn.functional.softmax(next_token_scores, dim=-1)', GU],
   multinomial: ['next_tokens = torch.multinomial(probs, num_samples=1).squeeze(1)', GU],
   greedyCode: ['next_tokens = torch.argmax(next_token_scores, dim=-1)', GU],
+  tempPos: ['has to be a strictly positive float', LP],
+  warpOnly: ['only applied with sampling strategies', GU],
+  orderT: ['processors.append(TemperatureLogitsWarper(generation_config.temperature))', GU],
+  orderK: ['processors.append( TopKLogitsWarper(top_k=generation_config.top_k, min_tokens_to_keep=min_tokens_to_keep) )', GU],
   order: ['processors.append(TemperatureLogitsWarper(generation_config.temperature)) if generation_config.top_k is not None and generation_config.top_k != 0: processors.append( TopKLogitsWarper(top_k=generation_config.top_k, min_tokens_to_keep=min_tokens_to_keep) ) if generation_config.top_p is not None and generation_config.top_p < 1.0: processors.append( TopPLogitsWarper(', GU],
   defSample: ['self.do_sample = kwargs.pop("do_sample", False)', CU],
   defTemp: ['self.temperature = kwargs.pop("temperature", 1.0)', CU],

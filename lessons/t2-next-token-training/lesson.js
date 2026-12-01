@@ -61,7 +61,7 @@ const steps = [
     body: [
       `<p>Feeding the whole sentence to the model at once is fast, but it has a trap. Attention (lesson 2.4) lets every position read every other position. If the position that must predict <i>${text[2]}</i> could read <i>${text[2]}</i> itself, the task would turn into copying. The course says it for translation: "${say('cheat')}"</p>`,
       `<p>Its fix, in the course's words: "${say('speed')}." Training sees the whole text in one pass, but each position only gets the tokens before it (and itself, as input).</p>`,
-      `<p>At generation time the future does not exist yet, so a model that learned to copy it would have nothing to copy. The mask makes training look like generation.</p>`,
+      `<p>At generation time the future does not exist yet, so a model that learned to copy it would have nothing to copy (our reading). The mask makes training look like generation.</p>`,
     ],
     callout: { kind: 'insight', text: 'The mask is what turns "read the whole text" into "predict from the past only".' },
     changes: [['+', 'each position reads only the past']], metrics: chips('attention', 'who reads whom', 'no copying'),
@@ -86,7 +86,7 @@ const steps = [
   {
     short: 'In the maths', chapter: 'concept', title: 'How the mask enters the attention maths',
     body: [
-      `<p>In attention (lesson 2.4) each position scores every position it may read, and a <b>softmax</b> (lesson 0.5) turns the scores into weights that are positive and add to one. The mask acts on the scores, before the softmax. The original paper masks "${say('illegal')}" by setting them to minus infinity. In Transformers the mask is an extra term added to the scores: ${code('addMask')}</p>`,
+      `<p>In attention (lesson 2.4) each position scores every position it may read, and a <b>softmax</b> (lesson 0.5) turns the scores into weights that are positive and add to one. The mask acts on the scores, before the softmax. The original paper masks "${say('illegal')}" by setting them to minus infinity. In the plain (eager) attention code of Qwen3 in Transformers, the mask is an extra term added to the scores: ${code('addMask')}</p>`,
       `<p>The library's comment on what that term holds: "${say('zeroInf')}" Zero leaves a score as it was; minus infinity (in the code: the smallest number the type can hold) makes the weight of that cell zero after the softmax.</p>`,
       `<p>In our toy (one attention layer, random weights, so no learning): the third token's weights over the first three tokens are ${s.attRow.map(f3).join(', ')}, which add to one, and its weight on every later token is zero. Without the mask the same row spreads about evenly over all ${s.T} tokens.</p>`,
     ],
@@ -99,7 +99,7 @@ const steps = [
     body: [
       `<p>How do you know a model cannot see the future? Change a token and see which outputs move. We ran our toy twice. First we changed the last token (<i>${text[s.T - 1]}</i> to <i>${WORDS[0]}</i>) and took the largest change in the outputs at all earlier positions: ${f4(s.leak.causalLast)} with the mask, ${f4(s.leak.openLast)} without it.</p>`,
       `<p>Second, we changed the token at index ${s.leak.untouched} (<i>${text[s.leak.untouched]}</i> to <i>${WORDS[4]}</i>) and counted outputs that moved: ${s.leak.causalRows} of ${s.T} with the mask (that token and the ones after it), ${s.leak.openRows} of ${s.T} without. The first ${s.leak.untouched} outputs do not depend on it.</p>`,
-      `<p>Third check, the one that justifies one pass: the output at each position of the full pass equals the last output of a pass over just the tokens up to it. The largest difference we found was ${f6(s.prefixDiff)}. So the full pass gives what ${s.T} separate runs would, and this is what the original paper's masking is for: "${say('vaswani')}." Our toy runs on a CPU in double precision; on a GPU in BF16 you should expect rounding noise but no leak.</p>`,
+      `<p>Third check, the one that justifies one pass: the output at each position of the full pass equals the last output of a pass over just the tokens up to it. The largest difference we found was ${f6(s.prefixDiff)}. So the full pass gives what ${s.T} separate runs would, and this is what the original paper's masking is for: "${say('vaswani')}." Our toy runs on a CPU in double precision, so the difference is exactly zero; we did not test a GPU.</p>`,
     ],
     callout: { kind: 'tip', text: 'Use this test on any model you write: change a late token, and no earlier output may move.' },
     changes: [['+', 'a test for leaks']], metrics: chips('a check', 'two runs', `${f4(s.leak.causalLast)} leak with mask`),
@@ -112,7 +112,7 @@ const steps = [
   {
     short: 'The loss', chapter: 'concept', title: 'One loss over every position',
     body: [
-      `<p>The model's output at each position is a score for every token of the vocabulary (the <b>logits</b>). The loss at one position is the cross-entropy (lesson 0.6): minus the log of the chance the model gave to the real next token. The training loss is the average over positions: ${FORMULA.loss}. Transformers calls ${raw(CMD.mean)} with ${code('reduce')} (the mean is the default; the sum is for token-count scaling across accumulated batches, lesson 1.5).</p>`,
+      `<p>The model's output at each position is a score for every token of the vocabulary (the <b>logits</b>). The loss at one position is the cross-entropy (lesson 0.6): minus the log of the chance the model gave to the real next token. The training loss is the average over positions: ${FORMULA.loss}. Transformers calls ${raw(CMD.mean)} in its loss helper with ${code('reduce')} (the mean is the default; when the caller passes a token count, num_items_in_batch, the code sums the losses and divides by that count).</p>`,
       `<p>Our toy's ${s.targets} losses: ${s.losses.map(f4).join(', ')}. Their mean is ${f4(s.meanLoss)}. A model that gave every one of the ${WORDS.length} words equal chance would score ${f4(s.uniform)}, the log of ${WORDS.length}. Our weights are random, so the loss sits near that line: the toy proves the mechanism, not learning.</p>`,
       `<p>Cost: one pass over ${s.T} tokens trains on ${s.targets} examples. Run every prefix on its own and you send ${s.toyNaive} token-passes through the network instead of ${s.T}, ${times(s.toyRatio)} more. At ${fmtInt(s.big.T)} tokens, ${FORMULA.naive}: ${fmtInt(s.big.naive)} against ${fmtInt(s.big.T)}, ${times(s.big.ratio)} (our arithmetic: it counts token-positions through the layers and ignores any caching).</p>`,
     ],

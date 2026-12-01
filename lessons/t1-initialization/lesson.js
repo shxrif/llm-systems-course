@@ -101,7 +101,7 @@ const steps = [
     short: 'Wobble', chapter: 'concept', title: 'A single run wobbles around the prediction',
     body: [
       `<p>The He run is steady for the first layers, then drifts: ${f2(R.he.at(D))} at layer ${D}, against ${f2(R.he.pred(D))} predicted. The same gap shows in Xavier with ReLU. Is the rule wrong? We reran the He case with ${sp.seeds} different seeds (seeds ${SEEDS[0]} to ${SEEDS[SEEDS.length - 1]}) and looked at measured over predicted at layer ${D}.</p>`,
-      `<p>The ratio ran from ${f2(sp.min)} to ${f2(sp.max)}, and was below one in ${sp.below} of ${sp.seeds} runs. So one run is a noisy copy of the prediction, and here it tends to land a little low (our arithmetic, our toy).</p>`,
+      `<p>The ratio ran from ${f2(sp.min)} to ${f2(sp.max)}, and was below one in ${sp.below} of ${sp.seeds} runs. So one run is a noisy copy of the prediction, and here it tends to land low, by as much as a factor of five here (our arithmetic, our toy).</p>`,
       `<p>Our reading: with only ${s.n} numbers per layer, each layer's true factor is a bit off one, and the errors multiply across layers. We did not test other widths, so we cannot say how fast the wobble shrinks. The rule sets the average size, not the exact size of one run.</p>`,
     ],
     callout: { kind: 'tip', text: 'Check the trend over depth, not one number at one layer.' },
@@ -115,7 +115,7 @@ const steps = [
     body: [
       `<p>Real weight matrices change width. The Qwen3-8B config gives a hidden size of ${fmtInt(QWEN.hidden)} and an MLP size of ${fmtInt(QWEN.inter)}. A matrix between them has fan_in ${fmtInt(QWEN.hidden)} and fan_out ${fmtInt(QWEN.inter)} one way, and the reverse the other way (our arithmetic on those two sizes; we did not check which matrix has which shape).</p>`,
       `<p>The Xavier compromise ${raw(FORMULA.stdX)} gives ${f4(q.xav)} for either direction. He with fan_in only (${raw(FORMULA.stdH)}) gives ${f4(q.heIn)} for fan_in ${fmtInt(QWEN.hidden)}. The forward-only linear rule gives ${f4(q.fwd)}. No two of them are more than a factor of two apart, although the two fan counts differ by a factor of three.</p>`,
-      `<p>That is why the choice of fan_in or fan_out matters less than getting the order of magnitude right. The PyTorch doc names the trade: "${say('ptModes')}"</p>`,
+      `<p>Our reading: the choice of fan_in or fan_out matters less than getting the order of magnitude right. The PyTorch doc names the trade: "${say('ptModes')}"</p>`,
     ],
     callout: { kind: 'tip', text: 'Pick fan_in to protect the forward pass, fan_out to protect the backward pass.' },
     changes: [['+', 'std for two different widths']], metrics: chips('Xavier std', f4(q.xav), 'for both ways'),
@@ -127,7 +127,7 @@ const steps = [
     short: 'In practice', chapter: 'concept', title: 'What Qwen3-8B actually does: one flat std',
     body: [
       `<p>The Qwen3-8B config has the line ${raw(say('cfgInit'))}. In the Transformers v4.57.0 code, the default weight setup comes with a comment: "${say('hfStd')}" and it fills each linear weight with "${say('hfNormal')}" (the same std for every layer, whatever its fan_in). Our reading of the code: a Qwen3 model built fresh from this config starts like that, because the Qwen3 file adds no rule of its own. The weights you download are the trained values, not this start.</p>`,
-      `<p>Our arithmetic: with std ${q.std}, n × Var(W) is ${f4(q.nVarUp)} at fan_in ${fmtInt(QWEN.hidden)} and ${f4(q.nVarDown)} at fan_in ${fmtInt(QWEN.inter)}. It would be one at fan_in ${fmtInt(q.widthOne)}. So the flat std lands above one for these widths. Stack ${QWEN.layers} plain linear layers of that kind and the signal would grow by ${sci(q.pile)}.</p>`,
+      `<p>Our arithmetic: with std ${q.std}, n × Var(W) is ${f4(q.nVarUp)} at fan_in ${fmtInt(QWEN.hidden)} and ${f4(q.nVarDown)} at fan_in ${fmtInt(QWEN.inter)}. It would be one at fan_in ${fmtInt(q.widthOne)}. So the flat std lands above one for these widths. Stack ${QWEN.layers} plain linear layers, each with fan_in ${fmtInt(QWEN.hidden)}, and the mean square would grow by ${sci(q.pile)}.</p>`,
       `<p>A real transformer is not a plain stack, so that number is not what happens inside it. Our reading: the flat std works because the rest of the design (normalization layers and skip paths, lesson 1.10) keeps the signal from compounding. We did not test that here, so treat it as a pointer, not a result.</p>`,
     ],
     callout: { kind: 'warn', text: 'A flat std is a shortcut that other parts of the design have to support.' },

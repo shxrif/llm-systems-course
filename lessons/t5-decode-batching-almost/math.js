@@ -8,7 +8,7 @@ import { story as batchStory, VLLM as VB } from '../batching/math.js';
 import { CTX, CHAT } from '../specdec/math.js';
 
 export { fmtInt, CTX, CHAT };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 export const M = MODELS['qwen3-8b'], G = GPUS['h100-sxm'];
 export const BW = parseFloat(G.bandwidthTBs) * 1e12;               // bytes per second (H100 SXM page: 3.35 TB/s)
@@ -16,7 +16,7 @@ export const PER_TOK = bytesPerToken(M, KV_DTYPES.bf16.bytes);     // bytes of K
 export const LONG = 8192;                                          // a long chat, for the "longer chats" table
 export const SWEEP = [1, 8, 32, 128, 512];                         // batch sizes in the tables
 
-// Sarathi-Serve's own numbers (LLaMA2-70B linear layers on four A100s; its text says A100 and tensor parallel).
+// Sarathi-Serve's own numbers (LLaMA2-70B linear layers on A100s at higher tensor parallel degrees; the text gives no GPU count for this figure).
 export const SARATHI = { theory: 200, observedLow: 500, observedHigh: 600 };
 
 // The step: B chats each add one token. The floor is the longer of the maths and the reading (weights, every chat's cache).
@@ -161,8 +161,8 @@ export function quiz() {
     { q: 'At about what batch size does the step floor double for these chats?',
       a: `Rule of thumb: ${FORMULA.double}. Searching our floor gives ${fmtInt(s.doubles)} chats here. Chats of ${fmtInt(s.longChat.ctx)} tokens double it at ${s.longChat.doubles}.` },
     { q: 'Sarathi-Serve expected the switch to compute-bound earlier than it saw it. What does that say about our floors?',
-      a: `The floor leaves out fixed overheads. Sarathi-Serve expected the switch near ${SARATHI.theory} tokens on A100s and saw it at ${SARATHI.observedLow} to ${SARATHI.observedHigh} (LLaMA2-70B, four A100s, their text). Measure on your own setup.` },
-    { q: `vLLM ${VERSION} allows ${fmtInt(s.cap)} sequences per step on an H100. Is that the limit for ${s.m.name} chats of ${fmtInt(s.ctx)} tokens?`,
+      a: `The floor leaves out fixed overheads. Sarathi-Serve expected the switch near ${SARATHI.theory} tokens on A100s and saw it at ${SARATHI.observedLow} to ${SARATHI.observedHigh} (LLaMA2-70B linear layers, A100s with higher tensor parallel degrees, their text). Measure on your own setup.` },
+    { q: `vLLM ${VERSION} defaults to ${fmtInt(s.cap)} sequences per step on H100-class GPUs. Is that the limit for ${s.m.name} chats of ${fmtInt(s.ctx)} tokens?`,
       a: `No. The KV pool holds ${fmtInt(s.fit)} such chats (${EXPR.pool}, rounded down), so memory ends the batch first (our arithmetic with lesson 5.8's pool).` },
   ];
 }

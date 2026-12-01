@@ -203,9 +203,9 @@ let stMemo = null;
 export function story() {
   if (stMemo) return stMemo;
   const noiseRows = NOISE.tokens.map((n) => ({ n, b: noise(undefined, undefined, undefined, n), slow: 1 / noise(undefined, undefined, undefined, n) }));
-  const ex = example(), d = demo(), t = STEP_MS.map(timing), mv = move(), mem = memory(), k = kernels(), nc = nccl();
+  const ex = example(), d = demo(), t = STEP_MS.map(timing), mv = move(), mem = memory(), k = kernels(), nc = nccl(), ms = megascale();
   return (stMemo = {
-    noise: noiseRows, ex, d, time: t, auto: AUTO.map(([E, ep]) => ({ E, ep, r: autoRedundant(E, ep), per: (E + autoRedundant(E, ep)) / ep })), move: mv, mem, k, nc,
+    noise: noiseRows, ex, d, time: t, auto: AUTO.map(([E, ep]) => ({ E, ep, r: autoRedundant(E, ep), per: (E + autoRedundant(E, ep)) / ep })), move: mv, mem, k, nc, ms,
     gibDoc: DOC_SLOT_GB, glossary: { logical: 256, redundant: 32, physical: 288, ranks: 32, local: 9 }, v3: { redundant: 32, own: 8, interval: DS_MINUTES },
     nodeLoads: ex[0].nodes.map((nd) => nd.logicals.reduce((a, l) => a + ex[0].w[l], 0)),
     ncclTrend: { out: nc.map((r) => r.out[1]), itl: nc.map((r) => r.itl[1]) },
@@ -220,6 +220,13 @@ export const ms = (x, d = 2) => `${x.toFixed(d)} ms`;
 export const sec = (x, d = 2) => `${x.toFixed(d)} s`;
 export const gb = (b, d = 2) => `${(b / 1e9).toFixed(d)} GB`;
 export const mb = (b, d = 2) => `${(b / 1e6).toFixed(d)} MB`;
+// ---- Attention/FFN split (MegaScale-Infer, arXiv 2504.02263). Their worked example and their micro-batch rule, run on their numbers. -----
+// ratios = communication time / compute time: assumed by us (one below one half, one above), not measured. gain: the paper's abstract.
+export const MSI = { model: 'Mixtral 8x22B', gpu: 'A100', flopsT: 312, bwTBs: 2, topK: 2, experts: 8, ratios: [0.4, 0.8], gain: 1.9, tbtMs: 150 };
+export function megascale() {
+  const b = MSI.flopsT / MSI.bwTBs, util = MSI.topK / MSI.experts, need = MSI.experts / MSI.topK;
+  return { b, perExpert: b * util, util, need, group: b * need, micro: MSI.ratios.map((r) => ({ r, m: Math.ceil(2 * (1 + r)) })) };
+}
 export const times = (x, d = 2) => `${x.toFixed(d)}×`;
 export const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
 export const f2 = (x) => x.toFixed(2);
@@ -236,6 +243,7 @@ export const FORMULA = { balanced: 'balancedness = average load ÷ maximum load'
 export const EXPR = {
   slot: `${moeLayers(MODELS.v3)} MoE layers × ${(expertBytes(MODELS.v3) / 1e6).toFixed(2)} MB`,
   glossary: `256 + 32 = 288 physical experts, 288 ÷ 32 ranks = 9 per rank`,
+  msMicro: 'micro-batches ≥ 2 × (1 + network time ÷ compute time)',
   dispatchTime: `${KERN.dispatchMs.sglang} ms × ${KERN.layers} layers`,
 };
 
@@ -243,6 +251,7 @@ export const EXPR = {
 const MO = 'moe/', MG = 'multigpu/';
 const V3 = MO + 'arxiv-2412.19437.txt', EPR = MO + 'EPLB-README-d52c72d.md', TR4 = MO + 'trtllm-blog4-scaling-ep-part1.txt', TR8 = MO + 'trtllm-blog8-scaling-ep-part2.txt', SG = MO + 'lmsys-blog-2025-05-05-large-scale-ep.txt';
 const VEP = MO + 'vllm-v0.34.0-docs-serving-expert_parallel_deployment.md', VST = MO + 'vllm-v0.34.0-vllm-distributed-eplb-eplb_state.py', VCFG = MG + 'vllm-v0.34.0-vllm-config-parallel.py';
+const MS = 'eplb/megascale.txt', MSA = 'eplb/megascale-abs.txt';
 const DEP = MO + 'DeepEP-README-f6aa38f.md', NC = MO + 'arxiv-2603.13606.txt', NCA = MO + 'arxiv-2603.13606-abs.txt', ULT = MO + 'arxiv-2606.04101-abs.txt';
 export const Q = {
   trtSetup: ['all the analyses below are done with the DeepSeek R1 model, on 32 GB200 GPUs', TR4],
@@ -334,6 +343,16 @@ export const Q = {
   epochLat: ['LL128 protocol for an all-reduce has a base latency of 30 microseconds on a DGX H100 machine', MG + 'epoch-inference-economics.txt'],
   dgxNic: ['Each card provides the following speeds: InfiniBand (default): Up to 400Gbps', MG + 'nvidia-dgx-h100-user-guide-intro.txt'],
   jaxLinks: ['H100s have about 450GB/s of egress bandwidth each in the NVLink domain, and each node has 400GB/s of egress bandwidth into the IB network.', MG + 'jax-scaling-book-gpus.txt'],
+  msSparse: ['its sparsely activated architecture shifts feed-forward networks (FFNs) from being compute-intensive to memory-intensive during inference', MSA],
+  msA100: ['Assume that we use NVIDIA A100-SXM-80GB GPUs, which have a computational power of 312 TFLOPS and memory bandwidth of 2 TB/s', MS],
+  msSplit: ['MegaScale-Infer disaggregates attention and FFN modules within each model layer, enabling independent scaling, tailored parallelism strategies, and heterogeneous deployment for both modules.', MSA],
+  msAgg: ['MegaScale-Infer aggregates batched requests from multiple attention modules, which increases the FFN batch size.', MS],
+  msIdle: ['disaggregating these two components introduces idle periods.', MS],
+  msPing: ['we split a batch of requests into m micro-batches, creating a ping-pong pipeline between the attention nodes and expert nodes.', MS],
+  msMN: ['replacing the traditional All-to-All communication used in each MoE layer.', MS],
+  msGain: ['achieves up to 1.90x higher per-GPU throughput than state-of-the-art solutions.', MSA],
+  msCluster: ['The first cluster consists of eight nodes, each equipped with eight NVIDIA 80GB Ampere GPUs', MS],
+  msTbt: ['we set the TBT requirement to 150 milliseconds.', MS],
 };
 export const say = (k) => Q[k][0];
 
@@ -344,6 +363,7 @@ export const SOURCES = {
   deepep: { label: 'deepseek-ai/DeepEP README (commit f6aa38fe, 21 Oct 2026)', url: 'https://github.com/deepseek-ai/DeepEP' },
   ncclep: { label: 'NCCL EP: Towards a Unified Expert Parallel Communication API for NCCL (arXiv 2603.13606, v3)', url: 'https://arxiv.org/abs/2603.13606' },
   ncclext: { label: 'NVIDIA/nccl-extensions: where NCCL EP is now developed (README)', url: 'https://github.com/NVIDIA/nccl-extensions' },
+  megascale: { label: 'MegaScale-Infer: Serving Mixture-of-Experts at Scale with Disaggregated Expert Parallelism (arXiv 2504.02263)', url: 'https://arxiv.org/abs/2504.02263' },
   ultraep: { label: 'UltraEP (arXiv 2606.04101), abstract only', url: 'https://arxiv.org/abs/2606.04101' },
   uccl: { label: 'uccl-project/uccl: UCCL-EP README (commit 004d4ce3)', url: 'https://github.com/uccl-project/uccl' },
   trt4: { label: 'TensorRT-LLM tech blog 4: Scaling expert parallelism, part 1 (live page)', url: 'https://nvidia.github.io/TensorRT-LLM/blogs/tech_blog/blog4_Scaling_Expert_Parallelism_in_TensorRT-LLM.html' },
@@ -368,6 +388,7 @@ export const WORK = {
     { want: 'Choose how many redundant experts to keep.', do: 'Leave `num_redundant_experts` unset to get the smallest value that divides evenly, or set it on purpose; remember it counts experts over the whole group, not per GPU.', check: 'Work out the memory of one redundant slot for your model and precision, and subtract it from your cache budget before you commit.' },
     { want: 'Match the re-plan rate to your traffic.', do: 'Set `window_size` and `step_interval` so the window covers a stretch where your hot experts stay hot, using your own step time.', check: 'Replay a traffic mix that changes halfway and watch balancedness fall after the change and recover after the next re-plan.' },
     { want: 'Pick an all-to-all backend.', do: 'Choose the backend your engine release supports for your hardware and pin the library version your engine pins; high-throughput suits prefill, low-latency suits decode.', check: 'Run the engine own import check for the library on a test node before a launch, because class names changed between library versions.' },
+    { want: 'Judge whether splitting attention from the expert layers could help.', do: 'From your GPU compute speed and memory speed and your model expert counts, work out how many tokens one expert sees in a decode step, and compare with the batch your decode really reaches.', check: 'If your experts already see a full batch, the split has little to fix. Write down the GPU, the model and the batch you used.' },
     { want: 'Judge a new communication library.', do: 'Read its end-to-end table, not only its abstract, and compare the same engine, model, batch and GPU count.', check: 'If the table and the summary disagree, trust the table and say which numbers you used.' },
   ],
 };
@@ -376,6 +397,7 @@ export const DEEPER = [
   { title: 'DeepSeek EPLB (README and eplb.py)', url: SOURCES.eplb.url, why: 'The whole balancing algorithm in one short file, with the worked example this lesson walks through.' },
   { title: 'DeepSeek-V3 Technical Report, section 3.4', url: SOURCES.v3.url, why: 'The original description of redundant experts, how often to adjust them and how prefill and decode differ.' },
   { title: 'TensorRT-LLM tech blogs 4 and 8', url: SOURCES.trt4.url, why: 'Measured imbalance on real datasets, the two ways to move weights and the memory-system traps of doing it while serving.' },
+  { title: 'MegaScale-Infer paper (arXiv 2504.02263)', url: SOURCES.megascale.url, why: 'The attention and expert split, the ping-pong pipeline and the library for traffic between the two, with the setup behind each measured gain.' },
   { title: 'NCCL EP paper (arXiv 2603.13606)', url: SOURCES.ncclep.url, why: 'A library built on the collective stack itself, with its own table against DeepEP to read next to its summary.' },
   { title: 'DeepEP README', url: SOURCES.deepep.url, why: 'The kernel library, its release notes on the new buffer names and the weight-prefetch calls for redundant experts.' },
 ];

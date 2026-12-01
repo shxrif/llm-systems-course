@@ -23,7 +23,7 @@ const steps = [
   {
     short: 'The ask', chapter: 'problem', title: 'A model reads from a list fixed in advance',
     body: [
-      `<p>A language model does not read letters. It reads <b>tokens</b>: pieces of text, each one an entry in a list (the <b>vocabulary</b>) that is fixed before training starts. Every question about cost, speed and odd behaviour in the next lessons starts from how that list was made.</p>`,
+      `<p>A language model does not read letters. It reads <b>tokens</b>: pieces of text, each one an entry in a list (the <b>vocabulary</b>) that is fixed before training starts. The next lessons on token cost start from how that list was made.</p>`,
       `<p>Two easy lists fail. One entry per whole word makes the list huge and has nothing for a word it never saw. One entry per letter never fails, but every sentence becomes very long. <b>Byte pair encoding</b> (BPE) sits between: it lets the text itself decide which pieces deserve an entry. It began as a way to squeeze files: it is "${say('gage')}"</p>`,
       `<p>Our question: what does the merge loop learn, and why does the <i>order</i> of what it learns define the tokenizer? We follow a tiny corpus from the Hugging Face course: ${raw(say('hfCorpus'))}, each word with how often it appears. Written letter by letter it takes ${fmtInt(h.start)} symbols. Three merges will cut that to ${fmtInt(h.end)}.</p>`,
     ],
@@ -118,7 +118,7 @@ const steps = [
     short: 'Bytes', chapter: 'concept', title: 'Bytes as the base: no unknown token',
     body: [
       `<p>With letters as the base, our ${raw(ORDER_WORDS[1])} had no entry for its first letter and became ${raw('[UNK]')}. A comment in GPT-2's code states the cost: "${say('gpt2Unk')}"</p>`,
-      `<p>Their fix, as the course explains: "${say('hfBytes')}" This is <b>byte-level BPE</b>. A byte is one of ${fmtInt(QW.bytes)} values, and any text in any language is a list of bytes. The merge loop is the same; only the base changes.</p>`,
+      `<p>The GPT-2 and RoBERTa tokenizers avoid this, as the course explains: "${say('hfBytes')}" This is <b>byte-level BPE</b>. A byte is one of ${fmtInt(QW.bytes)} values, and any text in any language is a list of bytes. The merge loop is the same; only the base changes.</p>`,
       `<p>The saved GPT-2 code maps each byte to a printable letter so the files stay readable. The space byte becomes ${raw(byteSymbol(SPACE))}, which is why you will see it at the front of words in a merge file.</p>`,
     ],
     callout: { kind: 'tip', text: 'Byte base: every text can be written, so there is nothing unknown.' },
@@ -146,7 +146,7 @@ const steps = [
     short: 'Real words', chapter: 'concept', title: 'What the real list does to words',
     body: [
       `<p>We ran the GPT-2 replay loop on one word at a time with the saved Qwen3-8B merges (our run; the real tokenizer first cuts text into words with a rule we did not save, so we test single words with their leading space). Results: ${q.wordRows.map((r) => `${raw(r.w)} gives ${fmtInt(r.n)} ${pieceWord(r.n)}`).join('; ')}.</p>`,
-      `<p>The pieces of the long word are ${q.wordRows[3].t.map((p) => raw(p)).join(', ')}. A frequent word has one entry; a rare one falls back to shorter pieces that were frequent elsewhere. Nothing is unknown, and nothing is split by meaning: the pieces follow counts, not grammar.</p>`,
+      `<p>The pieces of the long word are ${q.wordRows[3].t.map((p) => raw(p)).join(', ')}. In these four words, the frequent one has one entry and the rarer ones fall back to shorter pieces. Our reading: the pieces follow counts, not grammar. Ġtoken + ization looks like a stem and an ending, but Ġunh + appiness does not. Nothing is unknown.</p>`,
     ],
     callout: { kind: 'insight', text: 'Frequent words stay whole; rare words fall apart into frequent pieces.' },
     changes: [['~', 'pieces follow counts, not meaning']], metrics: chips('the merge list', 'one word', `${fmtInt(q.wordRows[0].n)} to ${fmtInt(q.wordRows[3].n)} pieces`),

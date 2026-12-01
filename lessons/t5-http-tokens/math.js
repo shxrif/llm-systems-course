@@ -6,7 +6,7 @@ import { REQ, BLOCK, M } from '../request-path/math.js';
 import { story as story528 } from '../drafting2/math.js';
 
 export { fmtInt, REQ, BLOCK };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 
 // ---- the chat template (Qwen3-8B's own, in tokenizer_config.json) ---------------------------------------------------------
@@ -178,7 +178,7 @@ export function quiz() {
   const s = story(), c = s.cancel[1];
   return [
     { q: 'Why does the engine need the chat template and not just the user\'s words?',
-      a: `The model was trained on text with role markers. The template writes them: for our two messages it adds ${s.markers} special markers (${s.starts} starts and ${s.ends} ends) and ends with the start of the assistant's turn, so the model knows it is its turn to write.` },
+      a: `The model expects its prompt as one string with role markers. The template writes them: for our two messages it adds ${s.markers} special markers (${s.starts} starts and ${s.ends} ends) and ends with the start of the assistant's turn, so the model knows it is its turn to write.` },
     { q: 'How does the model know when to stop?',
       a: `It writes the end-of-turn token, ${CMD.endTok}, which the tokenizer config names as the end token (id ${fmtInt(SPECIAL.imEnd)}). The scheduler checks each new token against it.` },
     { q: `Streaming does not make decoding faster. What does it change for our ${s.O}-token reply?`,

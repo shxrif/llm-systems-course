@@ -4,7 +4,7 @@
 import { fmtInt } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't0-gradients/';
 const RUD = D + 'ruder-gradient-descent-1609.04747.txt', BAY = D + 'baydin2015-autodiff-survey-1502.05767.txt', PT = D + 'pytorch-2.9-autograd-mechanics.txt';
 
@@ -131,7 +131,7 @@ export function quiz() {
     { q: 'What goes wrong with a learning rate that is too big?',
       a: `The steps overshoot and the loss can grow. In our toy the largest steady learning rate is 2 / ${s.curv} = ${s.limit}; at ${LRS[3]} the loss after ${STEPS} steps is ${f2(s.runs[3].end)}, against ${f2(s.runs[1].end)} at ${LRS[1]}.` },
     { q: 'Why not get the gradient by nudging every knob and re-measuring the loss?',
-      a: `It needs a fresh loss evaluation per nudge: with central differences ${s.evalsToy} evaluations for our toy and ${fmtInt(s.evalsQwen)} for Qwen3-8B, each a full forward pass. Backpropagation gets all of them from one backward pass, at a small constant factor of the forward cost.` },
+      a: `It needs a fresh loss evaluation per nudge: with central differences ${s.evalsToy} evaluations for our toy and ${fmtInt(s.evalsQwen)} for Qwen3-8B, each a full forward pass. Backpropagation gets all of them from one backward pass, at a small constant factor of the cost of the original computation.` },
     { q: 'Does following the gradient always find the best answer?',
       a: `No. The guarantee covers convex surfaces only; on a non-convex surface it reaches a local minimum. Our bowl has one low point, so there it works; a real loss is not a bowl.` },
   ];

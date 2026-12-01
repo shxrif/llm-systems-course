@@ -5,7 +5,7 @@ import { fmtInt, SOURCES as SC, bytesPerToken, KV_DTYPES } from '../chunking/mat
 import { M, CTX } from '../specdec/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 
 // ---- the running example: Qwen3-8B (the model of lessons 2.1 to 2.3 and of Track 5) ---------------------------------------
 // All five numbers are in config.json; the test reads them from the saved file.

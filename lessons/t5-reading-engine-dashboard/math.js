@@ -6,7 +6,7 @@ import { M, G } from '../specdec/math.js';
 import { floors } from '../t5-clocks-request/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 export const RNG = { mul: 48271, mod: 2147483647 };   // Park-Miller, the same in the Python cell
 
@@ -163,6 +163,7 @@ export const Q = {
   bucketName: ['`vllm:e2e_request_latency_seconds_bucket` - End to end request latency measured in seconds.', HD],
   totalName: ['`vllm:generation_tokens_total` (Counter) - Total number of generated tokens.', HD],
   swapDoc: ['`vllm:num_requests_running` (also, `_swapped` and `_waiting`)', HD],
+  swapLegacy: ['a "swapped" preemption mode that is no longer relevant in v1', HD],
   hq: ['calculates the φ-quantile (0 ≤ φ ≤ 1) from a classic histogram or from a native histogram.', PQ],
   rateDoc: ['calculates the per-second average rate of increase of the time series in the range vector.', PQ],
   bucketErr: ['you control the error in the dimension of the observed value, via choosing the appropriate bucket layout', D + 'prometheus-practices-histograms.txt'],
@@ -215,7 +216,7 @@ export function quiz() {
   return [
     { q: 'Users say the first token is slow. Which two server numbers split that delay, and what do they mean?',
       a: `${FORMULA.ttft}. The queue part is the time from joining the waiting line to the first scheduling; the prefill part runs from there to the first token. In our toy the 99th percentile TTFT was ${ms(b.queue.ttft, 0)} with a queue part of ${ms(b.queue.queue, 0)} (too many users) and ${ms(b.prefill.ttft, 0)} with a prefill part of ${ms(b.prefill.prefill, 0)} (huge prompts).` },
-    { q: 'The median gap between tokens is up, but the 99th percentile is not much worse than before. Which trouble is it?',
+    { q: 'The median gap between tokens is well above the floor step. Which trouble is it, and how does it differ from a high tail with a normal median?',
       a: `Slow decode steps: every step takes longer because more chats run or contexts are long. In our toy the median gap was ${ms(b.decode.itl50)} against a floor of ${ms(s.stepMs)} (${times(s.decodeSlow)}). A normal median with a high 99th percentile instead points to rare long steps, such as prompt chunks: ${ms(b.prefill.itl50)} median and ${ms(b.prefill.itl)} at the 99th percentile.` },
     { q: 'TTFT is high and the queue part is the biggest. How do you tell "too many users" from "KV memory full"?',
       a: `Read the KV usage and the preemption count. In our toy with too many users, ${fmtInt(b.queue.maxW)} requests waited while ${fmtInt(b.queue.maxR)} ran (the cap) and KV use peaked at ${pct(b.queue.kv)}, with ${fmtInt(b.queue.preempt)} preemptions. With a small pool, KV use hit ${pct(b.memory.kv)} and there were ${fmtInt(b.memory.preempt)} preemptions with only ${fmtInt(b.memory.maxR)} running. The queue part looks alike; the cause does not.` },

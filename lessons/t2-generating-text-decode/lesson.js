@@ -98,7 +98,7 @@ const steps = [
   {
     short: 'What is stored', chapter: 'concept', title: 'What the cache holds, and how big it is',
     body: [
-      `<p>The cache holds one key and one value for every token, in every layer: "${say('perLayer')}" Its tensors "${say('shape')}" The simplest cache grows by gluing the new rows on at the end: <code>${esc(say('growCat'))}</code>, and the Qwen3 attention code calls it once per layer: ${code('qwenUpdate')}</p>`,
+      `<p>The cache holds one key and one value for every token, in every layer: "${say('perLayer')}" The shape of the cache tensors, in its words: "${say('shape')}" The simplest cache grows by gluing the new rows on at the end: <code>${esc(say('growCat'))}</code>, and the Qwen3 attention code calls it once per layer: ${code('qwenUpdate')}</p>`,
       `<p>Qwen3-8B's config gives the sizes: ${fmtInt(s.layers)} layers, ${fmtInt(s.kvHeads)} key-value heads, ${fmtInt(s.headDim)} numbers per head. In BF16 (two bytes a number) one token adds ${EXPR.perToken}, about ${fmtKB(s.per)} (formula: ${FORMULA.perToken}). Lesson 5.7 does this sum in full and shows how the layout changes it.</p>`,
       `<p>Our chat ends with ${fmtInt(s.endCacheTokens)} tokens in its cache: ${fmtMB(s.endCache)}.</p>`,
     ],
@@ -159,8 +159,8 @@ const steps = [
     short: 'Stopping', chapter: 'concept', title: 'When the loop stops',
     body: [
       `<p>The loop ends when the text is finished. Two common reasons: the model writes its end token, whose id is ${raw(CMD.eos)} in the model's config (${fmtInt(s.eos)} for Qwen3-8B), or the reply reaches the cap you set, ${raw(CMD.maxTokens)} in a serving request. The code line seen before, "${say('stopping')}", is where the rules are checked.</p>`,
-      `<p>A reply cut by the cap has not finished its thought. A serving reply says which reason applied; read it before you use the text (lesson 5.29 shows a case where it matters).</p>`,
-      `<p>The cache is on by default: Qwen3-8B's config has ${raw(CMD.useCache)} set to true. You do not write the cache code in <code>generate</code>; the engine does. When you write your own loop, you keep it, pass only the new token, and tell the model how long the text is so far.</p>`,
+      `<p>A reply cut by the cap has not finished its thought. Our reading: check whether your engine reports which reason applied, and read it before you use the text (lesson 5.29 shows a case where it matters).</p>`,
+      `<p>The cache is on by default: Qwen3-8B's config has ${raw(CMD.useCache)} set to true. When you call <code>generate</code> you do not write the cache code; the library keeps it for you. When you write your own loop, you keep it, pass only the new token, and tell the model how long the text is so far.</p>`,
     ],
     callout: { kind: 'tip', text: 'Check why a reply stopped: its own end token, or your cap.' },
     changes: [['+', 'two stop reasons']], metrics: chips('stop check', 'one check per step', 'finished or cut'),

@@ -269,12 +269,17 @@ export const Q = {
   llPrompt: ["Re-use KV cache from a previous request if possible. This way the common prefix does not have to be re-processed, only the suffix that differs between the requests.", "engines/llama.cpp-v1.0.0-tools-server-README.md"],
   llSlot: ["how much the prompt of a request must match the prompt of a slot in order to use that slot (default: 0.10, 0.0 = disabled)", "engines/llama.cpp-v1.0.0-tools-server-README.md"],
   paShared: ["reserving a set of physical blocks for a set of predefined shared prefixes by the LLM service provider, as how OS handles shared library across processes.", "pagedattention-2309.06180.html"],
+  mmHash: ["vLLM normally hashes each media item by content to enable caching across requests.", "prefix/vllm-multimodal-inputs-latest-2026-12-01.html"],
+  mmShare: ["Requests that use the same UUID can share cached processor and encoder outputs when the rest of the cache key also matches and the entry is still cached.", "prefix/vllm-multimodal-inputs-latest-2026-12-01.html"],
+  mmNoCheck: ["vLLM does not check a provided UUID against the media.", "prefix/vllm-multimodal-inputs-latest-2026-12-01.html"],
+  mmPrune: ["vLLM can prune video tokens after the vision encoder to reduce prefill time and KV cache usage, at some cost in accuracy.", "prefix/vllm-multimodal-inputs-latest-2026-12-01.html"],
 };
 export const say = (k) => Q[k][0];
 
 import { SOURCES as C } from '../chunking/math.js';
 const GH = 'https://github.com/vllm-project/vllm/blob/v0.34.0/';
 export const SOURCES = {
+  vllmMultimodal: { label: 'vLLM docs (latest, saved 1 Dec 2026): features/multimodal_inputs (cached inputs, content hashing, UUIDs, video token pruning)', url: 'https://docs.vllm.ai/en/latest/features/multimodal_inputs/' },
   vllmDesign: { label: `vLLM ${VERSION} docs: design/prefix_caching (the hash chain, full blocks only, touch, the free queue, eviction, cache salts, hash choices, a worked example)`, url: 'https://docs.vllm.ai/en/v0.34.0/design/prefix_caching/' },
   vllmApc: { label: `vLLM ${VERSION} docs: features/automatic_prefix_caching.md (what it saves, its limits, example workloads)`, url: GH + 'docs/features/automatic_prefix_caching.md' },
   vllmKvUtils: { label: `vLLM ${VERSION}: v1/core/kv_cache_utils.py (block hashes, the first block's seed, extra keys, where hits can land)`, url: GH + 'vllm/v1/core/kv_cache_utils.py' },
@@ -317,6 +322,7 @@ export const WORK = {
 
 // "Go deeper": where to read further (each url is also in SOURCES; code pointers are file:line in the v0.34.0 tag).
 export const DEEPER = [
+  { title: 'vLLM docs (latest): Multimodal Inputs', url: SOURCES.vllmMultimodal.url, why: 'The cached-inputs section: how an image is hashed, what the key holds, and the warning about stable IDs. It is the latest docs, not the version this lesson follows.' },
   { title: `vLLM ${VERSION} design doc: Automatic Prefix Caching`, url: SOURCES.vllmDesign.url, why: 'The hash chain, touching and freeing blocks, and a worked example with tiny blocks that walks through every rule in this lesson.' },
   { title: `vLLM ${VERSION} code: v1/core/kv_cache_utils.py`, url: SOURCES.vllmKvUtils.url, why: 'Where the hashes are made: `kv_cache_utils.py:703` makes each hash (`hash_block_tokens`), `kv_cache_utils.py:633` the extra keys and `kv_cache_utils.py:150` the first block\'s seed.' },
   { title: `vLLM ${VERSION} code: v1/core/block_pool.py`, url: SOURCES.vllmBlockPool.url, why: 'What happens to a block: `block_pool.py:175` looks it up (`get_cached_block`), `block_pool.py:774` touches it, `block_pool.py:798` frees it and `block_pool.py:751` evicts it.' },

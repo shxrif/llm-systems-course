@@ -5,7 +5,7 @@
 import { data, DATA, INIT, pm } from '../t1-gradient-bugs/math.js';
 
 export { DATA, INIT, pm };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't1-reading-curves-first/';
 const HF = D + 'hf-llm-course-ch8-4-debugging-training-pipeline.mdx', PALM = D + 'arxiv-2204.02311-palm.txt', CLIPF = D + 'pytorch-2.9-clip_grad_norm.txt';
 const SMOL = 't1-warmup-schedules/smol-training-playbook.txt';
@@ -22,7 +22,7 @@ export const Q = {
   oneThing: ['Change one thing at a time. Keep everything else identical between experiments.', SMOL],
   interact: ['Some changes can interact with each other in unexpected ways, so you want to assess the individual contribution of each change first', SMOL],
   logMetrics: ['training loss, gradient norm, node health', SMOL],
-  totalNorm: ['This function is equivalent to torch.nn.utils.get_total_norm() followed by torch.nn.utils.clip_grads_with_norm_() with the total_norm returned by get_total_norm', CLIPF],
+  totalRet: ['Total norm of the parameter gradients (viewed as a single vector).', CLIPF],
   oneVector: ['as if the norms of the individual gradients were concatenated into a single vector.', CLIPF],
   inPlace: ['Gradients are modified in-place.', CLIPF],
   palmClip: ['We use global norm gradient clipping ( Pascanu et al. (2012) ) with a value of 1.0 for all models.', PALM],
@@ -200,10 +200,10 @@ export function quiz() {
     { q: 'The loss is flat at a high value and the gradient norm is near zero. Is it the LR?',
       a: `Probably not. A near-zero gradient means the weights sit at the bottom of the problem as framed. In our toy with wrong labels the loss stopped at ${f2(s.wrongL)} while the healthy run reached ${f4(s.base)}. Raising the LR would not help; check the data, labels and model (our reading).` },
     { q: 'Why try the one-batch test before a long run?',
-      a: `If the setup cannot fit a few rows, the full run cannot succeed. In our toy, ${BATCH} rows with right labels reached loss ${f4(s.batch.ok.rec[BATCH_STEPS].L)}; with wrong labels, ${f4(s.batch.wrong.rec[BATCH_STEPS].L)}. One row with wrong labels also reached ${f4(s.single.rec[BATCH_STEPS].L)}, so the batch needs several rows. The HF course: "${say('noFit')}"` },
+      a: `If the setup cannot fit a few rows, something is wrong with the labels, the loss or the model, and the full run will not fix it. In our toy, ${BATCH} rows with right labels reached loss ${f4(s.batch.ok.rec[BATCH_STEPS].L)}; with wrong labels, ${f4(s.batch.wrong.rec[BATCH_STEPS].L)}. One row with wrong labels also reached ${f4(s.single.rec[BATCH_STEPS].L)}, so the batch needs several rows. The HF course: "${say('noFit')}"` },
     { q: 'Your run has two bugs: an LR that is too big and wrong labels. You fix the LR first. What do you see?',
       a: `The loss now falls and then stops at ${f2(s.fixLr.rec[STEPS].L)} with a norm of ${f4(s.fixLr.rec[STEPS].gn)}: the signature of a wrong problem. Each change showed one effect, which is why you change one thing at a time. The Smol Playbook: "${say('oneThing')}"` },
     { q: 'Gradient clipping is on and the loss still spikes in a very large run. What does that tell you?',
-      a: `Clipping is a limit on the step, not a cure. PaLM's authors saw spikes about twenty times with clipping on, restarted about a hundred steps before a spike and skipped batches. They also found that the same batches from an earlier checkpoint did not spike (lesson 1.13 covers guards against spikes).` },
+      a: `Clipping is a limit on the step, not a cure. For PaLM's largest model the authors saw spikes about twenty times with clipping on, restarted about a hundred steps before a spike and skipped batches. They also found that the same batches from an earlier checkpoint did not spike (lesson 1.13 covers guards against spikes).` },
   ];
 }

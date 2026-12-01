@@ -2,7 +2,7 @@
 // (tests/check-t10-serving-rag.mjs fails if one is).
 import {
   story, quiz, say, EXPR, FORMULA, RAG, EMB, TOY, LITM, STALE, VERSION, BW_TBS, FLOAT_BYTES, PER_TOK, BLOCK,
-  SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMs, fmtUs, fmtGB, fmtMB, times, pct, pts,
+  SOURCES, CHECKED, WORK, DEEPER, LONG, fmtInt, fmtMs, fmtUs, fmtGB, fmtMB, times, pct, pts,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -166,6 +166,34 @@ const steps = [
     ], 'quality fails quietly'),
   },
   {
+    short: 'Score', chapter: 'concept', title: 'Score search and answer apart',
+    body: [
+      `<p>A wrong answer has two possible causes: search did not bring the right chunk, or the reader had it and still answered badly. One score for the whole system cannot tell them apart. Measure each half on its own. <b>Retriever recall</b> here means: for how many test questions is the right chunk in the prompt. <b>Reader accuracy</b> means: how many answers are right. Liu et al. report both for a retriever and reader setup: ${code('litmReader')} They saw this: ${code('litmSaturate')}</p>`,
+      `<p>They also give two reference runs. ${code('litmClosed')} ${code('litmOracle')} For GPT-3.5-Turbo on their multi-document NaturalQuestions-Open test (${LITM.year}), closed-book scored ${pct(LITM.closed, 1)} and oracle ${pct(LITM.oracle, 1)}. Those are their model and their questions, not ours. Our reading: the same trick works for any bot. Run your questions with no chunks, then with the right chunk handed over. Your real runs should land between those two. If they land near the oracle, search is fine and your gain is in the prompt or the model. If they land near closed-book, the chunks are not arriving or not used.</p>`,
+      `<p>A third check asks whether the answer stays inside the chunks it was given. That needs a judge of its own, a person or a model. We did not open a source that defines a standard score for it, so we name none here. A simple version by hand: read the answers and mark each claim as in the chunks or not.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Score the right chunk in the prompt and the right answer as two separate numbers.' },
+    changes: [['+', 'two scores, not one']], metrics: chips('test questions', 'no extra latency', 'which half fails'),
+    scene: () => tableCard('Two scores (their setup: GPT-3.5-Turbo)', [['run', 14, 'start'], ['answers right', 406, 'end']], [
+      ['closed-book', pct(LITM.closed, 1)],
+      ['oracle', pct(LITM.oracle, 1)],
+    ], 'search or reader?', 0),
+  },
+  {
+    short: 'Long prompt', chapter: 'concept', title: 'Search, or put it all in the prompt?',
+    body: [
+      `<p>The other design skips search: put the whole document set in the prompt, every time. Take ${LONG.chunks} chunks of ${fmtInt(RAG.chunk)} tokens (our assumption). The prompt is ${fmtInt(s.long.L)} tokens. Qwen3-8B's config lists ${fmtInt(LONG.window)} positions, so it fits; your engine may set a lower limit. Our floors: prefill ${fmtMs(s.long.prefill.s)}, ${times(s.long.prefillX)} the retrieval prompt. GPU time per request is ${times(s.long.gpuX)} that of the retrieval bot. A chat holds ${fmtMB(s.long.perChat, 0)} of cache, so ${fmtInt(s.long.fit)} chats fit, ${times(s.long.fitVsRag)} fewer.</p>`,
+      `<p>A fixed set helps the prefix cache. Put it right after the system prompt and every request shares that start: ${code('apc')} Whole blocks only, so ${fmtInt(s.long.cachedTokens)} tokens can be reused and the floor for the rest is ${fmtMs(s.long.floorLeft)} (our arithmetic; it holds only while the set never changes and the cache is not evicted).</p>`,
+      `<p>Size is not the only test. Liu et al. compared longer-window models with their shorter versions: ${code('litmExtended')} More text also costs: ${code('litmCost')} Their numbers come from older models, so check yours. Our reading: use search when the set is too big for the window, changes often, or must be updated by swapping the index, as the RAG paper did (step ten). Use the long prompt when the set is small, rarely changes and the cache can hold it. Then run your own questions both ways and compare the two scores from the last step, the time to first token and the chats that fit.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'A small fixed set can go in the prompt. A big or changing one needs search.' },
+    changes: [['~', `${times(s.long.prefillX)} the prefill floor`], ['-', `${times(s.long.fitVsRag)} fewer chats fit`]], metrics: chips('prompt', `${fmtMs(s.long.prefill.s)} floor`, `${fmtInt(s.long.fit)} chats fit`),
+    scene: () => tableCard('Search or whole set, our bot', [['design', 14, 'start'], ['tokens', 250, 'end'], ['floor', 406, 'end']], [
+      ['search, top chunks', fmtInt(s.P), fmtMs(s.pf.s)],
+      ['whole set', fmtInt(s.long.L), fmtMs(s.long.prefill.s)],
+    ], `${times(s.long.prefillX)} the prefill floor`, 1),
+  },
+  {
     short: 'Checklist', chapter: 'result', title: 'What RAG costs, and what to test',
     body: [
       `<p>Costs, in order of size on our floors. The prompt: ${times(s.prefillX)} the prefill floor and ${times(s.gpuX)} the GPU time per request. The cache: ${times(s.fitX)} fewer chats fit. The lookup itself: ${fmtUs(s.qv.s)} to embed, ${fmtMs(s.scanS)} to scan an index on the GPU, ${fmtMs(s.rr.s)} to rerank. Where the index lives can change the last two a lot, and we measured none of it.</p>`,
@@ -195,7 +223,7 @@ export const lesson = {
     { text: 'What each lookup stage costs', step: 2 },
     { text: 'How the longer prompt changes time and memory', step: 5 },
     { text: 'How many chunks to fetch', step: 8 },
-    { text: 'Where RAG quietly fails', step: 9 },
+    { text: 'Where RAG quietly fails, and how to score it', step: 9 },
   ],
   steps,
   extras: {

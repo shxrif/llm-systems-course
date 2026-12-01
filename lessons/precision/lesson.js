@@ -2,7 +2,7 @@
 // (tests/check-precision.mjs fails if one is).
 import {
   story, quiz, say, EXPR, FORMULA, CMD, HR, AWQP, GB1, GB4, GB2, GBMODELS, GBPERF, STAT, DOCS, DEMO, UTIL, BATCHES, CARD_BYTES,
-  VERSION, SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMs, fmtGB, times, pct, f1, f2, f4, pts, fmtN,
+  VERSION, SOURCES, CHECKED, WORK, DEEPER, HW, hwRow, fmtInt, fmtMs, fmtGB, times, pct, f1, f2, f4, pts, fmtN,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -106,6 +106,20 @@ const steps = [
     metrics: chips('load and GPU', 'W4A16 or FP8 W8A8', `layers flip near ${fmtN(s.overtake.b)}`),
     scene: () => tableCard('Layers only: where the math limits (derived)', [['format', 14, 'start'], ['bits', 176, 'end'], ['peak TF', 296, 'end'], ['turns at', 406, 'end']],
       [...s.cross, s.overtake].map((c) => [c.name, c.bits.toFixed(2), tf(c.tf), fmtN(c.b)]), 'the batch where math limits', 2),
+  },
+  {
+    short: 'Which GPU', chapter: 'concept', title: 'Which formats run on which GPU',
+    body: [
+      `<p>A good format on paper is no use if your engine will not run it on your card. vLLM ${VERSION} lists, in its quantization docs, which format runs on which GPU generation. Our H100 is the Hopper column. The page defines its yes: a mark "${q('hwYes')}" So yes means the format runs. It does not mean the format is faster.</p>`,
+      `<p>The rows we care about, copied from that page (the table below). On Hopper, every row runs except ${HW.rows.filter((r) => !r.cells[HW.gens.length - 1]).map((r) => r.name).join(' and ')}. That row is the only one with no NVIDIA column marked; the page marks it for the Arm CPU only. By the page, FP8 W8A8 is the narrowest NVIDIA row: ${HW.gens.filter((g, i) => hwRow('FP8 W8A8').cells[i]).join(' and ')}. The AMD GPU column also marks it.</p>`,
+      `<p>Ampere is where the cost shows. The FP8 page says: "${q('hwFp8Cc')}" and "${q('hwFp8Old')}" It adds that "${q('hwNoFp8')}" land on weight-only Marlin kernels. Our reading: on an Ampere card an FP8 file saves memory but the math still runs in sixteen bits, which is the room-is-not-speed point from earlier in this lesson. This is our inference from the docs, not a timing.</p>`,
+      `<p>Two limits on this table. It has no Blackwell column and no NVFP4 or MXFP4 row, so it says nothing about those formats; for them we only have the LLM Compressor picks quoted earlier. The Marlin row has a note on Turing: "${q('hwTuring')}" And the page itself warns: "${q('hwChange')}" So look up your own version. We ran nothing on these GPUs; the table is the docs' claim, copied.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Look up your GPU generation in the docs for your vLLM version before you shortlist a file. Yes means it runs, not that it is faster.' },
+    changes: [['+', `a version-stamped table: ${VERSION}`], ['~', 'FP8 W8A8 needs Ada or Hopper (AMD GPU too)']],
+    metrics: chips('your GPU generation', 'one the docs list', 'runs, not speed'),
+    scene: () => tableCard(`vLLM ${VERSION}: runs on (docs table)`, [['format', 14, 'start'], ...HW.gens.map((g, i) => [g, [170, 228, 290, 342, 402][i], 'end'])],
+      HW.rows.map((r) => [r.name, ...r.cells.map((c, i) => (c ? (r.turingStar && i === 1 ? 'yes*' : 'yes') : 'no'))]), 'copied from the docs page, not measured', HW.rows.length - 1),
   },
   {
     short: 'Four bits', chapter: 'concept', title: 'What four bits cost on Qwen3-8B',
@@ -262,8 +276,9 @@ export const lesson = {
     { text: 'Why fit is not the first question', step: 1 },
     { text: 'What freed bytes buy: room, not speed', step: 3 },
     { text: 'Light load against heavy load', step: 5 },
-    { text: 'What four bits cost on Qwen3-8B', step: 6 },
-    { text: 'The test and its size', step: 11 },
+    { text: 'Which formats your GPU runs', step: 6 },
+    { text: 'What four bits cost on Qwen3-8B', step: 7 },
+    { text: 'The test and its size', step: 12 },
   ],
   steps,
   extras: {

@@ -33,7 +33,7 @@ const steps = [
     short: 'Tensor', chapter: 'concept', title: 'A tensor is numbers with a shape',
     body: [
       `<p>The docs say: "${say('tensor')}" The <b>shape</b> is how many numbers along each direction. The <b>dtype</b> is the number format (lesson 0.7 covers formats). A list of lists becomes a tensor with ${raw(CMD.tensor)}, and its shape is read with ${raw(CMD.shape)} and its format with ${raw(CMD.dtype)}.</p>`,
-      `<p>Without a format given, the docs say a nested list gives "${say('dtype')}". Be careful: "${say('copies')}"</p>`,
+      `<p>Without a format given, the docs say a list of numbers will "${say('dtype')}" from its values. Be careful: "${say('copies')}"</p>`,
       `<p>A real example: Qwen3-8B's config lists a vocabulary of ${fmtInt(QW.vocab)} tokens and a hidden size of ${fmtInt(QW.hidden)}. Our reading: its token table has one row of ${fmtInt(QW.hidden)} numbers per token, so shape ${ints([QW.vocab, QW.hidden])}, which is ${fmtInt(s.table)} numbers, or ${gb(s.tableGB)} in BF16 (${raw(FORMULA.table)}, our arithmetic).</p>`,
     ],
     callout: { kind: 'tip', text: 'First debugging move: print the shape and the dtype.' },
@@ -45,7 +45,7 @@ const steps = [
   {
     short: 'Strides', chapter: 'concept', title: 'One storage, many views',
     body: [
-      `<p>A tensor does not hold its numbers by shape. The docs: "${say('storage')}" And: "${say('strides')}"</p>`,
+      `<p>A tensor does not keep its numbers in a grid. It keeps one flat row of numbers and reads it through a shape. The docs: "${say('storage')}" And: "${say('strides')}"</p>`,
       `<p>Our toy (seeded with ${raw(CMD.seed)}) keeps the numbers ${raw(`[${s.storage.join(', ')}]`)} in one row. With shape ${ints(SHAPE)} the strides are ${ints(s.a.strides)}: one step along a row moves ${s.a.strides[1]} place, one step down moves ${s.a.strides[0]}. Element (i, j) is ${raw(FORMULA.at)} (offset zero here). Rows: ${raw(rowsText(s.aRows))}.</p>`,
       `<p>The transpose (${raw(CMD.t)}) is the same numbers with shape ${ints(s.t.shape)} and strides ${ints(s.t.strides)}. Nothing was copied: rows now read ${raw(rowsText(s.tRows))}. This is why a transpose is cheap, and the docs describe a view as "${say('view')}"</p>`,
     ],
@@ -59,9 +59,9 @@ const steps = [
     short: 'Contiguous', chapter: 'concept', title: 'Contiguous: strides that match the row order',
     body: [
       `<p>The docs list a check: ${raw('x.is_contiguous()')} "${say('contig')}" In plain words: the numbers sit in the order you would read the rows. Our reading, as a rule for our toy: strides ${ints(s.a.strides)} for shape ${ints(SHAPE)} are in row order, so the original is contiguous (${String(s.aContig)}).</p>`,
-      `<p>The transpose is not (${String(s.tContig)}), because its strides ${ints(s.t.strides)} jump across rows. A view of the original as shape ${ints(s.v.shape)} (${raw(CMD.view)}) reads the same storage in row order, with strides ${ints(s.v.strides)}, and is contiguous (${String(s.vContig)}): rows ${raw(rowsText(s.vRows))}. A view and a transpose of the same tensor read the numbers in a different order, which is why later lessons ask you to be careful when reshaping.</p>`,
+      `<p>The transpose is not (${String(s.tContig)}), because its strides ${ints(s.t.strides)} jump across rows. A view of the original as shape ${ints(s.v.shape)} (${raw(CMD.view)}) reads the same storage in row order, with strides ${ints(s.v.strides)}, and is contiguous (${String(s.vContig)}): rows ${raw(rowsText(s.vRows))}. A view and a transpose of the same tensor read the numbers in a different order, so the same six numbers give different rows.</p>`,
     ],
-    callout: { kind: 'warn', text: 'Same numbers, same shape can still read in different orders. Check strides when results look scrambled.' },
+    callout: { kind: 'warn', text: 'The same numbers can be read in different orders. Check strides when results look scrambled.' },
     changes: [['+', 'contiguous or not']], metrics: chips('after a transpose', 'sometimes a copy later', `original ${String(s.aContig)}`),
     scene: () => tableCard('Contiguous in our toy', [['item', 14, 'start'], ['contiguous', 406, 'end']], [
       ['original', String(s.aContig)], ['transpose', String(s.tContig)], ['view', String(s.vContig)],
@@ -71,7 +71,7 @@ const steps = [
     short: 'Graph', chapter: 'concept', title: 'requires_grad: record the steps',
     body: [
       `<p>A tensor made with ${raw(CMD.req)} is a knob. The docs: "${say('flag')}". And: "${say('record')}"</p>`,
-      `<p>Our toy rebuilds the bowl of lesson 0.4, ${raw(FORMULA.loss)}, out of values that remember how they were made. At ${pt(START)} it gives loss ${f2(ag.loss)}, and the toy records ${ag.ops} operations (our count, ours alone; PyTorch keeps a similar chain of steps, which it calls the graph).</p>`,
+      `<p>Our toy rebuilds the bowl of lesson 0.4, ${raw(FORMULA.loss)}, out of values that remember how they were made. At ${pt(START)} it gives loss ${f2(ag.loss)}, and the toy records ${ag.ops} operations (our count in our toy). PyTorch also keeps a chain of recorded steps, which its docs call the backward graph.</p>`,
     ],
     callout: { kind: 'insight', text: 'A knob has requires_grad on. Anything made from a knob is recorded.' },
     changes: [['+', `${ag.ops} recorded steps in our toy`]], metrics: chips('forward pass', `${ag.ops} steps kept`, `loss ${f2(ag.loss)}`),
@@ -97,7 +97,7 @@ const steps = [
     short: 'no_grad', chapter: 'concept', title: 'no_grad: update the knobs without recording',
     body: [
       `<p>Once the slopes are in, the step is ${raw(FORMULA.step)}. It changes the knobs in place, and it should not be recorded as one more operation. The docs on autograd say that, when writing an optimizer, "${say('update')}"</p>`,
-      `<p>That is what ${raw(CMD.nograd)} is for. The page for it: "${say('nograd')}" And it "${say('saves')}"</p>`,
+      `<p>That is what ${raw(CMD.nograd)} is for. The page for it: "${say('nograd')}" And: "${say('saves')}"</p>`,
       `<p>In our toy, the step at learning rate ${LR} moves the knobs to ${pt(ag.w)}, the same first step as lesson 0.4, and the loss there, computed under the same switch, is ${f2(ag.lossAfter)} with ${ag.opsAfter} operations recorded (requires grad: ${String(ag.reqAfter)}).</p>`,
     ],
     callout: { kind: 'tip', text: 'Evaluation and weight updates run under no_grad: no graph, less memory.' },
@@ -110,7 +110,7 @@ const steps = [
     short: 'Module', chapter: 'concept', title: 'A module holds its knobs',
     body: [
       `<p>The docs: "${say('module')}" And: "${say('nested')}" You write ${raw(CMD.module)} and put layers inside it as attributes; a layer is itself a module.</p>`,
-      `<p>The knobs of the whole tree are found with ${raw(CMD.params)}. The docs say it returns an iterator over module parameters and "${say('params')}" That is how an optimizer gets every knob without you listing them. Qwen3-8B is one such tree (Hugging Face's Transformers library builds it as modules), and its ${fmtInt(QW.vocab * QW.hidden)}-number token table is one of its parameters (our reading of the config).</p>`,
+      `<p>The knobs of the whole tree are found with ${raw(CMD.params)}. The docs: "${say('params')}" That is how an optimizer gets every knob without you listing them. Our reading: Qwen3-8B is one such tree of modules, and its ${fmtInt(QW.vocab * QW.hidden)}-number token table (step two) is one of its parameters.</p>`,
     ],
     callout: { kind: 'insight', text: 'A model is a tree of modules; model.parameters() lists every knob in it.' },
     changes: [['+', 'modules nest in a tree']], metrics: chips('model definition', 'no extra cost', 'every knob listed'),
@@ -136,14 +136,14 @@ const steps = [
   {
     short: 'Slips', chapter: 'concept', title: 'Where code goes quietly wrong',
     body: [
-      `<p>Three slips follow from what you just saw; later lessons show them in detail (lesson 1.3). First, forgetting to zero: gradients add up, so every step uses stale slopes. Second, ${raw(CMD.detach)} returns a tensor cut off from the graph, so no slope flows back through it. Third, in-place edits: "${say('inplace')}"</p>`,
+      `<p>Three slips follow from what you just saw; later lessons show them in detail (lesson 1.3). First, forgetting to zero: gradients add up, so every step uses old slopes as well as new ones. Second, a tensor that was never marked requires_grad is not recorded, so no slope reaches it. Third, in-place edits: "${say('inplace')}"</p>`,
       `<p>Also, a view shares storage with the original (step three), so an in-place change to one shows in the other. Our reading: these are quiet bugs because the code still runs; only the numbers are wrong. The cure is to print shapes, strides and gradients on a few numbers, as the table below lists.</p>`,
     ],
     callout: { kind: 'warn', text: 'These bugs do not crash. Check the numbers, not just that the code ran.' },
-    changes: [['~', 'zeroing, detach and in-place edits']], metrics: chips('training loops', 'none until it matters', 'wrong numbers, no error'),
+    changes: [['~', 'zeroing, unmarked tensors, in-place edits']], metrics: chips('training loops', 'none until it matters', 'wrong numbers, no error'),
     scene: () => textCard('Quiet bugs and the check for each', [
       'gradients not zeroed: print w.grad twice',
-      'detach in the way: is w.grad empty?',
+      'tensor not marked: is w.grad empty?',
       'in-place edit: do two views both change?',
       'wrong shape: print shape at each step',
     ], 'check, do not assume'),

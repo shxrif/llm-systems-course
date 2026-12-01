@@ -34,11 +34,11 @@ const steps = [
     body: [
       `<p>A token is one entry of the tokenizer's vocabulary: a string of bytes the model has a row for. Qwen3-8B's model config says ${code('vocab')}: that many rows in its embedding table.</p>`,
       `<p>The English sentence ${sentence('en')} becomes these ${s.en.tokens} pieces (${raw('␣')} marks a space): ${EN_PIECES.map(seen).join(' ')}. A common word with its space in front is one piece; the comma and the full stop are pieces of their own.</p>`,
-      `<p>The model then predicts one piece at a time. More pieces for the same meaning means more steps to read it and more steps to write it.</p>`,
+      `<p>The model then predicts one piece at a time. More pieces for the same meaning means more steps to write it (the model writes one piece per step) and more work to read it.</p>`,
     ],
     callout: { kind: 'tip', text: 'Think of a token as a piece of a word that the tokenizer has a name for.' },
     changes: [['+', `${s.en.tokens} pieces for one sentence`]], metrics: chips('tokenizer', `${s.en.tokens} pieces`, 'one step each'),
-    scene: () => textCard('English, cut by Qwen3-8B', ['a word with its space is one piece', 'punctuation is a piece', 'rarer words split into parts', 'one piece = one model step'], 'a token is a named piece'),
+    scene: () => textCard('English, cut by Qwen3-8B', ['a word with its space is one piece', 'punctuation is a piece', 'other scripts split into more parts', 'one piece = one model step'], 'a token is a named piece'),
   },
   {
     short: 'Bytes', chapter: 'concept', title: 'Everything starts as bytes',
@@ -55,7 +55,7 @@ const steps = [
     short: 'Merges', chapter: 'concept', title: 'Merges follow the training text',
     body: [
       `<p>Byte-pair encoding (lesson 2.1) learns its pieces by merging the pair of neighbours it sees most often in its training text, again and again. Whatever that text repeated gets long pieces; whatever it rarely showed stays near single bytes.</p>`,
-      `<p>Qwen3-8B's merge list, on our sentences: English ${s.en.bytes} bytes became ${s.en.tokens} tokens, ${f2(s.en.bytesPerToken)} bytes per token. Hindi ${s.hi.bytes} bytes became ${s.hi.tokens} tokens, ${f2(s.hi.bytesPerToken)} bytes per token. The Hindi sentence is cut almost to pieces of one character each.</p>`,
+      `<p>Qwen3-8B's merge list, on our sentences: English ${s.en.bytes} bytes became ${s.en.tokens} tokens, ${f2(s.en.bytesPerToken)} bytes per token. Hindi ${s.hi.bytes} bytes became ${s.hi.tokens} tokens, ${f2(s.hi.bytesPerToken)} bytes per token. Many Hindi pieces are a single byte, so one character is often cut across two or three pieces.</p>`,
       `<p>We did not find the tokenizer's training mix in the files we saved, so we report the counts and not the reason. The step after next shows the effect in a toy where we do know the training text.</p>`,
     ],
     callout: { kind: 'warn', text: 'The gap is a property of one tokenizer. A different model may order the languages differently.' },
@@ -67,6 +67,7 @@ const steps = [
     body: [
       `<p>Before any merge, the tokenizer tidies the text (it normalises it to the form called NFC: ${code('pipeNfc')} in its saved pipeline) and splits it with one rule, written as a pattern in the same file. The rule has parts: a run of letters with at most one non-letter in front (that is how a word takes its space), one digit alone, a run of punctuation, and line breaks and spaces.</p>`,
       `<p>Each cut-out part becomes its own unit (the pipeline says ${code('pipeSplit')}), and merges happen only inside a unit. Two results follow: a space and a word can be one piece, and digits can never merge with each other.</p>`,
+      `<p>Our reading, from running the saved pattern on our Hindi sentence: its vowel signs and dots are combining marks, not letters, so the letter rule cuts the text at each of them. The units are then shorter than words before any merge starts.</p>`,
       `<p>These cuts are our reading of the saved pipeline file, and the test checks that our copy of it, run on our samples, gives the counts used here.</p>`,
     ],
     callout: { kind: 'insight', text: 'Merges never cross a cut, so the cut rule sets a floor on the token count.' },
@@ -76,11 +77,11 @@ const steps = [
   {
     short: 'Digits', chapter: 'concept', title: 'Numbers, ids and code',
     body: [
-      `<p>Because digits are cut one by one, a number costs one token per digit: the ten-digit string ${raw(s.digitsText)} becomes ${s.digits.tokens} tokens for ${s.digits.chars} characters. A hex id of ${s.uuid.chars} characters becomes ${s.uuid.tokens} tokens: nothing in it repeats enough to merge.</p>`,
-      `<p>Code does better. Our five-line Python function has ${s.code.chars} characters and costs ${s.code.tokens} tokens, ${f2(s.code.charsPerToken)} characters per token, against ${f2(s.en.charsPerToken)} for the English sentence. Indentation runs are single pieces, and common words such as <code>for</code>, <code>in</code> and <code>return</code> are pieces. One sample is one sample: other code, with longer names, costs more.</p>`,
+      `<p>Because digits are cut one by one, a number costs one token per digit: the ten-digit string ${raw(s.digitsText)} becomes ${s.digits.tokens} tokens for ${s.digits.chars} characters. A hex id of ${s.uuid.chars} characters becomes ${s.uuid.tokens} tokens: digits are cut alone, which leaves single letters between them, so nothing merges.</p>`,
+      `<p>Code sits in between. Our five-line Python function has ${s.code.chars} characters and costs ${s.code.tokens} tokens, ${f2(s.code.charsPerToken)} characters per token, against ${f2(s.en.charsPerToken)} for the English sentence. Runs of spaces are single pieces, and common words such as <code>for</code>, <code>in</code> and <code>return</code> are pieces. One sample is one sample: other code, with longer names, costs more.</p>`,
       `<p>The practical rule: long numbers, ids and hashes are the most expensive text per character. Send a short key instead when you can.</p>`,
     ],
-    callout: { kind: 'tip', text: 'A ten-digit number is as many tokens as a short sentence.' },
+    callout: { kind: 'tip', text: 'A ten-digit number costs nearly as many tokens as a short sentence.' },
     changes: [['+', `${s.uuid.tokens} tokens for a ${s.uuid.chars}-character id`]], metrics: chips('numbers and ids', `${s.uuid.tokens} tokens for an id`, `code ${f2(s.code.charsPerToken)} chars/token`),
     scene: () => tableCard('Characters per token', [['text', 14, 'start'], ['chars', 280, 'end'], ['tokens', 406, 'end']], [s.en, s.code, s.digits, s.uuid].map((r) => [r.label === 'English' ? 'English sentence' : r.label, String(r.chars), String(r.tokens)]), 'ids cost a token per character', 3),
   },
@@ -100,7 +101,7 @@ const steps = [
     body: [
       `<p>On your own GPU each token costs three things. <b>Time:</b> one decode step (lesson 5.12): ${fmtMs(s.plain, 2)} at our floor for one chat, a floor by our model, not a measurement. Hindi: ${EXPR.time}; English: ${fmtMs(s.en.s)}. <b>Memory:</b> ${fmtInt(s.per)} bytes of cache per token (BF16), so Hindi holds ${EXPR.cache} against ${fmtMB(s.en.kv)}. <b>Room:</b> the model's window is ${fmtInt(WINDOW)} tokens (${code('window')}).</p>`,
       `<p>If a whole text behaved like our sentence, that window would hold about ${fmtInt(Math.round(s.windowEn))} English characters or ${fmtInt(Math.round(s.windowHi))} Hindi ones. This is our arithmetic from one sentence each, not a measurement of real documents.</p>`,
-      `<p>A hosted API bills the same count directly: Ahia and others write "${say('ahiaCharge')}" so the ${times(s.hi.vsEn)} on tokens is ${times(s.hi.vsEn)} on the bill, at the same price per token.</p>`,
+      `<p>A hosted API bills the same count directly: Ahia and others write "${say('ahiaCharge')}" so, at the same price per token, the ${times(s.hi.vsEn)} on tokens is ${times(s.hi.vsEn)} on the bill (our arithmetic).</p>`,
     ],
     callout: { kind: 'insight', text: 'Tokens multiply every cost at once: bill, time, cache and context.' },
     changes: [['+', `${fmtMs(s.hi.s)} against ${fmtMs(s.en.s)} to say it`]], metrics: chips('GPU, per token', `${fmtMs(s.plain, 2)} per step`, `${fmtMs(s.hi.s)} in Hindi`),
@@ -121,7 +122,7 @@ const steps = [
     short: 'Checklist', chapter: 'result', title: 'What to remember',
     body: [
       `<p>A token is a named piece of a byte string. Its price is paid as money, time, cache and context, all at once. The count for the same meaning depends on what the tokenizer's merges learned: for our sentence, ${s.cheapest.label} cost ${times(s.cheapest.vsEn, 2)} English and ${s.dearest.label} ${times(s.dearest.vsEn, 2)}, on Qwen3-8B.</p>`,
-      `<p>Digits and ids cost about one token per character. Code costs about as much as English prose per character in our sample, but varies with names and numbers.</p>`,
+      `<p>Digits and ids cost about one token per character. Code cost a little more than English prose per character in our sample (fewer characters per token), and varies with names and numbers.</p>`,
       `<p>Next: vocabulary size (lesson 2.3). A bigger vocabulary can mean fewer tokens, but it makes the embedding table bigger. When does that pay?</p>`,
     ],
     callout: { kind: 'tip', text: 'Count tokens with the tokenizer you serve, on your own text, before you plan a bill or a context window.' },

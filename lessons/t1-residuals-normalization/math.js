@@ -4,7 +4,7 @@
 import { pm } from '../t1-gradient-bugs/math.js';
 import { QW } from '../drafting2/math.js';
 
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const TF = 'v4.57.0';                       // the Transformers release whose Qwen3 code we quote
 const D = 't1-residuals-normalization/';
 const RES = D + 'arxiv-1512.03385.txt', IDM = D + 'arxiv-1603.05027.txt', XIO = D + 'arxiv-2002.04745.txt', RMS = D + 'arxiv-1910.07467.txt', LN = D + 'arxiv-1607.06450.txt', Q3 = D + 'transformers-v4.57.0-modeling_qwen3.py';

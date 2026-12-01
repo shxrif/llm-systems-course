@@ -64,7 +64,7 @@ const steps = [
     short: 'Greedy', chapter: 'concept', title: 'Greedy: always the top one',
     body: [
       `<p>The simplest rule: write the token with the highest score. Softmax keeps the order, so the highest score is also the highest chance and no softmax is needed. In transformers this is the plain path: ${raw(say('greedyCode'))}. It is the default, because the setting is ${raw(say('defSample'))}.</p>`,
-      `<p>It is the same every run. In our toy it writes ${top} every time. But a model's authors may advise against it. The Qwen3-8B card says: "${say('qwenGreedy')}" That is their statement, not our test.</p>`,
+      `<p>It is the same every run. In our toy it writes ${top} every time. But a model's authors may advise against it. The Qwen3-8B card says: "${say('qwenGreedy').replace(/\*\*/g, '')}" That is their statement, not our test.</p>`,
       `<p>Qwen3-8B's own generation_config.json turns sampling on (${raw(say('qwenJsonS'))}), so a library reading that file will sample unless you say otherwise.</p>`,
     ],
     callout: { kind: 'warn', text: 'Greedy repeats exactly, but check the model card: some models do worse with it.' },
@@ -81,7 +81,7 @@ const steps = [
     body: [
       `<p>Temperature (T) divides every score before softmax: ${FORMULA.temp}. In transformers it is one line, ${raw(say('tempCode'))}. Hinton and colleagues write the same softmax with a knob, "${say('hintonT')}", and note: "${say('hintonSoft')}"</p>`,
       `<p>Below one, the gaps grow, the top token gains and the reply gets more predictable. Above one, the gaps shrink. In our toy ${top} gets ${pct(T01.pr[0])} at T ${f1(T01.T)}, ${pct(T05.pr[0])} at T ${f1(T05.T)}, ${pct(T1.pr[0])} at T ${f1(T1.T)} and ${pct(T2.pr[0])} at T ${f1(T2.T)}. The order never changes.</p>`,
-      `<p>The transformers docs say: "${say('tempDoc')}" Zero itself is refused: its error message says "${say('tempGreedy')}" And one trap: "${say('tempTip')}"</p>`,
+      `<p>The transformers docs say: "${say('tempDoc')}" Zero is refused: the code requires a temperature that "${say('tempPos')}" and, for exactly zero, adds "${say('tempGreedy')}" And one trap: "${say('tempTip')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'Temperature does not remove any token; it reshapes how much chance the top ones get.' },
     changes: [['+', 'divide scores by T']], metrics: chips('before softmax', 'one division per token', `${pct(T05.pr[0])} at T ${f1(T05.T)}`),
@@ -91,7 +91,7 @@ const steps = [
     short: 'Sampling', chapter: 'concept', title: 'Sampling: draw by the chances',
     body: [
       `<p>With sampling on, transformers computes ${raw(say('sampleCode'))} and then draws one token by those chances: ${raw(say('multinomial'))}. A token with ${pct(s.base[1])} is picked about that often.</p>`,
-      `<p>We ran it with a seeded random generator (Park-Miller, ${raw(CMD.seed)}, the same in the Python cell). ${fmtInt(DRAWS)} draws at T ${f1(T1.T)} gave the counts in the table, close to the chances. A different seed gives slightly different counts (our arithmetic).</p>`,
+      `<p>We ran it with a seeded random generator (Park-Miller, ${raw(CMD.seed)}, the same in the Python cell). ${fmtInt(DRAWS)} draws at T ${f1(T1.T)} gave the counts in the table, close to the chances.</p>`,
       `<p>So two runs of the same prompt differ, and a rare word does appear now and then. The next tools limit that risk.</p>`,
     ],
     callout: { kind: 'insight', text: 'Sampling is a weighted dice roll: over many draws the counts follow the chances.' },
@@ -101,9 +101,9 @@ const steps = [
   {
     short: 'Top-k', chapter: 'concept', title: 'Top-k: keep the best few',
     body: [
-      `<p>Top-k keeps only the k tokens with the highest scores. The transformers docs: "${say('topKDoc')}" The code finds the k-th best score and removes everything below it: ${raw(say('topKCode'))}. Removed tokens get minus infinity, so softmax gives them zero (our reading of the code, with ${raw(say('filterInf'))}).</p>`,
+      `<p>Top-k keeps only the k tokens with the highest scores. The transformers docs: "${say('topKDoc')}" The code finds the k-th best score and removes everything below it: ${raw(say('topKCode'))}. Our reading: the removed tokens are set to the filter value, which the docs give as ${raw(say('filterInf'))} so the softmax that follows gives them zero.</p>`,
       `<p>In our toy with k at ${TOPK}, ${TOKENS.filter((_, i) => i < TOPK).map((t) => t.trim()).join(', ')} stay and hold ${pct(s.kMass)} of the chance. After the cut the chances are shared out again and add to one: ${s.kPr.filter((_, i) => i < TOPK).map((p) => pct(p)).join(', ')}.</p>`,
-      `<p>In transformers the default is ${raw(say('defTopK'))}, used only when sampling is on. Qwen3-8B advises ${QWEN.think.k}: that keeps ${QWEN.think.k} of ${fmtInt(QW.V)} tokens, ${pct(s.kShare, 3)} (our arithmetic). Our reading: k is the same whether the model is sure or unsure.</p>`,
+      `<p>In transformers the default is ${raw(say('defTopK'))}, and a code comment says these filters are "${say('warpOnly')}". Qwen3-8B advises ${QWEN.think.k}: that keeps ${QWEN.think.k} of ${fmtInt(QW.V)} tokens, ${pct(s.kShare, 3)} (our arithmetic). Our reading: k is the same whether the model is sure or unsure.</p>`,
     ],
     callout: { kind: 'tip', text: 'Top-k drops everything outside the k best tokens, then shares the chance again.' },
     changes: [['-', 'tokens below the k-th best']], metrics: chips('after temperature', 'one sort', `${pct(s.kMass)} kept`),
@@ -125,7 +125,7 @@ const steps = [
     body: [
       `<p>A real vocabulary has ${fmtInt(QW.V)} tokens, nearly all of them unlikely. Together they can hold real chance. Holtzman and colleagues: "${say('tail')}"</p>`,
       `<p>To see it, we added ${fmtInt(s.tailN)} made-up rare words to the toy (scores from ${f1(TAIL.start)} downward in steps of ${TAIL.step}). With plain sampling at T ${f1(plain.T)} they hold ${pct(plain.share)} of the chance, and ${fmtInt(plain.drawn)} of ${fmtInt(DRAWS)} draws are a rare word. Top-p alone keeps ${onlyP.kept} tokens and cuts it to ${pct(onlyP.share)}; top-k ${QWEN.think.k} alone, to ${pct(onlyK.share)}; a cool T ${f1(cool.T)} alone, to ${pct(cool.share)}. All three together keep ${qset.kept} token: our toy's top word is far ahead.</p>`,
-      `<p>The order in the transformers loop is temperature, then top-k, then top-p (our reading of the code order: "${say('order')}..."). These sizes belong to our toy, not to any real model.</p>`,
+      `<p>The order in the transformers loop is temperature, then top-k, then top-p (our reading of the code order: first ${raw(say('orderT'))}, then ${raw(say('orderK'))}, then the top-p one). These sizes belong to our toy, not to any real model.</p>`,
     ],
     callout: { kind: 'warn', text: 'Pure sampling can pick rare words; temperature, top-k and top-p each cut that risk.' },
     changes: [['-', `rare-word chance ${pct(plain.share)} → ${pct(qset.share)}`]], metrics: chips('after softmax', 'a sort or a sum', `${pct(plain.share)} → ${pct(qset.share)}`),

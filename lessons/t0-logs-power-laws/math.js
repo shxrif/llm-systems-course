@@ -4,7 +4,7 @@
 import { fmtInt } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't0-logs-power-laws/';
 const KAP = D + '2001.08361.txt', HOF = D + '2203.15556.txt';
 
@@ -134,6 +134,6 @@ export function quiz() {
     { q: `Using Kaplan's fit (alpha ${f3(s.alpha)}), by what factor does the loss change when the number of parameters is multiplied by ${s.ten}?`,
       a: `By ${EXPR.tenx} = ${f3(s.tenRatio)}, a cut of about ${f1(s.tenCut)} percent (our arithmetic). Doubling instead gives ${f3(s.twoRatio)}, a cut of about ${f1(s.twoCut)} percent.` },
     { q: 'Why can you not trust a power-law line far outside the data it was fitted on?',
-      a: `Real curves can bend. Kaplan et al. fitted sizes from ${fmtInt(s.lo)} to ${fmtInt(s.hi)} non-embedding parameters and wrote that performance "${say('flatten')}" In our toy with a floor of ${s.floor}, the local slope drifts from ${f3(s.local[0])} to ${f3(s.local[s.local.length - 1])}.` },
+      a: `Real curves can bend. Kaplan et al. fitted sizes from ${fmtInt(s.lo)} to ${fmtInt(s.hi)} non-embedding parameters and wrote that "${say('flatten')}" In our toy with a floor of ${s.floor}, the local slope drifts from ${f3(s.local[0])} to ${f3(s.local[s.local.length - 1])}.` },
   ];
 }

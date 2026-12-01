@@ -5,7 +5,7 @@
 import { fmtInt, SOURCES as SC } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't2-train-tiny-gpt/';
 const HF = D + 'hf-llm-course-ch7-6-causal-lm.txt', NG = D + 'nanogpt-train.py', QC = 'Qwen_Qwen3-8B-config.json';
 

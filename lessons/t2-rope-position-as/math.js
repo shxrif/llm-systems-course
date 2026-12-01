@@ -81,6 +81,7 @@ export function story() {
     bleu: BLEU, bleuGap: BLEU.rope - BLEU.base };
 }
 export const NUMS = [0, 1, 2, 3];
+export const SMOL = 'SmolLM3';
 export const BLEU = { base: 27.3, rope: 27.5 };   // RoFormer paper Table 1 (WMT 2014 English to German); the test reads both from the saved quote
 
 // ---- formatting ---------------------------------------------------------------------------------------------------------------
@@ -119,6 +120,7 @@ export const Q = {
   cMax: ['"max_position_embeddings": 40960,', QC],
   cScale: ['"rope_scaling": null,', QC],
   cHead: ['"head_dim": 128,', QC],
+  nope: ['selectively removing rotary position embeddings from every 4th layer. This approach improves long context performance without affecting short context capabilities, as confirmed by our ablations.', 't2-rope-position-as/smollm3-blog.txt'],
 };
 export const say = (k) => Q[k][0];
 
@@ -126,6 +128,7 @@ export const SOURCES = {
   roformer: { label: 'Su et al., RoFormer: Enhanced Transformer with Rotary Position Embedding (arXiv 2104.09864, v5)', url: 'https://arxiv.org/abs/2104.09864' },
   qwenCode: { label: 'Hugging Face transformers v4.51.0, models/qwen3/modeling_qwen3.py: rotate_half, apply_rotary_pos_emb, Qwen3Attention', url: 'https://github.com/huggingface/transformers/blob/v4.51.0/src/transformers/models/qwen3/modeling_qwen3.py' },
   ropeUtils: { label: 'Hugging Face transformers v4.51.0, modeling_rope_utils.py: the default inverse frequencies', url: 'https://github.com/huggingface/transformers/blob/v4.51.0/src/transformers/modeling_rope_utils.py' },
+  smollm3: { label: 'Hugging Face blog, SmolLM3: smol, multilingual, long-context reasoner (July 2025)', url: 'https://huggingface.co/blog/smollm3' },
   qwen3Config: SC.qwen3Config,
 };
 
@@ -135,6 +138,7 @@ export const WORK = {
     { want: 'Read how a model encodes position.', do: 'Open its config.json and read `rope_theta`, `rope_scaling` and `max_position_embeddings`. A null `rope_scaling` means the plain rotation of this lesson.', check: 'Print the inverse frequencies the library builds and compare the first and the last with your own arithmetic from the base and the head size.' },
     { want: 'Port or rewrite attention code and keep the outputs.', do: 'Copy the pairing layout of the original code. Adjacent pairs and half-split pairs are both correct, but a checkpoint was trained with one of them.', check: 'Run one layer in both codes on the same input and compare the rotated queries and keys, not only the final text.' },
     { want: 'Check your own rotary code.', do: 'Rotate one query and one key at two position pairs with the same distance and compare their dot products.', check: 'The two scores must agree to rounding error; if they differ, the layout or the position ids are wrong.' },
+    { want: 'Read a recipe that mentions NoPE.', do: 'Find which layers skip the rotation and what the team says it gained. Note whether the post gives the setup of its test.', check: 'You can say which layers turn q and k and which do not, and whether the claim is the authors\' own.' },
     { want: 'Serve a long prompt on a model that has rotary position.', do: 'Read the model card for the context length it was trained or extended for, and the setting that extends it, before sending longer text.', check: 'Test with a prompt longer than the trained length and see whether answers degrade; a later lesson covers why.' },
   ],
 };
@@ -142,6 +146,7 @@ export const DEEPER = [
   { title: 'The RoFormer paper on arXiv', url: SOURCES.roformer.url, why: 'The original paper: the rotation idea in two dimensions, the general form, the decay argument and its small experiments.' },
   { title: 'transformers, the Qwen model code', url: SOURCES.qwenCode.url, why: 'The few lines that rotate queries and keys, and where they sit in the attention layer.' },
   { title: 'transformers, the rope utilities', url: SOURCES.ropeUtils.url, why: 'How the angle per token is built for each pair, and the variants that change it for longer context.' },
+  { title: 'The Hugging Face blog on a small open model', url: SOURCES.smollm3.url, why: 'A real recipe that drops the rotation in some layers: the architecture list names it and says what the team reports.' },
 ];
 
 export function quiz() {

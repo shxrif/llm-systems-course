@@ -6,7 +6,7 @@ import { stepFloor, denseFlops, layerParams, bytesPerToken, KV_DTYPES, fmtInt, F
 import { CHAT, CTX, bigStep, M, G } from '../specdec/math.js';
 
 export { fmtInt, M, G, CHAT, CTX, bigStep };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 export const PER_TOK = bytesPerToken(M, KV_DTYPES.bf16.bytes);          // K and V bytes for one token, all layers
 export const BW = parseFloat(G.bandwidthTBs) * 1e12;                    // bytes per second (H100 SXM)
@@ -103,7 +103,7 @@ export const WORK = {
   lead: 'Use this to tell, for any model and GPU, which part of a request waits on maths and which waits on memory.',
   rows: [
     { want: 'Explain why the answer is slow and the prompt is fast.', do: 'Compare the floor of a one-token step with the floor of a prompt-sized step on your GPU. Read the weights once for each, count the maths for each.', check: 'The one-token step is memory-bound and the prompt step is compute-bound. If both are memory-bound, the prompt is too short to fill the GPU.' },
-    { want: 'Find the size where a step stops being memory-bound.', do: 'Divide the GPU\'s peak operations per second by its peak bytes per second, then divide by the operations a token needs per byte of weights.', check: 'Real engines cross later than this number, so measure it: Sarathi-Serve saw the tipping point arrive well after the one the spec sheet gives.' },
+    { want: 'Find the size where a step stops being memory-bound.', do: 'Divide the GPU\'s peak operations per second by its peak bytes per second, then divide by the operations a token needs per byte of weights.', check: 'Real engines cross later than this number, so measure it: Sarathi-Serve saw the tipping point arrive well after the one they expected from their own estimate.' },
     { want: 'Decide whether faster memory or faster maths helps.', do: 'Check the phase you care about. Reply speed follows memory bandwidth; prompt speed follows peak operations per second.', check: 'A GPU with more bandwidth speeds up decode floors; one with more Tensor Core speed speeds up prefill floors.' },
     { want: 'Read an engine\'s settings with this in mind.', do: 'Remember that vLLM does not run two phases. It fills each step up to ' + CMD.batched + ' tokens with decodes first, then prompt pieces.', check: 'A larger budget favours prompts; a smaller one favours steady replies (see the lesson on long prompts).' },
   ],

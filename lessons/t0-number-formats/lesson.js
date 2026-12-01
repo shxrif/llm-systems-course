@@ -79,7 +79,7 @@ const steps = [
   {
     short: 'Range', chapter: 'concept', title: 'Too big, too small: where range runs out',
     body: [
-      `<p>A number outside the range cannot be stored. Too big: it becomes infinity on real hardware (our demo clamps it to the largest value and marks it "cap"). Too small: it rounds to zero (marked "lost"). Our seeded demo stores four numbers.</p>`,
+      `<p>A number outside the range cannot be stored. Too big: it becomes infinity on real hardware (our demo clamps it to the largest value and marks it "cap"). Too small: it rounds to zero (marked "lost"). Our demo stores four single numbers in each format.</p>`,
       `<p>${fmtNum(PROBES[2])} is above the ${T.fp16.name} limit of ${T.fp16.maxT} but fine in ${T.bf16.name}. And ${fmtNum(PROBES[3])}, a size gradients can have, falls below ${T.fp16.name}'s smallest value of ${T.fp16.minST} and is lost, while ${T.bf16.name} keeps it, about ${fmtNum(P[3].bf16.v)}. The BFLOAT16 paper says why: "${say('bfRange')}".</p>`,
       `<p>This is a real training problem. Mixed Precision Training: "${say('mpNarrow')}". One of them, loss scaling: "${say('mpScale')}" Without it, on their SSD detector: "${say('mpLose')}"</p>`,
     ],
@@ -106,7 +106,7 @@ const steps = [
   {
     short: 'Scale', chapter: 'concept', title: 'A scale moves the data onto the grid',
     body: [
-      `<p>A small format cannot cover the sizes real tensors have. The fix is a <b>scale</b>: one extra number stored beside the tensor. Divide every value by it, round to the format, multiply back when you use it. ${raw(FORMULA.scale)}. The FP8 paper notes that moving the exponent bias "${say('fp8Scale')}"</p>`,
+      `<p>A small format cannot cover the sizes real tensors have. The fix is a <b>scale</b>: one extra number stored beside the tensor. Divide every value by it, round to the format, multiply back when you use it. ${raw(FORMULA.scale)}. The FP8 paper says the exponent bias controls where the representable range sits on the number line, and adds: "${say('fp8Scale')}"</p>`,
       `<p>Our seeded demo, with ${fmtInt(DEMO.n)} bell-shaped values rounded to ${T.e4m3.name}. Values as they come: error ${pct(SC.one.plain)} (error = size of the rounding mistakes compared with the size of the values). Make them ${fmtNum(DEMO.smallScale)} times as large and every one falls below the smallest ${T.e4m3.name} value: error ${pct(SC.small.plain)}. Make them ${fmtNum(DEMO.bigScale)} times as large and ${SC.big.plainOver} values are clamped: error ${pct(SC.big.plain)}.</p>`,
       `<p>With a scale each case lands near ${pct(SC.one.scaled)}. The scale costs one number per tensor and a multiply. Real recipes choose scales in several ways (per tensor, per row, per block); the next steps show blocks. Our demo uses one simple rule and is not a measurement of a model.</p>`,
     ],
@@ -118,8 +118,8 @@ const steps = [
     short: 'Four bits', chapter: 'concept', title: 'Four bits: eight sizes and a sign',
     body: [
       `<p>${T.e2m1.name} has ${T.e2m1.e} exponent bits and ${T.e2m1.m} mantissa bit. NVIDIA's blog: "${say('nvRange')}" and the values include "${say('nvValues')}". Our arithmetic from the split gives the same list: ${FP.levels.map(fmtNum).join(', ')}.</p>`,
-      `<p>With a sign bit that is ${FP.codes} codes but ${FP.distinct} different values, since plus zero and minus zero are the same number. The gaps are coarse: half a step near one, two steps near the top. Our demo rounds ${fmtInt(DEMO.n)} seeded bell-shaped values to this grid with no scale: error ${pct(s.errs.e2m1)}, against ${pct(s.errs.e4m3)} for ${T.e4m3.name}.</p>`,
-      `<p>So a four-bit value is nearly useless on its own. Everything depends on the scale, and on how many values share one.</p>`,
+      `<p>With a sign bit that is ${FP.codes} codes but ${FP.distinct} different values, since plus zero and minus zero are the same number. The steps are coarse and uneven: the gap at one is ${T.e2m1.gap1T}, and it is wider still near the top. Our demo rounds ${fmtInt(DEMO.n)} seeded bell-shaped values to this grid with no scale: error ${pct(s.errs.e2m1)}, against ${pct(s.errs.e4m3)} for ${T.e4m3.name}.</p>`,
+      `<p>Four bits alone give a large error. Everything depends on the scale, and on how many values share one.</p>`,
     ],
     callout: { kind: 'warn', text: 'Four bits hold very little. The scale does the heavy lifting, so how it is shared decides the quality.' },
     changes: [['+', `${FP.distinct} values in ${FP.codes} codes`]], metrics: chips(`${T.e2m1.name}, ${T.e2m1.bits} bits`, `${FP.codes} codes`, `top value ${fmtNum(FP.big)}`),
@@ -128,7 +128,7 @@ const steps = [
   {
     short: 'Blocks', chapter: 'concept', title: 'Blocks: one scale for every few values',
     body: [
-      `<p>One scale per tensor fails when a single large value sets it for everyone. A <b>block scale</b> gives each small group of values its own. The OCP microscaling rule: the scale is the largest power of two near the block's biggest value, "${say('ocpRule')}". NVIDIA's table: MXFP4 is "${say('nvMx')}"; NVFP4 is "${say('nvNv')}". And: NVFP4 "${say('nvTwo')}"</p>`,
+      `<p>One scale per tensor fails when a single large value sets it for everyone. A <b>block scale</b> gives each small group of values its own. The OCP microscaling rule: the scale is the largest power of two at or below the block's biggest value, "${say('ocpRule')}" (that is, the element format's own largest power of two). NVIDIA's table: MXFP4 is "${say('nvMx')}"; NVFP4 is "${say('nvNv')}". And: NVFP4 "${say('nvTwo')}"</p>`,
       `<p>Our demo, ${fmtInt(BLOCKS.n)} seeded values with one value made ${BLOCKS.outlierX} times larger (our choice, to mimic an outlier). One scale for all: error ${pct(FP.tensor)}, ${FP.tensorLost} values rounded to zero. Blocks of ${BLOCKS.mx} with a power-of-two scale: error ${pct(FP.mx)}, ${FP.mxLost} zeros. Blocks of ${BLOCKS.nv} with an exact scale: error ${pct(FP.nv)}, ${FP.nvLost} zeros.</p>`,
       `<p>The cost is the scale itself: ${EXPR.nv} = ${BITS.nvfp4} bits per value, or ${EXPR.mx} = ${BITS.mxfp4}. Our demo keeps the block scales exact; NVFP4 stores them in ${T.e4m3.name} plus one FP32 number per tensor, which we do not model. NVIDIA reports "${say('nvClaim')}" (their claim, on their model and Blackwell hardware; we measured nothing like it).</p>`,
     ],

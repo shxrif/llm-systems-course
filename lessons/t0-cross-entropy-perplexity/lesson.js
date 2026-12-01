@@ -15,27 +15,27 @@ const chips = (where, cost, result) => ({ where: metric(where, 'where it happens
 const bits = (x) => `${f2(x)} bits`;
 const bits3 = (x) => `${f3(x)} bits`;
 const lv = `[${LOGITS.join(', ')}]`;
-const truth = WORDS.map((w, i) => `${w} ${f2(P[i])}`).join(', ');
+const truth = WORDS.map((w, i) => `${w} ${P[i]}`).join(', ');
 const guess = (m) => WORDS.map((w, i) => `${w} ${f2(m.q[i])}`).join(', ');
-const termSum = s.terms.map((t) => `${f2(t.p)} × ${f3(t.bits)}`).join(' + ');
+const termSum = s.terms.map((t) => `${t.p} × ${f3(t.bits)}`).join(' + ');
 
 const steps = [
   {
     short: 'The ask', chapter: 'problem', title: 'How wrong was the guess?',
     body: [
-      `<p>At every step a language model gives a probability to each possible next token (lesson 0.5). To train it, or to say that one model is better than another, we need a single number for how good that list of probabilities was. Two questions hide in there. How surprised was the model by the word that really came? And how far is the whole list from the list the world would give?</p>`,
+      `<p>At every step a language model gives a probability to each possible next token (lesson 0.5). To train a model, or to say that one model is better than another, we need a single number for how good that list of probabilities was. This lesson builds that number in steps: how surprised the model was by the word that really came, how that averages over many words, and how far the whole list is from the list the world would give.</p>`,
       `<p>Our running toy is small on purpose. After the text "${PROMPT}", only ${s.words} words can come, with the real chances ${truth}. These chances are made up by us for teaching, not measured on any model. Three guesses are scored against them: ${even.name}, ${sens.name} and ${sure.name}. At the end we scale up to the real vocabulary of Qwen3-8B.</p>`,
     ],
     callout: { kind: 'insight', text: 'A guess is a list of probabilities. We need one number that says how bad the list was.' },
-    changes: [['+', 'one score per guess']], metrics: chips('—', '—', 'one score per guess'),
-    scene: () => barsCard(`What really follows "${PROMPT}" (ours)`, WORDS.map((w, i) => ({ label: w, v: P[i], text: f2(P[i]), color: COL.hit })), 'the truth to match'),
+    changes: [['+', 'one score per guess']], metrics: chips('a list of chances', 'one number', 'a score per guess'),
+    scene: () => barsCard(`What really follows "${PROMPT}" (ours)`, WORDS.map((w, i) => ({ label: w, v: P[i], text: String(P[i]), color: COL.hit })), 'the truth to match'),
   },
   {
     short: 'Surprise', chapter: 'concept', title: 'Surprise: a rare word hurts more',
     body: [
       `<p>The <b>surprise</b> of an event is minus the log of its probability: ${raw(FORMULA.surprise)}. A sure thing has surprise zero. A rarer thing has more. With log base two the unit is a <b>bit</b>: a fair coin landing heads is one bit.</p>`,
       `<p>Our table: ${s.surp.map((x) => `probability ${x.p} gives ${bits(x.bits)}`).join('; ')}. Halving the chance adds one bit, so the surprise grows slowly while the chance shrinks fast.</p>`,
-      `<p>Libraries use the natural log instead, and call the unit a <b>nat</b>. One nat is ${f2(s.natBits)} bits (our arithmetic). Our reading of PyTorch's loss docstring is that its formulas use the natural log, so loss numbers you read in training logs are in nats.</p>`,
+      `<p>Libraries use the natural log instead, and call the unit a <b>nat</b>. One nat is ${f2(s.natBits)} bits (our arithmetic). Our reading: the KLDivLoss code in PyTorch's docstring calls <code>target.log()</code>, the natural log, so PyTorch losses are in nats, not bits.</p>`,
     ],
     callout: { kind: 'tip', text: 'Bits and nats differ only by a fixed factor; pick one and stay with it.' },
     changes: [['+', 'surprise = −log of the chance']], metrics: chips('one word', 'one log', bits(s.surp[3].bits)),
@@ -46,7 +46,7 @@ const steps = [
     body: [
       `<p>The truth does not give the same word every time. So we average: each real word counts as often as it really happens, and its surprise is measured under the guess. That is the <b>cross-entropy</b>: ${raw(FORMULA.ce)}.</p>`,
       `<p>For the ${sens.name}: ${termSum} = ${f3(sens.ce)} bits (terms rounded; the total uses the unrounded values). The ${even.name} gives ${bits(even.ce)}, the ${sure.name} ${bits(sure.ce)}. Lower is better, and the confident wrong guess is by far the worst because it gave the real word only a small chance.</p>`,
-      `<p>PyTorch's own name for the loss that trains language models says the same thing: its docstring begins "${say('ceTorch')}"</p>`,
+      `<p>PyTorch's <code>CrossEntropyLoss</code>, the usual loss for training language models (our reading), says the same thing: its docstring begins "${say('ceTorch')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'Cross-entropy is the surprise you can expect, scoring each real word by the guess.' },
     changes: [['+', 'average surprise under the guess']], metrics: chips('over the truth', 'one sum', bits(sens.ce)),
@@ -56,7 +56,7 @@ const steps = [
     short: 'Entropy', chapter: 'concept', title: 'Entropy: the floor nobody can beat',
     body: [
       `<p>What if the guess is the truth itself? The cross-entropy of the truth with itself is its <b>entropy</b>: ${raw(FORMULA.entropy)}. In our toy it is ${bits3(s.H)}. It is not zero: the next word is genuinely uncertain, so even a perfect model is sometimes surprised.</p>`,
-      `<p>Every other guess scores above it in our toy: ${s.models.map((m) => `${m.short} ${bits3(m.ce)}`).join(', ')}. That is a general fact about this score (the lowest cross-entropy is reached only when the guess equals the truth), and the lesson's test checks it on these guesses. For a real model the floor is the uncertainty of language itself, and we cannot measure it exactly.</p>`,
+      `<p>Every other guess scores above it in our toy: ${s.models.map((m) => `${m.short} ${bits3(m.ce)}`).join(', ')}. That is a general fact about this score (the lowest cross-entropy is reached only when the guess equals the truth). For a real model the floor is the uncertainty of language itself, and we cannot measure it exactly.</p>`,
     ],
     callout: { kind: 'insight', text: 'Even a perfect model has a loss above zero, because the next word is not certain.' },
     changes: [['+', 'a floor set by the truth']], metrics: chips('the truth itself', 'nothing', bits3(s.H)),
@@ -76,8 +76,8 @@ const steps = [
   {
     short: 'Direction', chapter: 'concept', title: 'KL has a direction',
     body: [
-      `<p>KL is not symmetric: the divergence of p from q is not the divergence of q from p. In our toy the ${sens.short} guess gives ${f3(sens.kl)} one way and ${f3(sens.klRev)} the other; the ${sure.short} guess gives ${f3(sure.kl)} against ${f3(sure.klRev)}. (The ${even.short} guess happens to be equal both ways: ${f3(even.kl)}. That is chance, not a rule.)</p>`,
-      `<p>So when someone says "the KL between two models", ask which one comes first. PyTorch's docs warn about exactly this in their loss: its first argument is the model's output, and they write that its order "${say('klOrder')}" for KL(P‖Q), where P is the observations. Its docs also say that the default reduction (how the pieces are combined) does not return the true KL, and that <code>batchmean</code> does.</p>`,
+      `<p>KL is not symmetric. KL(p ‖ q) scores the guess q against the truth p; KL(q ‖ p) swaps them. In our toy the ${sens.short} guess gives ${f3(sens.kl)} one way and ${f3(sens.klRev)} the other; the ${sure.short} guess gives ${f3(sure.kl)} against ${f3(sure.klRev)}. (The ${even.short} guess happens to be equal both ways: ${f3(even.kl)}. That is chance, not a rule.)</p>`,
+      `<p>So when someone says "the KL between two models", ask which one comes first. PyTorch's docs warn about exactly this in <code>KLDivLoss</code>. Its first argument is the model's output and its second is the observations, and the docs note: "${say('klOrder')}" KL(P‖Q), where P is the observations and Q the model. Its docs also say that the default reduction (how the pieces are combined) does not return the true KL, and that <code>batchmean</code> does.</p>`,
     ],
     callout: { kind: 'warn', text: 'Always check which distribution is the first argument; swapping them changes the number.' },
     changes: [['~', 'KL(p, q) is not KL(q, p)']], metrics: chips('two directions', 'two sums', `${f3(sure.kl)} vs ${f3(sure.klRev)}`),
@@ -87,7 +87,7 @@ const steps = [
     short: 'From logits', chapter: 'concept', title: 'From a model\'s scores to the loss',
     body: [
       `<p>A model does not output probabilities directly. It outputs one score (a <b>logit</b>) per vocabulary token, and softmax turns them into probabilities (lesson 0.5). Qwen3-8B has ${fmtInt(QW.V)} scores per position. Our four-word toy has ${raw(lv)}, which softmax turns into ${s.logit.q.map((x, i) => `${WORDS[i]} ${f2(x)}`).join(', ')}.</p>`,
-      `<p>If the word that really came was "${WORDS[0]}", the loss is its surprise: ${f3(s.logit.lossNats)} nats, which is ${bits3(s.logit.lossBits)}. A shortcut that frameworks use: ${raw(FORMULA.logsm)} = ${f3(s.logit.lse)} − ${f3(LOGITS[0])} = ${f3(s.logit.lseLoss)} nats, the same number, with no division by hand.</p>`,
+      `<p>If the word that really came was "${WORDS[0]}", the loss is its surprise: ${f3(s.logit.lossNats)} nats, which is ${bits3(s.logit.lossBits)}. A shortcut that frameworks use: ${raw(FORMULA.logsm)} = ${f3(s.logit.lse)} − ${f3(LOGITS[0])} = ${f3(s.logit.lseLoss)} nats, the same number, with no probabilities needed on the way.</p>`,
       `<p>That is what ${raw(CMD.loss)} computes from raw logits and the index of the true word. Its docs say this case is equivalent to log-softmax followed by a negative-log-likelihood loss, so you give it logits, not probabilities. Averaged over many positions it is the cross-entropy with the truth being one real word each time.</p>`,
     ],
     callout: { kind: 'tip', text: 'Give the loss raw logits. Applying softmax first and then the loss applies it twice.' },
@@ -97,12 +97,12 @@ const steps = [
   {
     short: 'Perplexity', chapter: 'concept', title: 'Perplexity: loss as a count of choices',
     body: [
-      `<p>Hugging Face defines it: "${say('ppl')}" So <b>perplexity</b> is two to the power of the average surprise in bits (or e to the power of nats): ${raw(FORMULA.ppl)}. It says: "${say('pplCE')}"</p>`,
+      `<p>Hugging Face defines it: "${say('ppl')}" So <b>perplexity</b> is two to the power of the average surprise in bits (or e to the power of nats): ${raw(FORMULA.ppl)}. It adds: "${say('pplCE')}"</p>`,
       `<p>Their intuition: "${say('pplUniform')}" Our reading: a perplexity of ${f2(sens.ppl)} means the model is about as unsure as if it picked evenly among ${f2(sens.ppl)} words. In our toy: truth ${f2(s.hPpl)}, ${even.short} ${f2(even.ppl)}, ${sens.short} ${f2(sens.ppl)}, ${sure.short} ${f2(sure.ppl)}.</p>`,
       `<p>The even guess over four words scores exactly four, the number of words. In the same way a guess that is even over Qwen3-8B's whole vocabulary has loss ${EXPR.even} = ${f2(s.lnV)} nats (${f2(s.bitsV)} bits) and perplexity ${fmtInt(QW.V)} (our arithmetic from its config). A model that has learned anything should sit far below that.</p>`,
     ],
     callout: { kind: 'insight', text: 'Perplexity is the loss turned back into "about how many equally likely choices".' },
-    changes: [['+', 'perplexity = e to the loss']], metrics: chips('the loss, e to it', 'one exponent', `${f2(sens.ppl)} choices`),
+    changes: [['+', 'perplexity = two to the loss in bits']], metrics: chips('the average loss', 'one exponent', `${f2(sens.ppl)} choices`),
     scene: () => barsCard('Perplexity (ours)', [{ label: 'truth', v: s.hPpl, text: f2(s.hPpl), color: COL.own }, ...s.models.map((m, i) => ({ label: m.short, v: m.ppl, text: f2(m.ppl), color: i === 2 ? COL.changed : COL.hit }))], 'choices, not bits'),
   },
   {
@@ -110,7 +110,7 @@ const steps = [
     body: [
       `<p>The average is taken per token, so what counts as a token changes the number. Hugging Face's docs warn: "${say('pplTok')}"</p>`,
       `<p>Our arithmetic: say a sentence costs ${TOKENS.totalBits} bits of surprise in total, whichever way it is cut. Cut into ${TOKENS.counts[0]} tokens it averages ${s.tok[0].perToken} bits per token, perplexity ${f2(s.tok[0].ppl)}. Cut into ${TOKENS.counts[1]} tokens it averages ${s.tok[1].perToken} bit per token, perplexity ${f2(s.tok[1].ppl)}. The sentence did not change; the count did.</p>`,
-      `<p>So compare perplexities only for the same text and the same tokenizer. The vocabulary of Qwen3-8B (${fmtInt(QW.V)}) is not that of other families; across tokenizers use a per-character or per-byte score instead (our suggestion).</p>`,
+      `<p>So compare perplexities only for the same text and the same tokenizer. Qwen3-8B has ${fmtInt(QW.V)} tokens in its vocabulary; another model with a different vocabulary cuts the same text differently. To compare across tokenizers use a per-character or per-byte score instead (our suggestion).</p>`,
     ],
     callout: { kind: 'warn', text: 'A lower perplexity from a different tokenizer proves nothing.' },
     changes: [['~', 'compare only on one tokenizer']], metrics: chips('per token', 'a fixed text', `${f2(s.tok[0].ppl)} vs ${f2(s.tok[1].ppl)}`),

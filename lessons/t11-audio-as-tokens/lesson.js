@@ -2,7 +2,7 @@
 // (tests/check-t11-audio-as-tokens.mjs fails if one is).
 import {
   story, quiz, say, EXPR, FORMULA, CMD, WHISPER, CODEC, TOY, CONTEXT, WINDOW_BOOKS, SOURCES, CHECKED, WORK, DEEPER,
-  fmtInt, pct, times, f2, f4,
+  fmtInt, pct, times, f2, f4, WDATA, dataYears,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -77,6 +77,22 @@ const steps = [
       'convolution stem: half as many positions',
       'encoder vectors in, text ids out',
     ], `${fmtInt(w.positions)} positions`),
+  },
+  {
+    short: 'Weak labels', chapter: 'concept', title: 'Where Whisper learned: a lot of imperfect transcripts',
+    body: [
+      `<p>So far we counted sizes. Where do the encoder's weights come from? The Whisper paper trained on audio paired with transcripts found on the internet. These labels are <b>weak</b>: not checked by hand, so some are wrong. The authors scaled up on purpose: "${say('wScale')}"</p>`,
+      `<p>Our arithmetic: ${fmtInt(WDATA.hours)} hours ÷ ${fmtInt(WDATA.hoursPerYear)} hours in a year is about ${dataYears().toFixed(0)} years of nonstop speech. It is not only English: "${say('wLang')}"</p>`,
+      `<p>The paper names the trade it makes: "${say('wTrade')}" Our reading: many noisy examples can teach a model more kinds of voices, accents and rooms than a small clean set. The setup is Whisper's own: its web-collected data, measured by its authors. We did not rerun it.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'Whisper trades label quality for quantity: far more audio, with transcripts that are not all right.' },
+    changes: [['+', `${fmtInt(WDATA.hours)} hours of weakly labeled audio`]], metrics: chips('training data', `${fmtInt(WDATA.hours)} hours`, 'many languages'),
+    scene: () => tableCard('Whisper training data (paper; years are our arithmetic)', [['item', 14, 'start'], ['value', 406, 'end']], [
+      ['hours of audio', fmtInt(WDATA.hours)],
+      ['years, nonstop', dataYears().toFixed(0)],
+      ['hours in other languages', fmtInt(WDATA.otherLangHours)],
+      ['other languages', String(WDATA.otherLangs)],
+    ], `${fmtInt(WDATA.hours)} hours`, 2),
   },
   {
     short: 'Two meanings', chapter: 'concept', title: 'Two things people call an audio token',
@@ -192,8 +208,8 @@ export const lesson = {
   goals: [
     { text: 'From samples to a log-mel spectrogram', step: 3 },
     { text: 'What the Whisper encoder reads', step: 4 },
-    { text: 'How a codec makes integer ids', step: 8 },
-    { text: 'Bitrate and sequence length', step: 10 },
+    { text: 'How a codec makes integer ids', step: 9 },
+    { text: 'Bitrate and sequence length', step: 11 },
   ],
   steps,
   extras: {

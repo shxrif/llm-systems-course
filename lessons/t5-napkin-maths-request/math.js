@@ -8,7 +8,7 @@ import {
 import { CHAT, CTX } from '../specdec/math.js';
 
 export { fmtInt, CHAT, CTX };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 export const M = MODELS['qwen3-8b'], G = GPUS['h100-sxm'];
 export const CONFIG = { layers: 36, hidden: 4096 };          // sources/Qwen_Qwen3-8B-config.json (checked by the test)

@@ -39,7 +39,7 @@ const steps = [
     body: [
       `<p>The server: ${raw(say('runC'))}. Each request asks for the same ${REQ.tokens} tokens, and the request tells the engine to ignore its end token so every round has the same length: ${code('ask')}</p>`,
       `<p>The script does one warm-up pass (${code('warm')}) and then ${REQ.rounds} timed rounds (${code('rounds')}). The number we track is total tokens per second for all requests together. With one request, the ${REQ.rounds} rounds gave ${C.total[1].map(f1).join(', ')}. The median is ${tps(s.one.med)}; the lowest round is ${f1(s.one.lo)} and the highest ${f1(s.one.hi)}.</p>`,
-      `<p>Why keep all of them? One round could have told us ${f1(s.one.lo)} or ${f1(s.one.hi)}, and both are real. Some of the spread is ours: "${say('otherApps')}" llama.cpp's own benchmark tool repeats each test for the same reason: "${say('reps')}"</p>`,
+      `<p>Why keep all of them? One round could have told us ${f1(s.one.lo)} or ${f1(s.one.hi)}, and both are real. Some of the spread is ours: "${say('otherApps')}" llama.cpp's own benchmark tool also repeats each test, five times by default: "${say('reps')}"</p>`,
     ],
     callout: { kind: 'tip', text: 'Report the median and the lowest and highest round, not one run.' },
     changes: [['+', `median ${tps(s.one.med)}`]], metrics: chips('nothing', `${f1(s.one.lo)} to ${f1(s.one.hi)} tok/s`, `baseline ${tps(s.one.med)}`),
@@ -64,7 +64,7 @@ const steps = [
     body: [
       `<p>The knob: how many requests are in flight together. The server has ${SLOTS} slots (${code('slots')}), so up to ${SLOTS} requests share each step. Nothing else changes: same server, same prompt, same ${REQ.tokens} tokens, same ${REQ.rounds} rounds.</p>`,
       `<p>Guess first, so the result can surprise us. If a step cost the same for any number of requests, ${SLOTS} requests would give ${times(SLOTS, 0)}. If a step cost in proportion to the requests, we would get no gain. The truth is between.</p>`,
-      `<p>Measured, total tokens per second: one request ${tps(s.one.med)} (${range(s.one)}); two ${tps(s.two.med)}; ${SLOTS} requests ${tps(s.four.med)} (${range(s.four)}). The gain is ${times(s.gain4)}, ${pct(s.linearShare)} of the ${times(SLOTS, 0)} ceiling. The ranges do not touch: the lowest ${SLOTS}-request round (${f1(s.four.lo)}) is above the highest one-request round (${f1(s.one.hi)}), so even the worst pairing is a gain of ${times(s.worstGain)}. This is the same run, so we believe it.</p>`,
+      `<p>Measured, total tokens per second: one request ${tps(s.one.med)} (${range(s.one)}); two ${tps(s.two.med)}; ${SLOTS} requests ${tps(s.four.med)} (${range(s.four)}). The gain is ${times(s.gain4)}, ${pct(s.linearShare)} of the ${times(SLOTS, 0)} ceiling. The ranges do not touch: the lowest ${SLOTS}-request round (${f1(s.four.lo)}) is above the highest one-request round (${f1(s.one.hi)}), so even the worst pairing is a gain of ${times(s.worstGain)}. Same server, same prompt, same rounds, and the ranges do not touch, so we believe the gain.</p>`,
     ],
     callout: { kind: 'insight', text: 'Believe a change when the lowest round after beats the highest round before.' },
     changes: [['+', `${times(s.gain4)} total tokens per second`]], metrics: chips(`${SLOTS} requests`, `${tps(s.four.med)} total`, `${times(s.gain4)}, ranges apart`),
@@ -113,10 +113,10 @@ const steps = [
     body: [
       `<p>No difference seen is not no difference. With the spread we saw (about plus or minus ${pct(NOISE)} around the middle at one request) we can ask how often two sets of ${SIM.rounds} rounds look apart (the lowest round of one set above the highest of the other) when we know the truth.</p>`,
       `<p>Our simulation (Park-Miller random numbers, ${fmtInt(SIM.trials)} repeats each, noise ${pct(NOISE)} assumed from the spread, not measured): when nothing changed, the sets looked apart ${pct(s.sim[0].share, 1)} of the time. When the true gain was ${times(s.sim[1].ratio, 1)}, ${pct(s.sim[1].share, 0)}. When it was our ${times(s.sim[2].ratio)}, ${pct(s.sim[2].share, 0)}.</p>`,
-      `<p>So ${SIM.rounds} rounds rule out nothing smaller than a big gain. In the context-size test a small real effect of the context size could hide. More rounds, or a quieter machine, would narrow the spread. Lesson 5.48 has the benchmarking rules for a serving test.</p>`,
+      `<p>So ${SIM.rounds} rounds can only show a big gain; a small one hides in the noise. In the context-size test a small real effect of the context size could hide. More rounds, or a quieter machine, would narrow the spread. Lesson 5.48 has the benchmarking rules for a serving test.</p>`,
     ],
     callout: { kind: 'insight', text: 'A small gain needs many rounds or a quiet machine; five noisy rounds only show big ones.' },
-    changes: [['+', `a ${times(s.sim[1].ratio, 1)} gain shows ${pct(s.sim[1].share, 0)} of the time`]], metrics: chips('rounds and noise', `${pct(s.sim[1].share, 0)} for ${times(s.sim[1].ratio, 1)}`, 'big gains only'),
+    changes: [['+', `a ${times(s.sim[1].ratio, 1)} gain shows ${pct(s.sim[1].share, 0)} of the time`]], metrics: chips('rounds and noise', `simulated: ${pct(s.sim[1].share, 0)} at ${times(s.sim[1].ratio, 1)}`, 'big gains only'),
     scene: () => barsCard('Sets of rounds that look apart', s.sim.map((x) => ({ label: `true ${times(x.ratio, 1)}`, v: x.share, text: pct(x.share, 1), color: x.share > 0.5 ? COL.hit : COL.changed })), 'small gains hide'),
   },
   {

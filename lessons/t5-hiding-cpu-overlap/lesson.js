@@ -66,7 +66,7 @@ const steps = [
     body: [
       `<p>The next step needs the token the last step just sampled. The CPU cannot wait for it, or nothing is hidden. So the engine schedules the next step with a stand-in. The SGLang post: "${say('future')}". In vLLM's async scheduler each running request keeps a count of tokens that are scheduled but not yet seen: ${code('placeholderAdd')} and for draft tokens ${code('placeholder')} The real token ids are filled in on the worker side.</p>`,
       `<p>The price is that the scheduler is one step behind about who has finished. Our reading: a request that ends on a stop token in step N may already be in the batch for the next step, and that one row is wasted. For a ${fmtInt(s.answer)}-token answer (lesson 5.25's chat) one extra token is ${pct(s.extra)} of its tokens. Where the end is known in advance, SGLang skips the extra step: ${code('finishing')}</p>`,
-      `<p>vLLM's scheduler also has to cope with a request that finished or was aborted while a step was still running: ${code('abortedAsync')}</p>`,
+      `<p>vLLM's scheduler also has to cope with a request that finished or was aborted while a step was still running. A code comment says this can happen "${say('abortedAsync')}".</p>`,
     ],
     callout: { kind: 'warn', text: 'The scheduler plans from counts, not from tokens, so it learns about a stop one step late.' },
     changes: [['~', 'next step planned before the token exists']], metrics: chips('scheduler', 'one wasted row per stop', `${pct(s.extra)} of a long answer`),
@@ -80,7 +80,7 @@ const steps = [
   {
     short: 'Copy back', chapter: 'concept', title: 'Getting results back without a stall',
     body: [
-      `<p>Overlap also needs the result of step N to reach the CPU without freezing the GPU. A <b>stream</b> is a queue of GPU work that runs in order; two streams can run at the same time. vLLM's worker copies the sampled tokens on a separate copy stream: ${code('copyStream')}</p>`,
+      `<p>Overlap also needs the result of step N to reach the CPU without freezing the GPU. A <b>stream</b> is a queue of GPU work that runs in order; two streams can run at the same time. vLLM's worker copies the sampled tokens on a separate copy stream. Its code comment says it keeps references to the GPU tensors ${code('copyStream')} than the one that created them.</p>`,
       `<p>It then waits on an event instead of polling: ${code('copyEvent')} In the model runner, the copy starts early: "${say('copyOverlap')}"</p>`,
       `<p>The CPU thread therefore sleeps until the tokens are on the host, and the GPU already works on the next step. SGLang's post says the same machinery is "${say('events')}".</p>`,
     ],
@@ -109,7 +109,7 @@ const steps = [
     body: [
       `<p>The SGLang post: "${say('small')}" Our arithmetic shows why. Take the CPU time implied above, ${fmtMs(s.c)} per step, and keep it the same (our reading: it does not depend on the model). Against Qwen3-8B's ${fmtMs(s.g)} step it is ${pct(s.c / s.g, 0)}. Against our floor for one Qwen3-0.6B step, ${fmtMs(s.gs)}, it is ${times(s.cOverGs)} the GPU time.</p>`,
       `<p>Overlap then hides all of the GPU step (${fmtMs(s.smallHidden)}) and the step takes as long as the CPU part: ${times(s.smallSpeedup)} over the plain loop. The GPU still idles for ${fmtMs(s.smallIdle)} each step, so a small model needs a cheap scheduler, not only an overlapped one.</p>`,
-      `<p>Large tensor parallelism makes the GPU part shorter too, since each GPU reads only a slice of the weights (the post gives no number for it). These figures use floors, and a real step is longer, so the real shares are smaller.</p>`,
+      `<p>Large tensor parallelism makes the GPU part shorter too, since each GPU reads only a slice of the weights (our reading; the post gives no number for it). These figures use floors, and a real step is longer, so the real shares are smaller.</p>`,
     ],
     callout: { kind: 'insight', text: 'The CPU cost per step stays about the same, so the shorter the GPU step, the larger its share.' },
     changes: [['~', 'small model: CPU longer than GPU']], metrics: chips('small-model decode', `${fmtMs(s.c)} CPU vs ${fmtMs(s.gs)} GPU`, `${times(s.smallSpeedup)} at most`),

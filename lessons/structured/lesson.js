@@ -182,6 +182,8 @@ const steps = [
     body: [
       `<p>Qwen3 thinks before it answers: "${say('qwenThink')}" When vLLM runs with a reasoning parser (${code('qwenParser')}), the grammar leaves the thinking part alone and starts after the end-of-thinking token (${code('inReasoning')}). The parser is off by default (${code('reasonDefault')}), and then the grammar applies from the first token, thinking included.</p>`,
       `<p>For a service that only wants the JSON, turn thinking off: ${raw(CMD.thinkOff)}. Then the whole reply is under the grammar. It also matches lesson 5.28's drafter, which was trained with thinking off.</p>`,
+      `<p>Two more settings matter for a thinking model. First, the name of the field. The thinking comes back in a <code>reasoning</code> field, which used to be called <code>reasoning_content</code>. vLLM warns: "${say('renameWarn')}" An old client then shows no thinking and no error.</p>`,
+      `<p>Second, the thinking budget. A request can carry <code>thinking_token_budget</code>. The docs say: "${say('budgetStop')}" And: "${say('budgetNone')}" So a budget is a hard stop on the thinking, set per request. Our reading: it cuts the thinking short, so the answer may be worse, and you should test that on your own prompts. The docs give no quality numbers.</p>`,
       `<p>Grammars that contain special tokens (tool-call tags, end-of-thinking) need them as token ids, not text, in XGrammar; tool calling itself is lesson 10.9.</p>`,
     ],
     callout: { kind: 'tip', text: 'Pick one thinking setting for structured replies and use it for the drafter too.' },
@@ -190,6 +192,7 @@ const steps = [
       'parser on: grammar after the thinking',
       'no parser: grammar from token one',
       'thinking off: grammar on the whole reply',
+      'budget: a per-request cap on thinking',
       'use one setting everywhere',
     ], 'decide when it starts'),
   },

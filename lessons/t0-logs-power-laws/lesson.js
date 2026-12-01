@@ -43,7 +43,7 @@ const steps = [
     short: 'Log axis', chapter: 'concept', title: 'On a log axis, equal steps are equal factors',
     body: [
       `<p>A <b>log axis</b> places each number at the position of its log. A step of one tick is always "times ${TEN}", whether it goes from ${fmtInt(s.ruler[0].n)} to ${fmtInt(s.ruler[1].n)} or from ${fmtInt(s.ruler[2].n)} to ${fmtInt(s.ruler[3].n)}. Our four sizes are now evenly spread, and the speck at the left is gone.</p>`,
-      `<p>The Kaplan et al. scaling paper uses this to show loss "${say('orders')}" An <b>order of magnitude</b> is one factor of ${TEN}, one tick on this axis. The paper's loss is "${say('nats')}", a measure of how wrong the model's next-word guesses are, lower is better (lesson 0.6).</p>`,
+      `<p>The Kaplan et al. scaling paper plots on such axes. It says: "${say('orders')}" An <b>order of magnitude</b> is one factor of ${TEN}, one tick on this axis. (That span covers all the paper's trends together; the loss-against-size fit a few steps on covers a narrower range.) The paper's loss is "${say('nats')}", a measure of how wrong the model's next-word guesses are, lower is better (lesson 0.6).</p>`,
     ],
     callout: { kind: 'insight', text: 'Log axis: the same distance always means the same factor.' },
     changes: [['+', 'one tick = a factor of ten']], metrics: chips('a plot axis', 'nothing', 'every size in view'),
@@ -53,7 +53,7 @@ const steps = [
     short: 'Power law', chapter: 'concept', title: 'A power law: the same factor every step',
     body: [
       `<p>A <b>power law</b> is a rule of the form ${raw(FORMULA.power)}: y is a constant c times x raised to a fixed power p, the <b>exponent</b>. Its signature: multiply x by any fixed factor and y is multiplied by one fixed factor, ${raw(FORMULA.ratio)} when the factor is ${TWO}.</p>`,
-      `<p>Our toy (ours, for teaching): ${raw(EXPR.toy)}. Each time x is multiplied by ${s.ratio}, y is multiplied by ${s.stepRatio}: ${ys}. This is different from a straight line in plain axes, where each step <i>adds</i> the same amount. Kaplan et al. found that language-model loss follows this kind of rule: "${say('power')}"</p>`,
+      `<p>Our toy, made up for teaching: ${raw(EXPR.toy)}. Each time x is multiplied by ${s.ratio}, y is multiplied by ${s.stepRatio}: ${ys}. This is different from a straight line in plain axes, where each step <i>adds</i> the same amount. Kaplan et al. found that language-model loss follows this kind of rule: "${say('power')}"</p>`,
     ],
     callout: { kind: 'tip', text: 'Constant ratio per step means power law. Constant difference per step means a plain line.' },
     changes: [['+', `x times ${s.ratio}: y times ${s.stepRatio}`]], metrics: chips('a curve y of x', 'one exponent', `y times ${s.stepRatio} per step`),
@@ -63,7 +63,7 @@ const steps = [
     short: 'A line', chapter: 'concept', title: 'Take logs and it becomes a straight line',
     body: [
       `<p>Take the log of both sides of ${raw(FORMULA.power)} and you get ${raw(FORMULA.line)}. That is a straight line, with log of x along the bottom and log of y up the side. Its <b>slope</b> (how much it rises per step to the right) is the exponent p. This is what a <b>log-log plot</b> is: both axes are log axes.</p>`,
-      `<p>Check it on our toy. The slope is ${raw(FORMULA.slope)}. From the first point to the last, log of y goes from ${f1(toy[0].ly)} to ${f3(toy[toy.length - 1].ly)} and log of x from ${f1(toy[0].lx)} to ${f3(toy[toy.length - 1].lx)}, so the slope is ${s.toySlope}, the exponent we put in (our arithmetic). Any two points on the line give the same answer.</p>`,
+      `<p>Check it on our toy. The slope is found as ${raw(FORMULA.slope)}. From the first point to the last, log of y goes from ${f1(toy[0].ly)} to ${f3(toy[toy.length - 1].ly)} and log of x from ${f1(toy[0].lx)} to ${f3(toy[toy.length - 1].lx)}, so the slope is ${s.toySlope}, the exponent we put in (our arithmetic). Any two points on the line give the same answer.</p>`,
     ],
     callout: { kind: 'insight', text: 'On a log-log plot, a power law is a line and its slope is the exponent.' },
     changes: [['+', `slope ${s.toySlope} = exponent`]], metrics: chips('both axes in logs', 'two points', `slope ${s.toySlope}`),
@@ -72,8 +72,8 @@ const steps = [
   {
     short: 'Kaplan fit', chapter: 'concept', title: 'A real exponent: loss against model size',
     body: [
-      `<p>Kaplan et al. fitted Transformer language models trained on their WebText2 text, with sizes counted in non-embedding parameters (the learned numbers outside the token table). Their sizes ran "${say('range')}". For models trained to convergence on enough data, their fitted-values table gives the loss as ${raw(FORMULA.kaplan)} with exponent ${f3(KAPLAN.alphaN)} and Nc = ${raw(EXPR.nc)} parameters.</p>`,
-      `<p>Our arithmetic on their equation, inside their tested range: ${s.kap.map((k) => `${fmtInt(k.n)} parameters, loss ${f2(k.loss)}`).join('; ')}. Between the first and last the log-log slope is ${s.kapSlope}, minus the exponent, as it must be. Our reading: this is the paper's fit for that setup, not a result about any model you use.</p>`,
+      `<p>Kaplan et al. fitted Transformer language models trained on their WebText2 text, with sizes counted in non-embedding parameters (the learned numbers outside the token table). The paper describes its sizes as "${say('range')}". For models trained to convergence on enough data, their fitted-values table gives the loss as ${raw(FORMULA.kaplan)} with exponent ${f3(KAPLAN.alphaN)} and Nc = ${raw(EXPR.nc)} parameters.</p>`,
+      `<p>Our arithmetic on their equation, inside their tested range: ${s.kap.map((k) => `${fmtInt(k.n)} parameters, loss ${f2(k.loss)}`).join('; ')}. Between the first and last the log-log slope is ${f3(s.kapSlope)}, minus the exponent, as it must be. Our reading: this is the paper's fit for that setup, not a result about any model you use.</p>`,
     ],
     callout: { kind: 'warn', text: 'The exponent belongs to one setup: those models, that text, that way of counting. Do not move it to another.' },
     changes: [['+', `exponent ${f3(KAPLAN.alphaN)}`]], metrics: chips('Kaplan et al. fit', `${s.kap.length} sizes`, `${f2(kFirst.loss)} to ${f2(kLast.loss)}`),
@@ -108,7 +108,7 @@ const steps = [
     short: 'Where it bends', chapter: 'concept', title: 'When the line bends',
     body: [
       `<p>A pure power law falls forever, but real quantities often have a floor they cannot go below. Add a floor to our toy: ${raw(FORMULA.floor)} with floor ${s.floor}. On a log-log plot it no longer stays straight. The slope between neighbouring points drifts from ${f3(localFirst)} to ${f3(localLast)}, and one line forced through all ${s.fl.length} points has slope ${f3(s.flAll.slope)}, which matches neither end (our arithmetic).</p>`,
-      `<p>Kaplan et al. say the same about their own fits: "${say('flatten')}" Our reading: an exponent is only trustworthy over the range where the data are straight, and a long extension past that range is a guess. Hoffmann et al. also work with lines in log-log space: "${say('frontier')}" Their finding, in prose, is that "${say('doubling')}"</p>`,
+      `<p>Kaplan et al. found no sign of a bend at the large end of their data, but warn: "${say('flatten')}" Our reading: an exponent is only trustworthy over the range where the data are straight, and a long extension past that range is a guess. Hoffmann et al. also work with lines in log-log space: "${say('frontier')}" Their finding, in prose, is that "${say('doubling')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'Extend a log-log line only a little past your data, and say which range it was fitted on.' },
     changes: [['~', `local slope drifts, ${f3(localFirst)} to ${f3(localLast)}`]], metrics: chips('the ends of the data', `floor ${s.floor}`, `slope ${f3(localLast)} at the end`),

@@ -141,6 +141,22 @@ const steps = [
     ], 'help, not a cure', 1),
   },
   {
+    short: 'Read the thoughts', chapter: 'concept', title: 'Catching it by reading the reasoning',
+    body: [
+      `<p>Some models write out their reasoning before they answer. That written reasoning is the <b>chain of thought</b>. A <b>monitor</b> is a second model that reads it and flags signs of cheating. Baker et al. tried this on reward hacking in coding tasks. Their setup: ${qt('cotSetup')}</p>`,
+      `<p>Their finding: ${qt('cotAbs')} They also report that a weaker model can watch a stronger one: ${qt('cotWeak')} Our reading: a hack is often planned in words first, so the plan is easier to see than the action.</p>`,
+      `<p>The warning is about training. If the monitor's flag becomes part of the reward, the policy can learn to hide the plan. Baker et al.: ${qt('cotObf')} Their advice: ${qt('cotTax')} Our reading: use the monitor to find and fix holes in the task, and keep it out of the reward.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'A monitor is a check. Once the policy trains against it, it stops being one.' },
+    changes: [['+', 'a second model that reads the reasoning']], metrics: chips('written plan', 'a monitor reads it', 'keep it out of reward'),
+    scene: () => textCard('Reading the reasoning', [
+      'a second model reads the chain of thought',
+      'it flags plans to cheat',
+      'use flags to patch the task',
+      'do not train the policy against it',
+    ], 'watch, do not train on it'),
+  },
+  {
     short: 'Checklist', chapter: 'result', title: 'Catching reward hacking in a real run',
     body: [
       `<p>Four habits, each tied to something above. Keep a held-out check the policy never trains on, and plot it beside the reward. Log reply length, and compare rewards within groups of similar length. Print the replies with the highest rewards and read them. Choose the checkpoint by the held-out check; in our toy that is n ${blind.peak.n}, not n ${blind.last.n}.</p>`,

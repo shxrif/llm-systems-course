@@ -109,10 +109,10 @@ const steps = [
     short: 'More GPUs', chapter: 'concept', title: 'Option one: add GPUs',
     body: [
       `<p>Little's law the other way round: a GPU running ${fmtInt(s.pBf.n)} slots with each chat holding ${fmtS(s.pBf.W)} serves ${fmtInt(s.pBf.n)} ÷ ${fmtS(s.pBf.W)} = ${rps(s.pBf.rate)} (our arithmetic). For ${rps(s.big, 0)}: ${FORMULA.gpus}, so ${s.pBf.gpus} GPUs, and with ${PLAN.spare} spare ${s.pBf.withSpare}. Today it is ${s.todayGpus} with ${PLAN.spare} spare, ${s.todayWithSpare}.</p>`,
-      `<p>For a model that fits one GPU, adding GPUs means replicas: vLLM's data parallel mode keeps "${say('dp')}" and "${say('dpLb')}". The spare is for a GPU that fails; without it, one failure takes the peak down with it.</p>`,
+      `<p>For a model that fits one GPU, adding GPUs means replicas: vLLM's data parallel mode keeps "${say('dp')}" and "${say('dpLb')}". The spare is for a GPU that fails; without it, one failure takes the peak down with it (our reading). The same docs page says ${raw(CMD.seqs)} applies per replica, but the queue cap ${raw(CMD.queued)} applies to the whole server, so size the cap with that in mind.</p>`,
       `<p>To protect a full replica, vLLM can cap the queue: ${raw(CMD.queued)} means "${say('reject')}" The client then tries another replica instead of waiting behind a long queue.</p>`,
     ],
-    callout: { kind: 'insight', text: 'More GPUs scale the rate almost one for one; the cost is the GPUs.' },
+    callout: { kind: 'insight', text: 'Our reading: replicas serve independent chats, so the rate scales about one for one with GPUs; the cost is the GPUs.' },
     changes: [['+', `${s.pBf.withSpare} GPUs for ${rps(s.big, 0)}`]], metrics: chips(fmtInt(s.pBf.n), rps(s.pBf.rate), `${s.pBf.withSpare} with spare`),
     scene: () => tableCard('Add GPUs (BF16 cache, floors)', cols, [
       ['slots at plan', fmtInt(s.pBf.n)],
@@ -124,7 +124,7 @@ const steps = [
   {
     short: 'Hold more', chapter: 'concept', title: 'Option two: make each GPU hold more',
     body: [
-      `<p>KV room binds, so make the cache cheaper. ${raw(CMD.kv)} stores K and V in one byte each: the vLLM blog says "${say('fp8Flag')}" and that halving the cache "${say('fp8Gain')}"</p>`,
+      `<p>KV room binds, so make the cache cheaper. ${raw(CMD.kv)} stores K and V in one byte each: the vLLM blog says "${say('fp8Flag')}". It adds: "${say('fp8Gain')}"</p>`,
       `<p>On our floor model a token's cache drops from ${fmtInt(s.per)} to ${fmtInt(s.perF8)} bytes. KV room doubles to ${fmtInt(s.f8.kv)}, and the step-time room grows to ${fmtInt(s.f8.itl)}, so KV room still binds. At ${pct(PLAN.headroom)} that is ${fmtInt(s.pF8.n)} slots and ${rps(s.pF8.rate)} a GPU, ${times(s.fp8Gain)} the BF16 figure: ${s.pF8.gpus} GPUs, ${s.pF8.withSpare} with a spare.</p>`,
       `<p>Two cautions. Our floor halves the cache bytes exactly; the blog's own best case is that "${say('fp8Best')}" so expect less. And it holds only "provided accuracy holds up": run your own quality checks before you rely on it (lesson 5.30 covers where quantization error comes from).</p>`,
     ],
@@ -140,7 +140,7 @@ const steps = [
     body: [
       `<p>Slots are not free to add. W = a + b × slots, with a = ${fmtS(s.shBf.a)} (the weights, read in every step) and b = ${fmtMs(s.shBf.b)} per slot (our arithmetic, memory-bound). A GPU's rate is slots ÷ W. As slots grow it flattens toward one divided by b, ${rps(s.shBf.cap)} however many you allow.</p>`,
       `<p>Our ${rps(s.pBf.rate)} is already ${pct(s.capShare)} of that ceiling, so doubling the slots would add little. The ceiling is set by the bytes each slot reads every step, so it moves only if the cache bytes fall (${rps(s.shF8.cap)} with an eight-bit cache) or you add GPUs.</p>`,
-      `<p>That is why raising ${raw(CMD.seqs)} is rarely the answer: it only helps while the weights' share of a step is still large.</p>`,
+      `<p>Our reading: raising ${raw(CMD.seqs)} is rarely the answer, because it only helps while the weights' share of a step is still large.</p>`,
     ],
     callout: { kind: 'insight', text: 'Each slot costs a share of every step; past a point only fewer bytes per slot or more GPUs help.' },
     changes: [['-', 'more slots, less gain per slot']], metrics: chips(fmtInt(s.pBf.n), `${pct(s.capShare)} of ceiling`, '—'),
@@ -154,7 +154,7 @@ const steps = [
     body: [
       `<p>Speculative decoding (lessons 5.25 and 5.28) shortens a chat's time in its slot, which should cut the slots needed. But its gain shrinks as the batch grows. The SGLang team measured EAGLE-3 "${say('e3Env')}": ${times(s.e3.g0)} the throughput at batch ${fmtInt(s.e3.b0)}, falling to ${times(s.e3.g1)} at batch ${fmtInt(s.e3.b1)} ("${say('e3Batch')}").</p>`,
       `<p>Our plan runs ${fmtInt(s.pBf.n)} slots a GPU, ${times(s.e3.beyond, 1)} the largest batch in that table, and that test was Llama 3.1 8B in SGLang, not Qwen3-8B in vLLM. We found no source at our batch size, so we count no speculative-decoding gain.</p>`,
-      `<p>Gains also do not multiply by default. Each lever moves a different limit: a cheaper cache moves KV room, a faster step moves step time. Multiplying their headline figures counts the same bytes twice. Measure the pair together.</p>`,
+      `<p>Gains also do not multiply by default. Each lever moves a different limit: a cheaper cache moves KV room, a faster step moves step time. Our reading: multiplying their headline figures can count the same gain twice. Measure the pair together.</p>`,
     ],
     callout: { kind: 'warn', text: 'Do not multiply headline speed-ups; each one was measured alone at a batch that may be far from yours.' },
     changes: [['-', 'no speculative gain counted at this batch']], metrics: chips('—', `${times(s.e3.g1)} at batch ${fmtInt(s.e3.b1)}`, '—'),

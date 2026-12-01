@@ -6,7 +6,7 @@ import { stepFloor, bytesPerToken, KV_DTYPES } from '../chunking/math.js';
 import { M, G, CHAT } from '../specdec/math.js';
 
 export { fmtInt, fmtMs, fmtS, ms, times, pct, percentile, VERSION, RNG, BATCH };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 
 // ---- defaults the tools ship with (the test finds each one in the saved source) -------------------------------------------
 export const VLLM_DEFAULTS = { prompts: 1000, warmups: 0, seed: 0 };   // vllm bench serve: --num-prompts, --num-warmups, --seed
@@ -213,6 +213,7 @@ export const Q = {
   mlRow95: ['|95%|99%|0.25%|50,425|7*2^13 = 57,344', MLR],
   mlRow97: ['|97%|99%|0.15%|85,811|11*2^13 = 90,112', MLR],
   mlRow99: ['|99%|99%|0.05%|262,742|33*2^13 = 270,336', MLR],
+  eosRandom: ['when using random datasets, default to ignoring EOS', SRV],
   mlMargin: ['with fewer queries we will have a larger margin-of-error', MLR],
 };
 export const say = (k) => Q[k][0];

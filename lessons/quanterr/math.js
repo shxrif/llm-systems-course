@@ -166,8 +166,30 @@ export const PAPER = { optMs: [230, 71], optBits: 3, gpus: [5, 1] };   // GPTQ p
 export const OUT = { sqTimes: 100, liDimShare: 0.001, liMemX: 1.96, liSlowB: 6.7, liLayers: 25 };
 export const BLOCK_FORMATS = { mxfp4: { block: 32, scaleBits: 8 }, nvfp4: { block: 16, scaleBits: 8 } };   // NVIDIA's blog table: shared scale per block
 
+// Rotate before you round: a normalized Walsh-Hadamard rotation (our choice of rotation) of the made-up list with the planted outlier.
+// A rotation keeps lengths, so rounding error measured in the rotated space is the error after rotating back.
+export function hadamard(x) {
+  const y = x.slice(); let h = 1;
+  while (h < y.length) { for (let i = 0; i < y.length; i += 2 * h) for (let j = i; j < i + h; j++) { const a = y[j], b = y[j + h]; y[j] = a + b; y[j + h] = a - b; } h *= 2; }
+  const k = Math.sqrt(y.length); return y.map((v) => v / k);
+}
+export function rotation() {
+  const big = madeUp(); big[DEMO.at] = DEMO.big;
+  const r = hadamard(big), back = hadamard(r);
+  const amax = (l) => l.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  const all = every(DEMO.n), before = roundList(big), after = roundList(r);
+  const mb = measure(big, before.y, all), ma = measure(r, after.y, all);
+  const sq = (l) => l.reduce((a, v) => a + v * v, 0);
+  return {
+    maxBefore: amax(big), maxAfter: amax(r), shrink: amax(big) / amax(r),
+    normBefore: Math.sqrt(sq(big)), normAfter: Math.sqrt(sq(r)),
+    rmsBefore: mb.rms, rmsAfter: ma.rms, shareBefore: mb.rms / DEMO.sigma, shareAfter: ma.rms / DEMO.sigma,
+    zerosBefore: mb.zeroShare, zerosAfter: ma.zeroShare, gain: mb.rms / ma.rms,
+    roundTrip: Math.max(...big.map((v, i) => Math.abs(v - back[i]))),
+  };
+}
 export function story() {
-  const p = bytesByPart(), g = gridExample(), d = demo(), h = handExample(), t = twoWeights(), e = gptqEstimate();
+  const rot = rotation(), p = bytesByPart(), g = gridExample(), d = demo(), h = handExample(), t = twoWeights(), e = gptqEstimate();
   const plain = bigStep(1).s;
   const sizes = SETTINGS.map((x) => ({ ...sizeOf(x), name: label(x) }));
   const floors = [
@@ -181,7 +203,7 @@ export function story() {
   const costs = GROUPS.map((gr) => ({ g: gr, scale: scaleBitsPerWeight(gr), withFp16Zero: (SCALE_BYTES * 8 * 2) / gr, withIntZero: (SCALE_BYTES * 8 + DEMO.bits) / gr, total4: DEMO.bits + scaleBitsPerWeight(gr) }));
   const mx = Object.fromEntries(Object.entries(BLOCK_FORMATS).map(([k, f]) => [k, { ...f, bits: DEMO.bits + f.scaleBits / f.block }]));
   return {
-    p, grid: g, demo: d, hand: h, two: t, est: e, sizes, floors, costs, mx, plain, int4g128, head,
+    rot, p, grid: g, demo: d, hand: h, two: t, est: e, sizes, floors, costs, mx, plain, int4g128, head,
     scaleMB: int4g128.scales, headSaved: int4g128.bytes - head.bytes,
     paperX: PAPER.optMs[0] / PAPER.optMs[1], half: (DEMO.qmax - DEMO.qmin) / 2,
     plainGB: M.weightBytes, plainTok: 1 / plain, kvPerTok: perTok(), ctx: CTX,
@@ -221,6 +243,7 @@ export const EXPR = {
 // ---- quotes: [text, file under sources/] ----
 const QD = 'quant/';
 const HFC = QD + 'hf-transformers-quantization-concept_guide.md', LI = QD + 'arxiv-2208.07339.txt', SQ = QD + 'arxiv-2211.10438.txt', GP = QD + 'arxiv-2210.17323.txt';
+const QR = 'quanterr/arxiv-2404.00456-abs.html';
 const CTH = QD + 'compressed-tensors-quantization-utils-helpers.py', CTA = QD + 'compressed-tensors-quant_args.py';
 export const Q = {
   hfExample: ['The value 0.5 quantizes to 11, and 11 dequantizes to about 0.494, a rounding error of about 0.006.', HFC],
@@ -271,6 +294,7 @@ export const Q = {
   nvfp4: ['4 bits (1 sign, 2 exponent, 1 mantissa) plus 1 shared FP8 scale per 16 value block', QD + 'nvidia-nvfp4-blog.txt'],
   mxByte: ['Stored in E8M0 exponent format (`uint8`), extracting the power-of-2 exponent from each float scale value', QD + 'llm-compressor-docs-guides-compression_schemes.md'],
   nvfp4Tensor: ['while also leveraging a second-level FP32 scalar applied per tensor', QD + 'nvidia-nvfp4-blog.txt'],
+  quarot: ['QuaRot rotates LLMs in a way that removes outliers from the hidden state without changing the output, making quantization easier.', QR],
   nvfp4Bits: ['one FP8 scale per 16 values (4.5 bits per value)', QD + 'nvidia-nvfp4-blog.txt'],
 };
 export const say = (k) => Q[k][0];
@@ -286,6 +310,7 @@ export const SOURCES = {
   vllmInt4: { label: `vLLM ${VERSION} docs: INT4 weights with LLM Compressor`, url: GV + 'docs/features/quantization/llm_compressor/int4.md' },
   lcSchemes: { label: 'LLM Compressor (commit 25f77ad2): compression schemes guide', url: 'https://github.com/vllm-project/llm-compressor/blob/25f77ad2acb07e0cda3bcabab9f529c12af03af7/docs/guides/compression_schemes.md' },
   nvfp4: { label: 'NVIDIA developer blog: Introducing NVFP4 for Efficient and Accurate Low-Precision Inference (24 Jun 2025)', url: 'https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/' },
+  quarot: { label: 'Ashkboos et al., QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs (arXiv 2404.00456), abstract page only', url: 'https://arxiv.org/abs/2404.00456' },
   realFile: { label: `Hugging Face Hub: ${REAL.repo} (a community file, made with ${REAL.maker}; file sizes and parameter counts from the Hub API)`, url: 'https://huggingface.co/JunHowie/Qwen3-8B-GPTQ-Int4' },
   qwenHub: { label: 'Hugging Face Hub: Qwen/Qwen3-8B (file sizes and parameter count from the Hub API)', url: 'https://huggingface.co/Qwen/Qwen3-8B' },
   vllmGptq: { label: `vLLM ${VERSION}: the GPTQ config reads bits, group_size, desc_act and sym`, url: GV + 'vllm/model_executor/layers/quantization/auto_gptq.py' },
@@ -309,6 +334,8 @@ export const DEEPER = [
   { title: 'Hugging Face quantization concept guide', url: SOURCES.hfConcept.url, why: 'The scale, zero point, granularity ladder and the weight-only against weight-and-activation split, in short plain pages.' },
   { title: 'GPTQ (arXiv 2210.17323)', url: SOURCES.gptq.url, why: 'The paper that calls plain rounding RTN and measures speed on the largest OPT model; the next lesson starts from it.' },
 ];
+
+DEEPER.push({ title: 'QuaRot (arXiv 2404.00456)', url: SOURCES.quarot.url, why: 'A rotation that leaves the model output unchanged and removes outliers from the hidden state before rounding. We read only the abstract; the method details are in the paper.' });
 
 export function quiz() {
   const s = story(), d = s.demo, t = DEMO.sizes[0];

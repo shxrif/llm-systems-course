@@ -174,6 +174,9 @@ export const Q = {
   inReasoning: ['enable_in_reasoning: bool = False', V + 'vllm-config-structured_outputs.py'],
   reasonDefault: ['reasoning_parser: str = ""', V + 'vllm-config-structured_outputs.py'],
   noReasoner: ['if reasoner is None:', SO],
+  renameWarn: ['Otherwise, your client code could silently read an empty `reasoning_content`, even when `reasoning` is populated.', V + 'docs-features-reasoning_outputs.md'],
+  budgetStop: ['Once the reasoning token count reaches the configured `thinking_token_budget`, vLLM forces the model to produce `reasoning_end_str`, effectively terminating the reasoning block.', V + 'docs-features-reasoning_outputs.md'],
+  budgetNone: ['If `thinking_token_budget` is not specified, no explicit reasoning limit is applied beyond normal generation constraints such as `max_tokens`.', V + 'docs-features-reasoning_outputs.md'],
   qwenParser: ['--reasoning-parser qwen3', V + 'docs-features-reasoning_outputs.md'],
   olTimeout: ['Outlines has a comparatively lower compliance rate, primarily due to timeouts during generation.', JSB],
   mlc: ['tested on the MLC-LLM Engine and the Llama-3.1 8B model.', XGP],
@@ -207,6 +210,7 @@ export const WORK = {
     { want: 'Avoid surprises from the engine choice.', do: 'Set `--structured-outputs-config.backend` to one engine instead of `auto`, and test every schema you use against it before launch.', check: 'A schema the grammar engine cannot handle fails at request time, and one grammar engine serves all requests per server.' },
     { want: 'Keep the first request fast.', do: 'Reuse the same schemas; warm each one with a request after start-up.', check: 'Compare time to first token for the first and second request with a new schema.' },
     { want: 'Turn on speculative decoding as well.', do: 'Measure the step time and the mean acceptance length with and without the grammar at your real batch size.', check: 'Start the server with `--per-request-spec-decode-metrics summary` and read `metrics.speculative_decoding` in each reply. If the CPU fill of the mask rows grows near the target pass, fewer guesses or fewer structured requests per server may be faster.' },
+    { want: 'Cap the thinking, or read it from an old client.', do: 'Send `thinking_token_budget` with the request and start the server with the reasoning parser. Read the thinking from the `reasoning` field, not the old `reasoning_content` name.', check: 'Send a prompt that needs long thinking with a small budget: the thinking must end early and the answer must still arrive. Print both fields in your client; an empty one means the old name.' },
     { want: 'Serve a thinking model such as Qwen3.', do: 'With `--reasoning-parser qwen3` the grammar starts after the thinking ends; without a parser it applies from the first token. For structured replies, turning thinking off is simplest.', check: 'Use the same thinking setting the drafter was trained with.' },
   ],
 };

@@ -23,7 +23,7 @@ const steps = [
       `<p>Our running example is a toy with ${s.knobs} knobs and a loss we can compute by hand: ${raw(FORMULA.loss)}. It is ours, for teaching, not data from any model. Its lowest point is at w1 = ${BOWL.a}, w2 = -${BOWL.b}.</p>`,
     ],
     callout: { kind: 'insight', text: 'Training is a walk downhill on the loss. The gradient says which way is downhill.' },
-    changes: [['+', 'a loss: one number for "how wrong"']], metrics: chips('—', '—', 'a direction'),
+    changes: [['+', 'a loss: one number for "how wrong"']], metrics: chips('during training', 'one number per knob', 'a direction'),
     scene: () => textCard('The question', [
       'knobs: the numbers a model learns',
       'loss: one number for how wrong',
@@ -35,7 +35,7 @@ const steps = [
     short: 'The bowl', chapter: 'concept', title: 'A loss over two knobs',
     body: [
       `<p>Think of the loss as the height of a landscape, and the knobs as where you stand. With two knobs the landscape is a surface you can picture. Ours is a bowl, steep in the second knob and gentle in the first.</p>`,
-      `<p>Start at ${pt(START)}. The loss there is ${raw(`${EXPR.l0} = ${f2(s.l0)}`)}. The aim is to reach the bottom, where the loss is zero (lesson 0.3 showed how to read how fast a value changes when one knob is nudged).</p>`,
+      `<p>Start at ${pt(START)}. The loss there is ${raw(`${EXPR.l0} = ${f2(s.l0)}`)}. The aim is to reach the bottom, where the loss is zero. Lesson 0.3 showed how to measure how fast a value changes when one input is nudged; the gradient uses that idea for every knob at once.</p>`,
     ],
     callout: { kind: 'tip', text: 'Picture the loss as a landscape and the knobs as your position on it.' },
     changes: [['+', `start: loss ${f2(s.l0)}`]], metrics: chips('a bowl', `${s.knobs} knobs`, `loss ${f2(s.l0)} at the start`),
@@ -61,7 +61,7 @@ const steps = [
     short: 'Downhill', chapter: 'concept', title: 'Against the gradient is downhill',
     body: [
       `<p>The survey of automatic differentiation says it plainly: "${say('steep')}". So to lower the loss, go the other way: "${say('opposite')}", as the gradient descent overview puts it.</p>`,
-      `<p>Our test of that claim (our simulation, seeded with ${raw(CMD.seed)}): from the start, take a tiny step of length ${EPS} in each of ${RAND.dirs} random directions. ${s.rnd.down} of them go downhill, about half, because half of all directions point up and half down. The best random one drops the loss by ${f4(s.rnd.best)}. The step against the gradient drops it by ${f4(s.rnd.gdrop)}, more than any random try.</p>`,
+      `<p>Our test of that claim (our simulation, seeded with ${raw(CMD.seed)}): from the start, take a tiny step of length ${EPS} in each of ${RAND.dirs} random directions. ${s.rnd.down} of them go downhill, about half, because half of all directions point up and half down. The best random one drops the loss by ${f4(s.rnd.best)}. The step against the gradient drops it by ${f4(s.rnd.gdrop)}, more than the best of the ${RAND.dirs} random tries.</p>`,
     ],
     callout: { kind: 'warn', text: 'The gradient points uphill. Training steps go the opposite way.' },
     changes: [['+', 'step against the gradient']], metrics: chips('at one point', `${RAND.dirs} directions tried`, `${s.rnd.down} go downhill`),
@@ -86,7 +86,7 @@ const steps = [
     short: 'Step size', chapter: 'concept', title: 'How big a step? The learning rate',
     body: [
       `<p>The overview warns: "${say('lr')}"</p>`,
-      `<p>Our runs of ${STEPS} steps from the start: lr ${LRS[0]} ends at loss ${f3(slow.end)} (too slow), lr ${LRS[1]} at ${f3(mid.end)}, lr ${LRS[2]} at ${f3(best.end)}, and lr ${LRS[3]} at ${f2(wild.end)}, far worse than the start of ${f2(s.l0)}. Why? The steep knob has curvature ${s.curv}, and ${raw(FORMULA.limit)} gives ${s.limit} (our arithmetic for this bowl). Past that, each step overshoots the valley floor by more than it started from, so the error grows.</p>`,
+      `<p>Our runs of ${STEPS} steps from the start: lr ${LRS[0]} ends at loss ${f3(slow.end)} (too slow), lr ${LRS[1]} at ${f3(mid.end)}, lr ${LRS[2]} at ${f3(best.end)}, and lr ${LRS[3]} at ${f2(wild.end)}, far worse than the start of ${f2(s.l0)}. Why? The steep knob has curvature ${s.curv} (how fast its slope changes as the knob moves), and ${raw(FORMULA.limit)} gives ${s.limit} (our arithmetic for this bowl). Past that, each step overshoots the valley floor by more than it started from, so the error grows.</p>`,
     ],
     callout: { kind: 'warn', text: 'The steepest direction sets the largest safe step for all the knobs.' },
     changes: [['~', `lr ${LRS[3]} diverges`]], metrics: chips('every step', `${STEPS} steps tried`, `lr ${LRS[2]} reaches ${f3(best.end)}`),
@@ -109,7 +109,7 @@ const steps = [
     short: 'Backward', chapter: 'concept', title: 'One backward pass gives every slope',
     body: [
       `<p>Real training does not nudge. It runs the model forward to get the loss, then runs backward through the same steps, applying the chain rule (lesson 0.3: slopes multiply along a chain). The survey: "${say('backward')}".</p>`,
-      `<p>The cost is small. The survey says automatic differentiation keeps arithmetic to "${say('factor')}" of the forward pass. PyTorch does this for you: "${say('graph')}" In code that is ${raw(CMD.back)}, after which each knob's slope sits in ${raw(CMD.grad)} (tensors and hooks: lesson 0.10).</p>`,
+      `<p>The cost is small. The survey says automatic differentiation keeps the extra arithmetic to "${say('factor')}" of the original computation. PyTorch does this for you: "${say('graph')}" In code that is ${raw(CMD.back)}, after which each knob's slope sits in ${raw(CMD.grad)} (tensors in PyTorch: lesson 0.10).</p>`,
     ],
     callout: { kind: 'insight', text: 'Forward pass for the loss, one backward pass for all the slopes.' },
     changes: [['+', 'all slopes from one backward pass']], metrics: chips('after each forward pass', 'small constant factor', 'every slope at once'),
@@ -136,7 +136,7 @@ const steps = [
     short: 'Limits', chapter: 'concept', title: 'Downhill is not always the bottom',
     body: [
       `<p>Our bowl has one low point, so going downhill always ends there. Real losses are not bowls. The overview: "${say('convex')}"</p>`,
-      `<p>A <b>local minimum</b> is a low point that is not the lowest. Our reading: training large models works in practice, but the toy cannot show why; we make no claim about it here. Also, real training uses the gradient of a small batch of data, not of all data at once, which makes each step noisy (lesson 1.5).</p>`,
+      `<p>A <b>local minimum</b> is a low point that is not the lowest. The toy has no bumps, so it cannot show what happens on a real loss, and we make no claim about that here. Also, real training uses the gradient of a small batch of data, not of all data at once, which makes each step noisy (lesson 1.5).</p>`,
     ],
     callout: { kind: 'warn', text: 'Gradient descent promises a low point, not the lowest point, unless the surface is a bowl.' },
     changes: [['~', 'local minimum, not global']], metrics: chips('on real losses', 'none extra', 'a low point'),
@@ -150,7 +150,7 @@ const steps = [
   {
     short: 'Summary', chapter: 'result', title: 'What to carry forward',
     body: [
-      `<p>The gradient is one slope per knob; it points uphill, so training steps against it: ${raw(FORMULA.step)}. The learning rate sets the step, and the steepest direction caps how big it can safely be: in our toy ${s.limit}. Backward passes give every slope in one go, so Qwen3-8B's ${fmtInt(s.n)} slopes cost a small multiple of one forward pass, not ${fmtInt(s.evalsQwen)} of them.</p>`,
+      `<p>The gradient is one slope per knob; it points uphill, so training steps against it: ${raw(FORMULA.step)}. The learning rate sets the step, and the steepest direction caps how big it can safely be: in our toy ${s.limit}. Backward passes give every slope in one go, so Qwen3-8B's ${fmtInt(s.n)} slopes cost a small constant factor more than the forward computation, not ${fmtInt(s.evalsQwen)} of them.</p>`,
       `<p>What we did not show: any run on a real model, or what batches and optimisers add. Next: how a model turns raw scores into probabilities (lesson 0.5).</p>`,
     ],
     callout: { kind: 'tip', text: 'Gradient: one slope per knob. Step against it, with a learning rate that is not too big.' },

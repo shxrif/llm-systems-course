@@ -7,7 +7,7 @@ import { forward } from '../structured/math.js';
 import { story as story528, QW } from '../drafting2/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 
 // ---- the toy: one next-word choice over 8 words, made-up scores (logits). Everything below is our arithmetic. -----------------
@@ -224,7 +224,7 @@ export const SOURCES = {
 export const WORK = {
   lead: 'Use this when you set sampling options on requests to an open model served with vLLM and want to know what they cost and what comes back.',
   rows: [
-    { want: 'Get the same answer every time.', do: 'Set `temperature` to zero. The engine then takes the highest score after penalties; top_k, top_p and min_p cannot change a single pick.', check: 'Send one prompt twice and compare. Replies can still differ if the batch or the kernels differ, so keep the batch size the same when you compare.' },
+    { want: 'Get the same answer every time.', do: 'Set `temperature` to zero. The engine then takes the highest score after penalties; top_k, top_p and min_p cannot change a single pick.', check: 'Send one prompt twice and compare. We did not test whether a different batch changes the reply, so keep the batch the same when you compare.' },
     { want: 'Several different answers to one prompt.', do: 'Send `n` with a temperature above zero. Add a `seed` if you need to repeat the set: each child gets its own seed.', check: 'Count the rows: `n` answers cost `n` rows in every step, and each child runs as its own request.' },
     { want: 'Stop the model repeating itself.', do: 'Start with a small `presence_penalty` or `frequency_penalty`. Remember they work on scores, so their effect depends on how big the scores are.', check: 'Compare the same prompt with and without it on ten real prompts, not one.' },
     { want: 'Read how sure the model was.', do: 'Ask for `logprobs`. Know which mode the server runs: the default reports values from before temperature and filters.', check: 'Start the server with `--logprobs-mode processed_logprobs` if you need the values the draw used, and check the server docs for your version.' },
@@ -247,7 +247,7 @@ export function quiz() {
     { q: 'Why does the order of the stages matter?',
       a: `Each stage works on the scores the one before left. In request B the temperature is ${REQS[1].temperature} and top_p ${REQS[1].topP}: ${b.kept.length} of ${WORDS.length} words are left. Filtering before the temperature would judge the cut-off on different probabilities. vLLM's own comment: "${say('order')}"` },
     { q: `How big is one row of scores for Qwen3-8B once the engine copies it to FP32?`,
-      a: `${EXPR.row}. For ${BATCH} requests that is ${fmtMB(s.logitsBatch)}; reading it once at the H100's bandwidth takes ${s.logitsUs.toFixed(1)} µs, ${pct(s.logitsShare, 1)} of the ${fmtMs(s.winB)} floor (our arithmetic).` },
+      a: `${EXPR.row}. For ${BATCH} requests that is ${fmtMB(s.logitsBatch)}; reading it once at the H100's bandwidth takes ${s.logitsUs.toFixed(1)} µs, ${pct(s.logitsShare, 1)} of the ${fmtMs(s.winB)} floor for ${BATCH} chats at the course chat's half-way context (our arithmetic).` },
     { q: 'A chat asks for n answers. What changes in the batch?',
       a: `Each answer becomes its own request, so every step has n rows instead of one. On our floor model that is ${fmtMs(s.floorN[2].s)} per step for n = ${s.floorN[2].n}, against ${fmtMs(s.plain)} for one answer.` },
     { q: 'Beam search keeps the better path in our toy. What did greedy pick, and what did beam search find?',

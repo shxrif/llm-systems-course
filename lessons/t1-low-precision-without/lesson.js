@@ -21,9 +21,9 @@ const steps = [
   {
     short: 'Two losses', chapter: 'problem', title: 'In half precision, small gradients and small updates simply disappear',
     body: [
-      `<p>Training one step means: compute gradients, then change each weight by a small update (lessons 1.1 and 1.6). To save memory and time, GPUs hold many of these numbers in ${s.bits16} bits instead of ${s.bits32}. Two formats exist: <b>FP16</b> and <b>BF16</b>. FP32 is the usual full-size format.</p>`,
+      `<p>Training one step means: compute gradients, then change each weight by a small update (lessons 1.1 and 1.6). To save memory and time, GPUs hold many of these numbers in ${s.bits16} bits instead of ${s.bits32}. The two common half-precision formats are <b>FP16</b> and <b>BF16</b>. FP32 is the usual full-size format.</p>`,
       `<p>Small numbers pay for this. Two things can go wrong, and neither prints an error. A gradient can be too small for the format and turn into exactly zero. An update can be too small next to its weight and be rounded away when added. The mixed-precision paper names the cures: "${say('mpThree')}"</p>`,
-      `<p>The paper's test of the second one: "${say('mpLoss')}" (a speech model). This lesson shows each failure with numbers we compute ourselves, then each cure. No GPU was used.</p>`,
+      `<p>The paper tested the first cure on a Mandarin speech model, trained with an FP16 forward and backward pass: "${say('mpLoss')}" (that is, when the FP32 master copy was left out). This lesson shows each failure with numbers we compute ourselves, then each cure. No GPU was used.</p>`,
     ],
     callout: { kind: 'warn', text: 'Low precision fails silently. The loss may only look a little worse.' },
     changes: [['-', 'tiny gradients become zero'], ['-', 'tiny updates are rounded away']], metrics: chips('half-precision training', 'two silent losses', 'three cures'),
@@ -47,7 +47,7 @@ const steps = [
   {
     short: 'Underflow', chapter: 'concept', title: 'Gradients below the floor become exact zeros',
     body: [
-      `<p>Real gradients are mostly tiny. A histogram of one detector network's gradient values (collected in FP32 training) had this in its caption: "${say('mpZeros')}" (Micikevicius et al., an SSD detector). The paper also says why it matters: "${say('mpSmall')}"</p>`,
+      `<p>Real gradients are mostly tiny. A histogram of the activation gradients of one detector network (Multibox SSD, collected across all layers in FP32 training) had this in its caption: "${say('mpZeros')}" (Micikevicius et al.). The paper also says why it matters: "${say('mpSmall')}"</p>`,
       `<p>To feel the size of it, we made ${fmtInt(GRAD.n)} gradients with sizes spread evenly over powers of two from ${p2(GRAD.lo)} to ${p2(GRAD.hi)}, using a seeded random generator. This is our made-up spread, not a measurement of any model. We rounded each one to FP16 the way the hardware does. At scale one, ${pct(r0.lost)} of them became exactly zero (our arithmetic).</p>`,
       `<p>PyTorch's documentation says the same in one line: "${say('ampFlush')}" The zero is not an error. The optimizer just sees no gradient and the weight never moves.</p>`,
     ],
@@ -62,7 +62,7 @@ const steps = [
     body: [
       `<p>The fix is to move the gradients up before they are stored. <b>Loss scaling</b> multiplies the loss by a number S before the backward pass. PyTorch describes it: it "${say('ampScale')}". The paper explains why one multiplication is enough: "${say('mpChain')}"</p>`,
       `<p>Then you undo it. ${raw(FORMULA.unscale)}. The paper: "${say('mpUnscale')}" The scale is there only to keep small values alive on the way.</p>`,
-      `<p>On our made-up gradients (our arithmetic): at scale one, ${pct(r0.lost)} are zero; at scale ${p2(r4.k)} (${fmtInt(r4.S)}), ${pct(r4.lost)}; at ${p2(r8.k)} (${fmtInt(r8.S)}), ${pct(r8.lost)}; at ${p2(r14.k)} (${fmtInt(r14.S)}), ${pct(r14.lost)}. In the paper, a network that diverged without scaling matched FP32 once the scale was small: "${say('mpSsd')}"</p>`,
+      `<p>On our made-up gradients (our arithmetic): at scale one, ${pct(r0.lost)} are zero; at scale ${p2(r4.k)} (${fmtInt(r4.S)}), ${pct(r4.lost)}; at ${p2(r8.k)} (${fmtInt(r8.S)}), ${pct(r8.lost)}; at ${p2(r14.k)} (${fmtInt(r14.S)}), ${pct(r14.lost)}. In the paper, the SSD detector diverged in FP16 without scaling, and a small scale fixed it: "${say('mpSsd')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'Scale up, compute, divide back. The gradients are the same size at the update.' },
     changes: [['+', `scale ${p2(r14.k)}: ${pct(r14.lost)} lost`]], metrics: chips('loss scaling', `${p2(r14.k)}`, `${pct(r14.lost)} zeros`),
@@ -133,7 +133,7 @@ const steps = [
   {
     short: 'Memory', chapter: 'concept', title: 'What it costs: Qwen3-8B with an FP32 copy',
     body: [
-      `<p>The copy costs memory. Qwen3-8B has ${fmtInt(s.params)} parameters (its saved weight index holds ${fmtInt(s.weightBytes)} bytes of BF16). Per parameter, our arithmetic follows the playbook: ${raw(FORMULA.mixed)}, counting BF16 weights, BF16 gradients, the FP32 copy and the two Adam states of lesson 1.6. Full FP32 training is ${raw(FORMULA.fp32)}.</p>`,
+      `<p>The copy costs memory. Qwen3-8B has ${fmtInt(s.params)} parameters (our arithmetic: the saved weight index holds ${fmtInt(s.weightBytes)} bytes, and the model config says BF16, two bytes each). Per parameter, we follow the playbook's count: ${raw(FORMULA.mixed)}, counting BF16 weights, BF16 gradients, the FP32 copy and the two Adam states of lesson 1.6. Full FP32 training is ${raw(FORMULA.fp32)}.</p>`,
       `<p>Totals for the model state alone (no activations): ${gb(s.mem.fp32)} GB in FP32; ${gb(s.mem.mixed)} GB in BF16 with the FP32 copy; ${gb(s.mem.mixedAcc)} GB if gradients are kept in FP32 too (${raw(FORMULA.mixedAcc)}). The playbook says it plainly: "${say('usNoSave')}" It also "${say('usAcc')}"</p>`,
       `<p>So why do it? The playbook gives two reasons: faster half-precision operations, and it "${say('usAct')}" Our reading: mixed precision buys speed and activation memory, and pays for it in weight-side bytes.</p>`,
     ],

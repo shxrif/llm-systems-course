@@ -2,12 +2,12 @@
 // (tests/check-eplb.mjs fails if one is).
 import {
   story, quiz, say, EXPR, FORMULA, CMD, NOISE, DEMO, VLLM, DS_MINUTES, STEP_MS, MOVE, KERN, CONC, TRT, SGLANG, LAT_US, EPOCH_US, HBM, EX,
-  VERSION, SOURCES, CHECKED, WORK, DEEPER, fmtInt, ms, sec, gb, times, pct, f1, f2, f3, sgn,
+  MSI, VERSION, SOURCES, CHECKED, WORK, DEEPER, fmtInt, ms, sec, gb, times, pct, f1, f2, f3, sgn,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
 
-const s = story(), d = s.d, ex0 = s.ex[0], ex1 = s.ex[1], mv = s.move, k = s.k, v3 = s.mem[0];
+const s = story(), d = s.d, ex0 = s.ex[0], ex1 = s.ex[1], mv = s.move, k = s.k, v3 = s.mem[0], mg = s.ms;
 const metric = (v, sub) => ({ v, tone: '', sub });
 const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const code = (key) => `<code>${esc(say(key))}</code>`;
@@ -168,6 +168,21 @@ const steps = [
     scene: () => barsCard('NCCL EP behind DeepEP, throughput (paper)', s.nc.map((r) => ({ label: `${r.gpus} GPUs`, v: -r.outPct, text: sgn(r.outPct), color: COL.mixed })), 'the table says behind'),
   },
   {
+    short: 'Split attention', chapter: 'concept', title: 'The next step: attention and experts on separate GPUs',
+    body: [
+      `<p>Wide expert parallelism spreads the experts over many GPUs, but each GPU still runs attention and experts together. <b>Attention</b> is the part that reads the KV cache; the <b>FFN</b> (feed-forward network) is the expert part, made of big matrix multiplies. They want different things. Our reading: one GPU group has to be a compromise between the two. The MegaScale-Infer paper starts from this: ${qt('msSparse')}.</p>`,
+      `<p>Its worked example, in its words: ${qt('msA100')}. A matrix multiply fills the GPU when the batch is at least compute speed divided by memory speed: ${mg.b} tokens (our arithmetic on their numbers, for ${MSI.model} on one ${MSI.gpu}). But each token goes to only ${MSI.topK} of ${MSI.experts} experts, so one expert sees ${mg.perExpert} tokens, and its compute is ${pct(mg.util, 0)} used. To give every expert ${mg.b} tokens, the whole group must decode ${mg.group} tokens at once, if routing is even (our arithmetic; real routing is skewed). Memory for the KV cache and the delay a user accepts both cap the batch of one attention group.</p>`,
+      `<p>Their answer: ${qt('msSplit')} ${qt('msAgg')} So attention GPUs can be many, each with its own batch, all feeding the same expert GPUs.</p>`,
+      `<p>The split has a cost, in the paper's words: ${qt('msIdle')} Attention waits while experts work, and the other way round. Their fix: ${qt('msPing')} Their rule for how many micro-batches hide the network time is ${raw(EXPR.msMicro)}. With a network time of ${mg.micro[0].r} of the compute time that is ${mg.micro[0].m} micro-batches; with ${mg.micro[1].r}, ${mg.micro[1].m}. Both ratios are our assumed examples, not their measurements. The traffic changes too: ${qt('msMN')} A new communication library handles it.</p>`,
+      `<p>What they measured: ${qt('msGain')} The setup matters. The paper's body ties the ${times(MSI.gain)} to its Scaled-MoE model against TensorRT-LLM, on its first cluster: ${qt('msCluster')}. Decoding only, with ${qt('msTbt')} (TBT is the time between two output tokens.) Those are their numbers on their cluster. We ran nothing, we read the text of the page and not its figures, and we did not check whether vLLM or SGLang ship this design.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'Wide expert parallelism spreads the experts. The split goes further: attention and experts get their own GPUs, so each can have its own batch size.' },
+    changes: [['+', `${times(MSI.gain)} per-GPU decode throughput (MegaScale-Infer's setup)`]], metrics: chips('split apart', 'extra network traffic', `${times(MSI.gain)} in their paper`),
+    scene: () => tableCard(`Expert batch, ${MSI.model} on ${MSI.gpu} (paper example)`, COLS2, [
+      ['batch that fills the GPU', fmtInt(mg.b)], ['tokens one expert sees at that batch', fmtInt(mg.perExpert)], ['expert compute used', pct(mg.util, 0)], ['tokens the group needs to fill every expert', fmtInt(mg.group)],
+    ], 'attention replicas fill the experts', 3),
+  },
+  {
     short: 'Pin versions', chapter: 'result', title: 'Names drift: pin the version your engine pins',
     body: [
       `<p>Three names for one library. vLLM ${VERSION}'s two backends named for the kernel modes still use the first one, ${raw(CMD.v1)}, the V1 class (in its saved code: ${code('vV1Ht')} and ${code('vV1')}). Its newer backend uses ${raw(CMD.v2)}: ${qt('vV2')} On DeepEP's main branch: ${qt('depSplit')}; ${qt('depUnified')}; ${qt('depV1')} So older tutorials, your engine and the newest library can disagree. Install the DeepEP version your engine pins.</p>`,
@@ -201,6 +216,7 @@ export const lesson = {
     { text: 'Re-plan timing, weight moves and memory', step: 6 },
     { text: 'DeepEP kernels and their cost', step: 10 },
     { text: 'NCCL EP: summary against table', step: 12 },
+    { text: 'Attention and experts on separate GPUs', step: 13 },
   ],
   steps,
   extras: {

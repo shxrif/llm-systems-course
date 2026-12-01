@@ -4,7 +4,7 @@
 import { fmtInt, SOURCES as SC } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't2-bpe-builds-vocabulary/';
 const SEN = D + 'arxiv-1508.07909-sennrich.txt', HF = D + 'hf-llm-course-ch6-5-bpe.txt', GPT2 = D + 'gpt2-encoder.py';
 const QM = D + 'Qwen_Qwen3-8B-merges.txt', QT = D + 'Qwen_Qwen3-8B-tokenizer_config.json';

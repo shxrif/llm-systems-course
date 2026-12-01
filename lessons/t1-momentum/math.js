@@ -4,7 +4,7 @@
 import { fmtInt } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const SGD = 't1-layer-loss-step/pytorch-2.9-optim-SGD.txt', DIS = 't1-momentum/distill-2017-why-momentum-really-works.txt';
 
 // ---- quotes: [text, path under sources/] ---------------------------------------------------------------------------------
@@ -126,7 +126,7 @@ export const WORK = {
   rows: [
     { want: 'Know what your optimizer already does.', do: 'Read the optimizer line in your training script: `torch.optim.SGD` takes `momentum` (its default is zero); AdamW has its own built-in memory (a later lesson).', check: 'Print `optimizer` and look for the momentum or beta values in each parameter group.' },
     { want: 'Add momentum to plain SGD.', do: 'Pass a `momentum` value to `torch.optim.SGD` (the recipe you copy from will name one), and start from a learning rate smaller than the one you used without it.', check: 'Run a few hundred steps and compare the loss curve with the old one.' },
-    { want: 'Stay inside the speed limit.', do: 'Raise the learning rate in small steps and stop when the loss starts to rise instead of fall; a higher momentum lowers the learning rate you can afford for the steepest direction.', check: 'Watch the first steps: a loss that jumps up and keeps growing means the rate is too high for this momentum.' },
+    { want: 'Stay inside the speed limit.', do: 'Raise the learning rate in small steps and stop when the loss starts to rise instead of fall; with momentum the blow-up can arrive after many fine-looking steps.', check: 'Watch the loss for a while, not only the first steps: a loss that keeps growing means the rate is too high.' },
     { want: 'Judge a bumpy loss curve.', do: 'Ripples alone are normal with momentum; steady growth is not. Change one setting at a time, learning rate first.', check: 'Keep the other settings fixed and compare two runs of equal length.' },
     { want: 'Budget the memory.', do: 'Count one extra buffer per weight for SGD with momentum, in the dtype your optimizer keeps it in.', check: 'Compare with the allocated memory after the first optimizer step.' },
   ],
@@ -142,13 +142,13 @@ export function quiz() {
   const s = story();
   return [
     { q: 'In the valley, plain steps take far longer than momentum steps at the same learning rate. Why?',
-      a: `The floor is flat, so the gradient there is small but keeps pointing the same way. Momentum adds those pushes up: ${FORMULA.steady}, so the step along the floor grows to about ${times(s.steadyBuf, 0)}. Across the valley the push flips sign each step and mostly cancels. Plain steps: ${fmtInt(s.gd.steps)}; with momentum: ${fmtInt(s.mom.steps)} (our arithmetic on the toy).` },
+      a: `The floor is flat, so the gradient there is small but keeps pointing the same way. Momentum adds those pushes up: ${FORMULA.steady}, so the step along the floor grows to about ${times(s.steadyBuf, 0)}. Across the valley the push flips sign, so it does not build up. Plain steps: ${fmtInt(s.gd.steps)}; with momentum: ${fmtInt(s.mom.steps)} (our arithmetic on the toy).` },
     { q: `Plain gradient descent diverges above a learning rate. What is it here, and what does momentum ${VALLEY.beta} change?`,
       a: `Plain: ${FORMULA.limitGd}, so ${f3(s.limitGd)} here. With momentum ${VALLEY.beta}: ${FORMULA.limit}, so ${f3(s.limitMom)}, ${times(s.limitRatio)} higher. A run just above it blows up (our arithmetic; the rule is the one in Goh's article).` },
     { q: 'Does a larger momentum always help?',
       a: `No. With the learning rate fixed at ${VALLEY.alpha}, the sweep over momentum took ${s.sweep.map((x) => `${fmtInt(x.steps)}`).join(', ')} steps for momentum ${s.sweep.map((x) => x.beta).join(', ')}. Past the best value the iterate rings: across the valley it crosses the floor line ${fmtInt(s.sweep[3].flips)} times at momentum ${s.sweep[3].beta}, against ${fmtInt(s.mom.flips)} at ${VALLEY.beta}.` },
     { q: `Is the number in the optimizer, such as ${VALLEY.beta}, a speed-up factor?`,
-      a: `No. It is the share of the old buffer that is kept each step. With a steady push the buffer settles near ${FORMULA.steady}, which is ${times(s.steadyBuf, 0)} for ${VALLEY.beta}; the real gain depends on the valley (here ${times(s.speedup)}).` },
+      a: `No. It is the share of the old buffer that is kept each step. With a steady push the ${FORMULA.steady}, which is ${times(s.steadyBuf, 0)} for ${VALLEY.beta}; the real gain depends on the valley (here ${times(s.speedup)}).` },
     { q: 'What does momentum cost in memory for Qwen3-8B?',
       a: `One buffer number per weight: ${fmtInt(s.n)} weights, so ${f2(s.bufBf16GB)} GB if the buffer is BF16, ${f2(s.bufFp32GB)} GB if FP32 (our arithmetic from the checkpoint size).` },
   ];

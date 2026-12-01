@@ -44,7 +44,7 @@ const steps = [
   {
     short: 'Pain', chapter: 'concept', title: 'First, the two numbers users feel',
     body: [
-      `<p>Two histograms carry the pain. ${raw('vllm:time_to_first_token_seconds')} ("${say('histTtft')}") is how long a user stares at a blank reply. ${raw('vllm:inter_token_latency_seconds')} ("${say('histItl')}") is the pause between streamed pieces; vLLM's docs say it "${say('itlTpot')}" (lesson 5.4 defines both).</p>`,
+      `<p>Two histograms carry the pain. ${raw('vllm:time_to_first_token_seconds')} ("${say('histTtft')}") is how long a user stares at a blank reply. ${raw('vllm:inter_token_latency_seconds')} ("${say('histItl')}") is the pause between streamed pieces; vLLM's metrics design doc says of it: "${say('itlTpot')}" (lesson 5.4 defines both).</p>`,
       `<p>Google's SRE book names four signals to watch for any user-facing service: "${say('golden')}" For an engine, TTFT and the gap between tokens are the latency signals; ${raw('vllm:request_success')} (${say('successDoc').toLowerCase().replace(/\.$/, '')}) counts the successes; the rest of this lesson is about saturation.</p>`,
       `<p>In our toy, the ${P.hi}th percentile TTFT runs from ${d0(b.calm.ttft)} (calm) to ${d0(b.queue.ttft)} (too many users), and the ${P.hi}th percentile gap from ${ms(b.calm.itl)} to ${ms(b.decode.itl)}. Those two rows tell you users hurt. They do not tell you why.</p>`,
     ],
@@ -57,7 +57,7 @@ const steps = [
     body: [
       `<p>The scheduler keeps a waiting line. ${raw(CMD.waiting)} is "${say('waiting')}" and ${raw('vllm:num_requests_running')} is "${say('running')}" The waiting gauge also comes split by reason; the help text says "${say('byReasonSum')}" and one reason is "${say('deferred')}" so a few waiting requests may be held for a reason other than capacity.</p>`,
       `<p>The time each request spent in the line is ${raw('vllm:request_queue_time_seconds')}: "${say('histQueue')}" vLLM cuts it at the first scheduling: "${say('queued')}".</p>`,
-      `<p>Our toy with too many users (${fmtInt(s.res[1].maxR)} chats at once is the toy's cap, an input): up to ${fmtInt(b.queue.maxW)} requests waited and ${fmtInt(b.queue.maxR)} ran. The ${P.hi}th percentile TTFT was ${d0(b.queue.ttft)}, of which ${d0(b.queue.queue)} was queue (${pct(s.queueShare)}) and only ${d0(b.queue.prefill)} prefill. Tokens out ran at ${rate(b.queue.tps)}, ${pct(s.queueTps)} of the ${rate(s.ceiling)} our floor model gives for ${fmtInt(ENGINE.maxSeqs)} chats. The gap median, ${ms(b.queue.itl50, 2)}, was close to a ${ms(s.stepMs, 2)} floor step. The engine works as fast as it can; there are too many people for it.</p>`,
+      `<p>Our toy with too many users (${fmtInt(s.res[1].maxR)} chats at once is the toy's cap, an input): up to ${fmtInt(b.queue.maxW)} requests waited and ${fmtInt(b.queue.maxR)} ran. The ${P.hi}th percentile TTFT was ${d0(b.queue.ttft)}, of which ${d0(b.queue.queue)} was queue and only ${d0(b.queue.prefill)} prefill. Tokens out ran at ${rate(b.queue.tps)}, ${pct(s.queueTps)} of the ${rate(s.ceiling)} our floor model gives for ${fmtInt(ENGINE.maxSeqs)} chats. The gap median, ${ms(b.queue.itl50, 2)}, was close to a ${ms(s.stepMs, 2)} floor step. The engine works as fast as it can; there are too many people for it.</p>`,
     ],
     callout: { kind: 'tip', text: 'Waiting above zero, running at its cap and flat throughput: the engine is full. Add capacity or shed load.' },
     changes: [['+', 'waiting, running, queue time']], metrics: chips(CMD.waiting.replace('vllm:', ''), `${fmtInt(b.queue.maxW)} waiting`, 'full, not slow'),
@@ -86,7 +86,7 @@ const steps = [
     short: 'Decode', chapter: 'concept', title: 'Decode trouble: every step is slow',
     body: [
       `<p>Decode is everything after the first token. ${raw('vllm:request_decode_time_seconds')}: "${say('histDecode')}" and vLLM's rule: "${say('decodeIv')}". The live view is the gap histogram you already know.</p>`,
-      `<p>Our toy with long contexts (${fmtInt(SCEN[3].prompt)}-token prompts and ${fmtInt(SCEN[3].answer)}-token answers, inputs): no queue (${d0(b.decode.queue)}), KV use only ${pct(b.decode.kv)}, but the gap median is ${ms(b.decode.itl50, 2)} against a floor of ${ms(s.stepMs, 2)}: ${times(s.decodeSlow)} slower. Why: each step reads the whole KV cache of every running chat (lesson 5.7), so more chats and longer contexts make every step longer.</p>`,
+      `<p>Our toy with long contexts (${fmtInt(SCEN[3].prompt)}-token prompts and ${fmtInt(SCEN[3].answer)}-token answers, inputs): no queue (${d0(b.decode.queue)}), KV use only ${pct(b.decode.kv)}, but the gap median is ${ms(b.decode.itl50, 2)} against a floor of ${ms(s.stepMs, 2)} (the one-chat floor step from lesson 5.12): ${times(s.decodeSlow)} slower. Why: each step reads the whole KV cache of every running chat (lesson 5.7), so more chats and longer contexts make every step longer.</p>`,
       `<p>That is the difference from prefill trouble. There the median stayed near the floor and only the tail rose. Here the median itself moved, so every user's stream is slower, all the time. The fixes differ too: fewer or shorter chats per GPU, a smaller KV format, or more GPUs.</p>`,
     ],
     callout: { kind: 'tip', text: 'Gap median up: slow steps for everyone. Gap median normal, tail up: rare long steps.' },
@@ -161,7 +161,7 @@ const steps = [
   {
     short: 'Checklist', chapter: 'result', title: 'What the dashboard cannot tell you',
     body: [
-      `<p>Four limits. First, server time is not user time: the server's TTFT leaves out the network and the frontend (lesson 5.4); compare with a client-side measure. Second, docs and code can disagree: the metrics list says "${say('swapDoc')}", but we found no swapped gauge in the loggers file we saved for ${VERSION} (our reading), so fetch ${raw(CMD.scrape)} from your own server and trust that. Third, percentiles need traffic and good buckets (the alerts step). Fourth, our toy is a toy: ${fmtInt(s.res.length)} loads on a floor model, no GPU run, with limits we chose.</p>`,
+      `<p>Four limits. First, server time is not user time: the server's TTFT leaves out the network and the frontend (lesson 5.4); compare with a client-side measure. Second, docs and code can disagree: the metrics list says "${say('swapDoc')}", yet another section of the same file calls ${say('swapLegacy')}, and we found no swapped gauge in the loggers file we saved for ${VERSION} (our reading), so fetch ${raw(CMD.scrape)} from your own server and trust that. Third, percentiles need traffic and good buckets (the alerts step). Fourth, our toy is a toy: ${fmtInt(s.res.length)} loads on a floor model, no GPU run, with limits we chose.</p>`,
       `<p>The order to read: TTFT and gap percentiles (pain), then waiting and running (queue), prefill time and prompt tokens (prefill), the gap median (decode), KV usage and preemptions (memory).</p>`,
       `<p>Next: sizing a serving node (lesson 5.50).</p>`,
     ],

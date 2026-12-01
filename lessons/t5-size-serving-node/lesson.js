@@ -71,7 +71,7 @@ const steps = [
   {
     short: 'Requests', chapter: 'concept', title: 'From tokens to requests',
     body: [
-      `<p>A request holds its prompt and its answer in the cache. With the chat medians: ${EXPR.perReq}. One one-GPU copy then fits ${FORMULA.fit} = ${fmtInt(s.one.tokens)} ÷ ${fmtInt(s.chat.P + s.chat.O)}, about ${fmtInt(s.one.byKv)} requests at the same time; the box of ${s.one.rep} copies, ${fmtInt(s.one.boxKv)}. Whole requests only, and every request at its full length at once: the safe count.</p>`,
+      `<p>A request holds its prompt and its answer in the cache. With the chat medians: ${EXPR.perReq}. One one-GPU copy then fits ${FORMULA.fit} = ${fmtInt(s.one.tokens)} ÷ ${fmtInt(s.chat.P + s.chat.O)}, about ${fmtInt(s.one.byKv)} requests at the same time; the box of ${s.one.rep} copies, ${fmtInt(s.one.boxKv)}. Whole requests only, and every request at its median length at once, with nothing held back, so this is a ceiling, not a safe count.</p>`,
       `<p>Two other counts differ a lot. If each request reserved the model's longest length (${fmtInt(MAXCTX)} tokens, from its config), one copy would fit ${fmtInt(s.reservedMax)}; this is why block tables (lesson 5.8) matter. And vLLM's log has a line ${raw(CMD.log)} ("${say('kvLog')}") and then a concurrency line: "${say('maxConc')}" That number is taken from the model's longest length, so it is the low count. Read the first line and divide by your own request length.</p>`,
       `<p>Traffic shape matters. For the coding medians (${fmtInt(s.code.P + s.code.O)} tokens a request) the same copy fits ${fmtInt(s.codeOne.byKv)}, ${pct(s.codeLess)} of the chat count. Coding medians are mostly prompt, and a long prompt keeps its cache for the whole request.</p>`,
     ],

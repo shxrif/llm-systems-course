@@ -84,8 +84,18 @@ export function toy() {
 }
 
 // ---- what other people measured (their setups, named in the lesson) ----------------------------------------------------------------
-export const LITM = { few: 20, many: 50, year: 2023 };                                // Lost in the Middle, section 5: 20 against 50 retrieved documents (NaturalQuestions-Open, 2023 models)
+export const LITM = { few: 20, many: 50, year: 2023, closed: 0.561, oracle: 0.883 };   // closed/oracle: Table 1, GPT-3.5-Turbo                                // Lost in the Middle, section 5: 20 against 50 retrieved documents (NaturalQuestions-Open, 2023 models)
 export const STALE = { match2016: 0.70, match2018: 0.68, mis2018on2016: 0.12, mis2016on2018: 0.04, leaders: 82 };   // RAG paper, index hot-swapping: 82 world leaders, Wikipedia dumps of Dec 2016 and Dec 2018
+
+// ---- the other choice: put a whole fixed document set in the prompt (our assumption: 40 chunks; no search) -------------------------
+// Qwen3-8B's config lists 40,960 positions (the test checks it against the saved config); an engine can set a lower limit.
+export const LONG = { chunks: 40, window: 40960 };
+export const longTokens = () => RAG.sys + LONG.chunks * RAG.chunk + RAG.ask;
+function longStory(P) {
+  const L = longTokens(), cached = Math.floor((L - RAG.ask) / BLOCK) * BLOCK, g = gpuShare(L);
+  return { L, fitsWindow: L <= LONG.window, prefill: prefillFloor(L), cachedTokens: cached, floorLeft: prefillFloor(L - cached).s, g,
+    prefillX: prefillFloor(L).s / prefillFloor(P).s, gpuX: g.total / gpuShare(P).total, perChat: (L + RAG.answer) * PER_TOK, fit: chatsFit(L), fitVsRag: chatsFit(P) / chatsFit(L) };
+}
 
 function toyStep() {
   const r = toy().rows, a = r[2], b = r[4];
@@ -106,7 +116,7 @@ export function story() {
     g, g0, gpuX: g.total / g0.total, prefillShare: g.prefill / g.total,
     pool: kvPool(), perChat: (P + RAG.answer) * PER_TOK, fit: chatsFit(P), fit0: chatsFit(PLAIN), fitX: chatsFit(PLAIN) / chatsFit(P),
     perTok: PER_TOK, kneeTokens: Math.round(((M.weightBytes / BW) * denseFlops()) / (2 * layerParams(M))),
-    toy: toy(), toyStep: toyStep(), retrievalFloorS: qv.s + scanFloorS(RAG.corpus, EMB.dim),
+    long: longStory(P), toy: toy(), toyStep: toyStep(), retrievalFloorS: qv.s + scanFloorS(RAG.corpus, EMB.dim),
     prefillAddedS: pf.s - pf0.s, ttftS: qv.s + scanFloorS(RAG.corpus, EMB.dim) + pf.s, ttftRerankS: qv.s + scanFloorS(RAG.corpus, EMB.dim) + rr.s + pf.s,
   };
 }
@@ -153,6 +163,11 @@ export const Q = {
   staleMatch: ['RAG answers 70% correctly using the 2016 index for 2016 world leaders and 68% using the 2018 index for 2018 world leaders.', RP],
   staleSet: ['We prepare a list of 82 world leaders who had changed between these dates', RP],
   staleMismatch: ['(12% with the 2018 index and 2016 leaders, 4% with the 2016 index and 2018 leaders).', RP],
+  litmClosed: ['In the closed-book setting, models are not given any documents in their input context, and must rely on their parametric memory to generate the correct answer.', LM],
+  litmOracle: ['in the oracle setting, language models are given the single document that contains the answer and must use it to answer the question.', LM],
+  litmReader: ['We evaluate retriever recall and reader accuracy (whether any of the annotated answers appear in the predicted output)', LM],
+  litmCost: ['while significantly increasing the input context length (and thus latency and cost).', LM],
+  litmExtended: ['extended-context models are not necessarily better than their non-extended counterparts at using their input context.', LM],
   apc: ['so that a new query can directly reuse the KV cache if it shares the same prefix with one of the existing queries', T + 'vllm-v0.34.0-docs-automatic_prefix_caching.md'],
   bandwidth: ['GPU Memory Bandwidth 3.35TB/s 3.9TB/s', T + 'nvidia-h100.txt'],
   fp16: ['FP16 Tensor Core* 1,979 teraFLOPS 1,671 teraFLOPS', T + 'nvidia-h100.txt'],
@@ -177,12 +192,14 @@ export const WORK = {
     { want: 'Pick how many chunks to fetch.', do: 'Build a small set of real questions with the chunk that answers each one, and measure how often the right chunk is in the top results for each count.', check: 'Stop adding chunks when the share that finds the right one stops rising: the reader will not use the extras well.' },
     { want: 'Keep the index in step with the documents.', do: 'Re-embed a changed document and replace its chunks; record when each chunk was indexed.', check: 'Ask a question whose answer changed and read which chunks come back.' },
     { want: 'Decide where the index lives.', do: 'Compute its size as chunks times bytes per vector, and decide whether it sits on the GPU, in RAM or in another service.', check: 'If it sits on the GPU, subtract it from the memory left for the KV cache and recompute how many chats fit.' },
+    { want: 'Find which half is failing.', do: 'For each test question, record two things apart: whether the right chunk is in the prompt, and whether the answer is right. Then run the same questions with the right chunk handed to the model directly.', check: 'Right chunk missing means fix search. Right chunk present and answer wrong means fix the prompt, the order or the model.' },
+    { want: 'Choose between search and a fixed long prompt.', do: 'Count the tokens of the whole document set with your tokenizer, and compare that with the context limit your server is set to.', check: 'Run the same questions both ways and compare answer quality, time to first token and chats that fit.' },
     { want: 'Handle a question the documents cannot answer.', do: 'Tell the model in the prompt what to do when the context lacks the answer, and keep a set of such questions in your tests.', check: 'Read the replies for those questions and count how many invent an answer.' },
   ],
 };
 
 export const DEEPER = [
-  { title: 'Lost in the Middle', url: SOURCES.litm.url, why: 'Controlled tests of how the position and number of retrieved passages change answer quality.' },
+  { title: 'Lost in the Middle', url: SOURCES.litm.url, why: 'Controlled tests of how the position and number of retrieved passages change answer quality, with retriever recall and reader accuracy measured apart and closed-book and oracle runs as reference points.' },
   { title: 'Advanced RAG cookbook', url: SOURCES.cookbook.url, why: 'A full pipeline in code: chunking, embedding, search, an optional reranker and the reader prompt, with the choices explained.' },
   { title: 'Retrieve and re-rank', url: SOURCES.sbert.url, why: 'Why a cheap first search and a costlier second scoring are used together, with runnable examples.' },
   { title: 'FAISS index summary', url: SOURCES.faiss.url, why: 'Bytes per vector for each index type, and which ones scan everything.' },

@@ -6,7 +6,7 @@ import { story as story528 } from '../drafting2/math.js';
 import { draftFloor, CTX, CHAT } from '../specdec/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 
 // ---- published numbers (SGLang v0.4 release post) ---------------------------------------------------------------------------
@@ -97,10 +97,10 @@ export const Q = {
   placeholderAdd: ['request.num_output_placeholders += (', V + 'vllm-v1-core-sched-async_scheduler.py'],
   pendingGrammar: ['scheduler_output.pending_structured_output_tokens |= (', V + 'vllm-v1-core-sched-async_scheduler.py'],
   inFlight: ['Async scheduling: a step that samples is still in flight, and it', SCH],
-  copyStream: ['as the copy operations are performed on a different CUDA stream than', V + 'vllm-v1-worker-gpu-async_utils.py'],
+  copyStream: ['as the copy operations are performed on a different CUDA stream', V + 'vllm-v1-worker-gpu-async_utils.py'],
   copyEvent: ['Blocking (sleep) event to avoid busy-polling the CUDA driver lock.', V + 'vllm-v1-worker-gpu-async_utils.py'],
   copyOverlap: ['Start async output copy here so that it can overlap with speculator proposal.', V + 'vllm-v1-worker-gpu-model_runner.py'],
-  abortedAsync: ['in pipeline parallelism or in async scheduling).', SCH],
+  abortedAsync: ['in pipeline parallelism or in async scheduling', SCH],
 };
 export const say = (k) => Q[k][0];
 
@@ -123,13 +123,13 @@ export const WORK = {
   rows: [
     { want: 'Know whether overlap is on.', do: 'In vLLM it is on by default unless an option blocks it; the server log says when it is switched off. In SGLang it is on by default; `--disable-overlap-schedule` turns it off.', check: 'Read the start-up log of your server version for the async scheduling line.' },
     { want: 'Measure what overlap gives you on your own load.', do: 'Run the same benchmark twice, with and without the switch (`--no-async-scheduling` in vLLM, `--disable-overlap-schedule` in SGLang), same model, same batch, same GPU.', check: 'Compare throughput and the mean time between tokens, not one request.' },
-    { want: 'See the GPU gaps directly.', do: 'Record a short profile of a few decode steps and look for idle stretches between GPU kernels.', check: 'With overlap working, back-to-back decode steps leave no idle stretch; a gap that remains is CPU time not hidden.' },
+    { want: 'See the GPU gaps directly.', do: 'Record a short profile of a few decode steps and look for idle stretches between GPU kernels.', check: 'With overlap working, back-to-back decode steps should leave little idle time (the SGLang post itself saw a minor gap with one attention backend); a gap that remains is CPU time not hidden.' },
     { want: 'Combine overlap with structured output or drafts.', do: 'Test that combination on its own: some engines wait for the last result before the next step when a grammar needs it.', check: 'Time a run with the grammar and a run without it at your real batch size.' },
   ],
 };
 
 export const DEEPER = [
-  { title: 'SGLang release post on the zero-overhead scheduler', url: SOURCES.blog.url, why: 'The original description of running the CPU one batch ahead, with the profile that shows no idle GPU time.' },
+  { title: 'SGLang release post on the zero-overhead scheduler', url: SOURCES.blog.url, why: 'The original description of running the CPU one batch ahead, with the profile of consecutive decode batches and its note on the attention backend.' },
   { title: 'SGLang scheduler: the two event loops', url: SOURCES.sglangSched.url, why: 'The normal loop and the overlap loop side by side, and the cases where overlap is switched off for one batch.' },
   { title: 'vLLM async scheduler', url: SOURCES.vllmAsync.url, why: 'How the scheduler keeps counting tokens it has not seen yet, using placeholders.' },
   { title: 'vLLM engine core: the batch queue', url: SOURCES.vllmCore.url, why: 'How a second batch is scheduled while the first one runs, and when the loop must wait.' },
@@ -141,7 +141,7 @@ export function quiz() {
     { q: 'In a plain loop, what does the GPU do while the CPU prepares the next step?',
       a: `It waits. The step takes CPU time plus GPU time (${FORMULA.step}). At a CPU time of ${pct(SIM.ratios[0], 0)} of the GPU step, ${fmtMs(s.rows[0].serial / SIM.steps)} per step becomes ${fmtMs(s.rows[0].overlap / SIM.steps)}, in our model.` },
     { q: 'What does the CPU need from step N before it can finish preparing step N+1, and how do engines get around it?',
-      a: `The tokens step N sampled. Engines schedule N+1 without them: SGLang makes "future tokens" and vLLM counts placeholders. The real tokens are filled in on the GPU side.` },
+      a: `The tokens step N sampled. Engines schedule N+1 without them: SGLang makes "future tokens" and vLLM counts placeholders. The real tokens are filled in on the worker side.` },
     { q: `SGLang reports a ${SPEEDUP}× speed-up. What CPU time does that suggest at our ${fmtMs(s.g)} step?`,
       a: `${EXPR.implied} = ${fmtMs(s.c)}, if all the CPU time were hidden: ${pct(s.cShare)} of the serial step. Our arithmetic from the blog's number; their GPU and model differ from ours.` },
     { q: 'Why does a small model gain more from overlap?',

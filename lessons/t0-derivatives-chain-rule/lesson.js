@@ -58,7 +58,7 @@ const steps = [
     body: [
       `<p>A nudge passes down the chain and each step scales it. Nudge w1 by ${NUDGE}: a moves by ${f4(s.travel.a)}, then s by ${f4(s.travel.s)}, then o by ${f4(s.travel.o)}, then the loss by ${f4(s.travel.L)} (our arithmetic, re-running the chain with the nudged weight). So the scalings multiply.</p>`,
       `<p>That is the <b>chain rule</b>: ${raw(FORMULA.chain)}. With our numbers: ${raw(EXPR.chain)} = ${f3(s.slope)}. The Baydin et al. survey says: "${say('chainAD')}"</p>`,
-      `<p>Check: slope × nudge = ${absf4(s.predicted)}, against the real change ${absf4(s.moved)}. They differ because the slope is only exact for an infinitely small nudge; our nudge was not that small.</p>`,
+      `<p>Check: slope × nudge = ${f4(s.predicted)}, against the real change ${f4(s.moved)}. They differ because the slope is only exact for an infinitely small nudge; our nudge was not that small.</p>`,
     ],
     callout: { kind: 'insight', text: 'To get the slope of a chain, multiply the slopes of its links.' },
     changes: [['+', `slope ${f3(s.slope)} for w1`]], metrics: chips('multiply four slopes', f3(s.slope), 'dL/dw1'),
@@ -71,7 +71,7 @@ const steps = [
     body: [
       `<p>How do you test that a slope is right? Nudge and measure. The <b>forward difference</b> is ${raw(FORMULA.fwd)}; the <b>central difference</b> nudges both ways: ${raw(FORMULA.cen)}. The step size h is how far you nudge.</p>`,
       `<p>PyTorch's checker does this on purpose. Its docs: "${say('gcBoth')}" and "${say('gcCentral')}".</p>`,
-      `<p>The survey explains why the central one is better: "${say('center')}" In our run, at h = ${hText(s.bestC.k)} the central estimate is off from our chain-rule value by ${sci(s.bestC.cenErr)}; the forward one at its best step is off by ${sci(s.bestF.fwdErr)} (our arithmetic).</p>`,
+      `<p>The survey explains why the central one is better: "${say('center')}" (the survey, on the central difference). In our run, at h = ${hText(s.bestC.k)} the central estimate is off from our chain-rule value by ${sci(s.bestC.cenErr)}; the forward one at its best step is off by ${sci(s.bestF.fwdErr)} (our arithmetic).</p>`,
     ],
     callout: { kind: 'tip', text: 'Test a gradient with a central difference, at a step that is neither big nor tiny.' },
     changes: [['+', 'a way to test any slope']], metrics: chips('nudge both ways', sci(s.bestC.cenErr), `at h = ${hText(s.bestC.k)}`),
@@ -94,8 +94,8 @@ const steps = [
     short: 'Why not nudge', chapter: 'concept', title: 'Why nudging every weight cannot train a model',
     body: [
       `<p>To estimate every slope by nudging, you run the model once per weight. For Qwen3-8B that is ${fmtInt(s.params)} runs for one training step (${raw(EXPR.params)}: its weight files are ${fmtInt(QW.bytes)} bytes, two bytes per BF16 number; our arithmetic). The survey: "${say('numScale')}"</p>`,
-      `<p>The chain rule avoids this. The survey says: "${say('reverse')}" One <b>backward pass</b> (the chain rule applied from the loss back to the weights) gives every slope, at "${say('overhead')}" (the survey's comparison with symbolic differentiation).</p>`,
-      `<p>Nudging stays useful as a test on a few weights, as in the last two steps. It is not how a model is trained.</p>`,
+      `<p>The chain rule avoids this. The survey says: "${say('reverse')}" One <b>backward pass</b> (the chain rule applied from the loss back to the weights) gives every slope. On cost, the survey says of automatic differentiation: "${say('overhead')}" (our reading: it compares automatic differentiation with symbolic differentiation and with nudging, and its extra cost is a fixed multiple, not one run per weight).</p>`,
+      `<p>Nudging stays useful as a test on a few weights, as in the checks above. It is not how a model is trained.</p>`,
     ],
     callout: { kind: 'insight', text: 'Nudging costs one run per weight. The chain rule gives all the slopes in one backward pass.' },
     changes: [['-', 'one run per weight']], metrics: chips('nudge each weight', `${fmtInt(s.params)} runs`, 'one backward pass'),
@@ -110,7 +110,7 @@ const steps = [
     body: [
       `<p>Look at the second weight in our toy. Its slope is ${raw('dL/dw2 = dL/do × s')} = ${f2(s.local.dLdo)} × ${f2(s.r.s)} = ${f4(s.slopeW2)} (our arithmetic). The first factor, ${f2(s.local.dLdo)}, is the same one we used for w1. Compute it once and both weights use it.</p>`,
       `<p>That is why the backward walk is cheap: start at the loss and carry the product of slopes back, step by step. Every weight takes the product accumulated so far and multiplies by its own local slope. This is the survey's phrase: "${say('backprop')}"</p>`,
-      `<p>PyTorch does it for you. While your code runs, it "${say('graph')}" Then ${raw(CMD.backward)} does the walk: "${say('trace')}"</p>`,
+      `<p>PyTorch does it for you. While your code runs, the docs say it records the operations, "${say('graph')}" Then ${raw(CMD.backward)} does the walk: "${say('trace')}"</p>`,
     ],
     callout: { kind: 'tip', text: 'The product from the loss back to a step is shared by every weight behind it.' },
     changes: [['+', `dL/dw2 = ${f4(s.slopeW2)}`]], metrics: chips('start at the loss', f4(s.slopeW2), 'slope of w2'),
@@ -121,7 +121,7 @@ const steps = [
   {
     short: 'Long chains', chapter: 'concept', title: 'In a long chain, slopes can shrink or blow up',
     body: [
-      `<p>Multiplying slopes has a catch. Qwen3-8B has ${s.layers} layers (its config.json). If every layer scaled the nudge by the same factor, the nudge after ${s.layers} layers would be ${raw(FORMULA.deep)}.</p>`,
+      `<p>Multiplying slopes has a catch. Qwen3-8B has ${s.layers} layers (its config.json). If every layer scaled the nudge by the same factor, the nudge after ${s.layers} layers would follow ${raw(FORMULA.deep)} (n is the number of layers).</p>`,
       `<p>At a factor of ${DEEP.factors[0]} per layer: ${f4(s.deep[0].after)} of the nudge is left, so the weights near the start hear almost nothing from the loss. At ${DEEP.factors[1]} per layer: ${f2(s.deep[1].after)} times the nudge, so the slopes explode. Real layers do not share one factor, and this is our toy arithmetic, not a measurement of any model. It shows why training a deep chain needs care: the product of many slopes is easily far from one.</p>`,
     ],
     callout: { kind: 'warn', text: 'A product of many slopes moves fast away from one, either way.' },

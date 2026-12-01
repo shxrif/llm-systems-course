@@ -113,6 +113,15 @@ export const Q = {
   reactRepeat: ['in which the model repetitively generates the previous thoughts and actions', RE],
   tradeoff: ['Agentic systems often trade latency and cost for better task performance', AN],
   higherCosts: ['The autonomous nature of agents means higher costs, and the potential for compounding errors.', AN],
+  simplest: ['we recommend finding the simplest solution possible, and only increasing complexity when needed.', AN],
+  workflowDef: ['Workflows are systems where LLMs and tools are orchestrated through predefined code paths.', AN],
+  agentDefAn: ['systems where LLMs dynamically direct their own processes and tool usage, maintaining control over how they accomplish tasks.', AN],
+  chaining: ['Prompt chaining decomposes a task into a sequence of steps, where each LLM call processes the output of the previous one.', AN],
+  routing: ['Routing classifies an input and directs it to a specialized followup task.', AN],
+  parallel: ['Breaking a task into independent subtasks run in parallel.', AN],
+  voting: ['Voting: Running the same task multiple times to get diverse outputs.', AN],
+  orchestrator: ['In the orchestrator-workers workflow, a central LLM dynamically breaks down tasks, delegates them to worker LLMs, and synthesizes their results.', AN],
+  evaluator: ['In the evaluator-optimizer workflow, one LLM call generates a response while another provides evaluation and feedback in a loop.', AN],
   stopCond: ['include stopping conditions (such as a maximum number of iterations) to maintain control.', AN],
   apc: ['Automatic Prefix Caching (APC in short) caches the KV cache of existing queries, so that a new query can directly reuse the KV cache if it shares the same prefix with one of the existing queries, allowing the new query to skip the computation of the shared part.', 'prefix/vllm-v0.34.0-docs-automatic_prefix_caching.md'],
   interrupt: ['(3) interceptions, time spent waiting for external interrupts such as tool calls or human input.', 't5-serving-agents-sessions/autellix-2502.13965v1.txt'],
@@ -138,6 +147,7 @@ export const WORK = {
     { want: 'Put a limit on every loop.', do: 'Set a maximum number of calls and a maximum wall-clock time per task, and return a clear failure when either is hit.', check: 'Replay your failed tasks with different caps and see how many would have finished and what the stuck ones cost.' },
     { want: 'Catch a task that repeats itself.', do: 'Compare each new tool call with the last few and stop, or change the prompt, when the same call comes back with the same arguments.', check: 'Count how many of your capped tasks contain a repeated call; that share is what a repeat check can save.' },
     { want: 'See where the seconds go.', do: 'Time each call and each tool run separately, and keep the two lists apart.', check: 'If tool time is the larger part, a faster model will not help; look at the slowest tools first.' },
+    { want: 'Check that the task needs a loop at all.', do: 'Write down the steps of the task. If you can list them in order before the first call, build a fixed chain of calls in your own code and keep the loop for tasks where the next step depends on what the last one returned.', check: 'Run the fixed version on your logged tasks. If it finishes as many as the loop does, the loop was not buying anything.' },
     { want: 'Keep the history from outgrowing the model.', do: 'Compute how many calls fit in the context window at your average step size, and compare it with your cap.', check: 'A cap above that number means a task can fail by running out of room before it hits the cap.' },
   ],
 };
@@ -145,7 +155,7 @@ export const WORK = {
 export const DEEPER = [
   { title: 'ReAct (arXiv 2210.03629)', url: SOURCES.react.url, why: 'The paper behind the thought, action, observation loop: how the steps are written, the step caps the authors chose, and the repeated-step failure they name.' },
   { title: 'Hugging Face Agents Course, the agents unit', url: SOURCES.course.url, why: 'A plain walk through the loop with a small weather agent, and why the model must stop writing once it has named an action.' },
-  { title: 'Building effective agents', url: SOURCES.anthropic.url, why: 'One vendor\'s design advice: when an agent is worth its cost, and why every loop needs a stopping rule.' },
+  { title: 'Building effective agents', url: SOURCES.anthropic.url, why: 'One vendor\'s design advice: when an agent is worth its cost, why every loop needs a stopping rule, and the fixed patterns (chaining, routing, parallel calls, orchestrator with workers, evaluator) to try first.' },
   { title: 'Autellix (arXiv 2502.13965)', url: SOURCES.autellix.url, why: 'Treats a whole agent task as the unit to schedule, and counts the time spent waiting for tools.' },
 ];
 

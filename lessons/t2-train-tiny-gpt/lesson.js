@@ -41,7 +41,7 @@ const steps = [
   {
     short: 'Data', chapter: 'concept', title: 'Text becomes numbers, and some is held back',
     body: [
-      `<p>Our corpus is made-up text over ${fmtInt(V)} letters (${LETTERS.split('').map(raw).join(' ')}), ${fmtInt(N)} characters long. We make it with a rule in which the next letter depends on the last <i>two</i> letters, drawn with a Park-Miller generator (seed ${SEED_DATA}). So there is real structure to find, and we know how much. It starts ${raw(s.text)}.</p>`,
+      `<p>Our corpus is made-up text over ${fmtInt(V)} letters (${LETTERS.split('').map(raw).join(' ')}), ${fmtInt(N)} characters long. We make it with a rule in which the next letter depends on the last <i>two</i> letters, drawn with a Park-Miller generator (seed ${SEED_DATA}). So there is real structure to find. It starts ${raw(s.text)}.</p>`,
       `<p>A model works on numbers, so each letter is its number: ${LETTERS.split('').map((c, i) => `${raw(c)} is ${fmtInt(i)}`).join(', ')}. A real model does the same with tokens (lesson ${'2.1'}).</p>`,
       `<p>We then split the text. The first ${fmtInt(NTR)} characters are for <b>training</b>. The last ${fmtInt(s.valN)} are only for <b>checking</b> (the course calls this the validation set). The model never learns from them, so its score there tells us whether it learned the pattern or just remembered the training text.</p>`,
     ],
@@ -55,7 +55,7 @@ const steps = [
   {
     short: 'Examples', chapter: 'concept', title: 'Every position is a question with its answer',
     body: [
-      `<p>Where do the right answers come from? From the text itself. For each position, the question is "what letter comes next?" and the answer is the next letter in the text. The course says: "${say('hfShift')}" And in its code: "${say('hfCollator')}" The shift happens inside the model.</p>`,
+      `<p>Where do the right answers come from? From the text itself. For each position, the question is "what letter comes next?" and the answer is the next letter in the text. The course says: "${say('hfShift')}" Elsewhere it says: "${say('hfCollator')}" In the course the shift happens inside the model; in our table we build the shifted pairs ourselves.</p>`,
       `<p>nanoGPT builds a batch by picking random start places and cutting two windows, one shifted by one letter: ${code('ngBatch')} and then ${code('ngY')}</p>`,
       `<p>We do the same on letters. The model may look back <b>c</b> letters. With ${raw('c = ' + r1.c)} the first questions are: ${ex1.map(([r, y]) => `${raw(rowName(r, r1.c))} then ${raw(lt(y))}`).join('; ')}. With ${raw('c = ' + r2.c)}: ${ex2.map(([r, y]) => `${raw(rowName(r, r2.c))} then ${raw(lt(y))}`).join('; ')}. No one wrote these labels by hand.</p>`,
     ],
@@ -115,7 +115,7 @@ const steps = [
   {
     short: 'The floor', chapter: 'concept', title: 'Why it stops: the floor of a table',
     body: [
-      `<p>Why did the loss stop near ${f3(r1.train)}? A table with ${fmtInt(r1.rows)} rows can only answer with one fixed set of probabilities per row. The best possible answers are the counted shares of what really followed each row in the training text. That gives the <b>floor</b>: the loss no table of this shape can beat on this text. Our arithmetic: ${f3(r1.floor)}.</p>`,
+      `<p>Why did the loss stop near ${f3(r1.train)}? A table with ${fmtInt(r1.rows)} rows can only answer with one fixed set of probabilities per row. The best possible answers are the counted shares of what really followed each row in the training text. That gives the <b>floor</b>: the loss no table of this shape can reach on this training text. Our arithmetic: ${f3(r1.floor)}.</p>`,
       `<p>Our run ends at ${f3(r1.train)}, just above the floor, and never below it (the test checks this). More steps would not help. The only way lower is a model that sees more: it must be able to use the letter before the last one.</p>`,
       `<p>Our reading: real text has randomness too, so a real model's loss does not reach zero either. A lower loss is only a better model while it is measured on text it did not train on.</p>`,
     ],
@@ -131,7 +131,7 @@ const steps = [
     short: 'More context', chapter: 'concept', title: 'Look back further, and the floor drops',
     body: [
       `<p>Let the model use the last ${fmtInt(r2.c)} letters. The table now has ${EXPR.tableSize(r2.c)}. Our corpus was made so the next letter depends on two letters, and the table finds it: floor ${f3(r2.floor)}, training loss ${f3(r2.train)} after the same ${fmtInt(STEPS)} steps, against ${f3(r1.train)} before. Our reading: this is the job attention (lesson ${'2.4'}) does in a GPT, letting each guess use many earlier pieces and not a fixed few.</p>`,
-      `<p>Context ${fmtInt(r3.c)} is bigger again: ${EXPR.tableSize(r3.c)}, a floor of ${f3(r3.floor)} (lowest of the three). But it learns slower per step (${fmtInt(r3.rows)} rows share ${fmtInt(B)} samples a step, about ${r3.perRow.toFixed(1)} training examples per row), so at the same step count it is at ${f3(r3.train)}.</p>`,
+      `<p>Context ${fmtInt(r3.c)} is bigger again: ${EXPR.tableSize(r3.c)}, a floor of ${f3(r3.floor)} (lowest of the three). But it fills in slower: its ${fmtInt(r3.rows)} rows share the same ${fmtInt(B)} samples a step, and the training text holds only about ${r3.perRow.toFixed(1)} examples per row, so at the same step count it is at ${f3(r3.train)}.</p>`,
     ],
     callout: { kind: 'insight', text: 'More context lowers the floor, but a bigger model needs more steps to fill in.' },
     changes: [['+', 'a model that reads two letters back'], ['~', 'bigger table, slower to fill']], metrics: chips(`floor ${f3(r1.floor)}`, `looks back ${fmtInt(r2.c)}`, `floor ${f3(r2.floor)}`),

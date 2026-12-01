@@ -1,13 +1,13 @@
 // Lesson 2.20: Mid-training. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t2-mid-training.mjs fails if one is).
 import {
-  story, quiz, say, EXPR, FORMULA, CMD, CFG, LEN, QWEN, SMOL, LLAMA, MINI, RB, TOY, RUNS, WORK, DEEPER, SOURCES, CHECKED,
+  story, quiz, say, EXPR, FORMULA, CMD, CFG, LEN, QWEN, SMOL, SMB, smbCalc, LLAMA, MINI, RB, TOY, RUNS, WORK, DEEPER, SOURCES, CHECKED,
   fmtInt, f1, f3, pct, times, gflop,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
 
-const s = story(), t = s.toy, c = s.c;
+const s = story(), t = s.toy, c = s.c, sb = smbCalc();
 const metric = (v, sub) => ({ v, tone: '', sub });
 const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const qt = (k) => esc(say(k));
@@ -162,6 +162,18 @@ const steps = [
       'same tests, a second seed',
       'beyond training: YaRN when reading',
     ], 'check both ends'),
+  },
+  {
+    short: 'A real recipe', chapter: 'concept', title: 'A worked case: the SmolLM3 stages',
+    body: [
+      `<p>Here is one real recipe as a table. It comes from the Hugging Face blog post on SmolLM3, a small open model, and not from the playbook used above. The post says: "${qt('bsTotal')}". Its three stages: "${qt('bsStage1')}", "${qt('bsStage2')}", "${qt('bsStage3')}". The post gives ${SMB.said}T in that line, while its stages end at ${sb.endT}T. We use the stage bounds. Our reading: the post does not say why they differ.</p>`,
+      `<p>Then the long stage: "${qt('bsAfter')}" Setup of this measurement: SmolLM3, trained as the post describes. "${qt('bsLong')}" Our arithmetic: the two steps add up to ${sb.longB}B tokens, about ${pct(sb.longShare)} of the ${sb.endT}T before them. The post found no gain from adding special long data: "${qt('bsNoData')}" One more tool: "${qt('bsNoPE')}" NoPE means no position embedding: the rotary signal of lesson 2.11 is left off in those layers. At inference it reads further with YaRN: "${qt('bsYarn')}"</p>`,
+      `<p>The last part is a warning about order. After the long stage, SmolLM3 had a reasoning stage: "${qt('bsReason')}". Later the authors report: "${qt('bsDrop')}" They repaired it by merging models (lesson 8.23): "${qt('bsMerge')}" Our reading: a later stage can undo an earlier gain, so run the long-context test after every stage, not only after the one meant to raise it. The post's first RoPE base is printed differently from the playbook's (see the step before); we quote each as printed.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'In a real recipe, the stage order matters: a later stage can cost what an earlier one gained.' },
+    changes: [['+', 'one real recipe, stage by stage']], metrics: chips('a small open model', 'a short late stage', 'one repair by merging'),
+    scene: () => tableCard('SmolLM3 pre-training stages (blog post)', [['stage', 14, 'start'], ['tokens', 190, 'end'], ['web, code, math, % of tokens', 406, 'end']],
+      SMB.stages.map((x) => [x.name, `${x.fromT}T to ${x.toT}T`, `${x.web} / ${x.code} / ${x.math}`]), 'the mix shifts to code and math', 2),
   },
   {
     short: 'Checklist', chapter: 'result', title: 'The late stages, in order',

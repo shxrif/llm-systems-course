@@ -2,7 +2,7 @@
 // (tests/check-t8-distillation-synthetic-da.mjs fails if one is).
 import {
   story, quiz, say, CMD, EXPR, FORMULA, TOY, TOPK, TEACHER_WEIGHT_BYTES, ANSWER_TOKENS, ANSWERS, KL,
-  SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMB, fmtGB, times, pct, f2, f3, TRL_VERSION,
+  SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMB, fmtGB, times, pct, f2, f3, TRL_VERSION, R1D,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -135,6 +135,20 @@ const steps = [
     scene: () => tableCard('GKD defaults, TRL (saved config)', [['setting', 14, 'start'], ['default', 406, 'end']], [
       [CMD.lmbda, f2(s.defaults.lmbda)], [CMD.beta, f2(s.defaults.beta)], [CMD.temp, f2(s.defaults.temperature)], [CMD.maxNew, fmtInt(s.defaults.maxNew)], [CMD.seqKd, 'False'],
     ], 'three dials', -1),
+  },
+  {
+    short: 'Long traces', chapter: 'concept', title: 'Distilling long reasoning traces',
+    body: [
+      `<p>A reasoning model writes a long chain of thought before its answer (the whole recipe is lesson 8.20b). DeepSeek-R1 passed this skill to small models by the plain route of the earlier answers step. The paper: "${say('r1Epochs')}". The data is ${R1D.samples}K samples written by R1; for the reasoning part the appendix says: "${say('r1Rejection')}" The students are Qwen and Llama base models. The authors: "${say('r1NoRl')}"</p>`,
+      `<p>Our reading: this is the answers-only recipe with much longer answers. The paper describes fine-tuning on the teacher's text, so the teacher's row of scores is not part of what it describes. Their own comparison, on a Qwen base against their reinforcement learning run of the same size: "${say('r1Vs')}" The same paper adds the limit: "${say('r1Beyond')}"</p>`,
+      `<p>Length changes the cost. The paper's context cap for distillation is ${fmtInt(s.long.L)} tokens: "${say('r1Ctx')}". Our arithmetic, with the row size of Qwen3 (not the paper's students): the full scores for one trace that long take ${fmtGB(s.long.ans)}, which is ${fmtInt(s.long.ratio)} times the default GKD answer. A long trace is also more places for a student to slip.</p>`,
+      `<p>TRL ${TRL_VERSION} has an on-policy trainer for this kind of job, ${raw(CMD.distTrainer)}. Its docs: "${say('trlDistOn')}" and "${say('trlDistWhy')}" That is the TRL authors' claim. The R1 paper did not use it, and we ran nothing, so on reasoning students it is an option to test, not a result.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'R1 copied long answers by plain fine-tuning; on-policy is a TRL option we did not test.' },
+    changes: [['+', 'long teacher traces as data'], ['+', 'on-policy trainer to try']], metrics: chips('data build', 'very long answers', 'a small reasoner'),
+    scene: () => tableCard('Full scores for one answer (our arithmetic, Qwen3 row size)', [['answer', 14, 'start'], ['size', 406, 'end']], [
+      [`${fmtInt(ANSWER_TOKENS)} tokens (GKD default)`, fmtMB(s.ans)], [`${fmtInt(s.long.L)} tokens (R1 context cap)`, fmtGB(s.long.ans)],
+    ], 'long traces cost more', 1),
   },
   {
     short: 'Pick a recipe', chapter: 'result', title: 'Which recipe, in order of cost',

@@ -1,7 +1,7 @@
 // Lesson 5.16a: serving agents. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t5-serving-agents-sessions.mjs fails if one is).
 import {
-  story, quiz, say, FORMULA, CMD, EXPR, SESSION, POOLSIM, PROGRAMS, LANES, POLICIES, POLICY_NAME, AUT, WILD, TTL, VERSION, SOURCES, CHECKED, WORK, DEEPER,
+  story, quiz, say, FORMULA, CMD, EXPR, SESSION, POOLSIM, PROGRAMS, LANES, POLICIES, POLICY_NAME, AUT, WILD, TTL, OPENAI_NEW, VERSION, SOURCES, CHECKED, WORK, DEEPER,
   fmtInt, fmtMs, fmtGiB, times, pct, f2, fmtPct, VLLM_BLOCK,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
@@ -68,7 +68,7 @@ const steps = [
     short: 'Exact prefix', chapter: 'concept', title: 'Reuse is automatic, but only for an exact prefix',
     body: [
       `<p>vLLM's own docs: "${say('apc')}" It matches by content, in whole blocks (lessons 5.23 and 5.24). So an agent gets reuse without telling the engine anything, as long as each prompt starts with exactly the previous prompt. Our reading: that is why agent frameworks should only append, keep the tool descriptions fixed, and put anything that changes (a time, a counter) at the end.</p>`,
-      `<p>Autellix measured it with a chat trace on ${AUT.setup}: "${say('within')}", while "${say('across')}"</p>`,
+      `<p>Autellix measured reuse inside and across programs (${AUT.fig7}; their numbers, their engine): "${say('within')}", while "${say('across')}"</p>`,
       `<p>The engine matches content, not sessions. It has no idea that two prompts belong to one task. That is enough while the blocks stay in the pool, which the next steps question.</p>`,
     ],
     callout: { kind: 'tip', text: 'Only append to the history. One changed token early in the prompt turns everything after it into a miss.' },
@@ -110,15 +110,15 @@ const steps = [
   {
     short: 'Expiry', chapter: 'concept', title: 'Hosted caches add a clock',
     body: [
-      `<p>Hosted APIs that cache prompts put a time limit on the entry. Anthropic's documentation says: "${say('antTtl')}" and adds that "${say('antStart')}" OpenAI's says of its in-memory option: "${say('oaiMem')}" These are vendor statements; we did not test them.</p>`,
+      `<p>Hosted APIs that cache prompts put a time limit on the entry. Anthropic's documentation says: "${say('antTtl')}" and adds that "${say('antStart')}" OpenAI's page depends on the model. For models before ${OPENAI_NEW} it says of its in-memory option: "${say('oaiMem')}" For ${OPENAI_NEW} and later the page says writes are priced "${say('oaiNew')}". These are vendor statements; we did not test them.</p>`,
       `<p>For an agent the clock decides what a slow tool costs. A tool that returns within the limit refreshes the entry (Anthropic: at no extra cost). A tool that takes longer finds the entry gone, and the next call pays for the whole history again: for our last call, the floor in step three, ${fmtMs(s.lastCold)} instead of ${fmtMs(s.lastWarm)}, and the price of uncached tokens instead of cached ones.</p>`,
-      `<p>The same documents say how to keep related calls together. OpenAI: "${say('oaiKey')}" The key helps routing; it does not pin a request to a machine.</p>`,
+      `<p>The same documents say how to keep related calls together. OpenAI, for models before ${OPENAI_NEW}: "${say('oaiKey')}" The key helps routing; it does not pin a request to a machine (our reading of "help route").</p>`,
     ],
-    callout: { kind: 'tip', text: 'Compare your slowest tool with the cache lifetime. Refresh or lengthen the entry if tools can outlast it.' },
+    callout: { kind: 'tip', text: 'Compare your slowest tool with the cache lifetime. Keep the entry fresh if tools can outlast it.' },
     changes: [['~', `entries last about ${TTL.anthropicMin} minutes by default (Anthropic)`]], metrics: chips('hosted cache', `${TTL.anthropicMin}-minute default`, 'a long tool loses it'),
     scene: () => textCard('Cache lifetimes (vendor docs)', [
       `Anthropic: ${TTL.anthropicMin} minutes, refreshed by use`,
-      `OpenAI: ${TTL.openaiLo} to ${TTL.openaiHi} minutes idle`,
+      `OpenAI, older models: ${TTL.openaiLo} to ${TTL.openaiHi} minutes idle`,
       'a tool slower than that: cache gone',
       'a stable key keeps related calls together',
     ], 'tools can outlast the cache'),
@@ -127,7 +127,7 @@ const steps = [
     short: 'Sessions', chapter: 'concept', title: 'Telling the engine about the session',
     body: [
       `<p>Two engines have a way to say "these calls belong together". SGLang's session cache: calls carry the same ${code(CMD.sessionId)}, and the engine "${say('sgEvict')}" Its docs are careful: "${say('sgSoft')}" and "${say('sgId')}" The app must also call ${code(CMD.close)} when the task ends.</p>`,
-      `<p>vLLM ${VERSION} has an engine-level version. Its protocol file describes the input type: "${say('streamIn')}" (a Python API of the engine, ${code(CMD.streamIn)}; our reading is that the plain OpenAI-style server is not this path). In the scheduler, a comment says paused streaming sessions (${code('WAITING_FOR_STREAMING_REQ')}) are not in the running list, "${say('slotB')}" A nearby comment on which requests hold KV blocks begins "${say('holdA')}" and goes on "${say('holdB')}" Our reading: a paused streaming session keeps its blocks and a slot for as long as it waits. It also has limits: its check raises "${say('noStopA')}" for some settings, and the message ends "${say('noStopB')}"</p>`,
+      `<p>vLLM ${VERSION} has an engine-level version. Its protocol file describes the input type: "${say('streamIn')}" (a Python API of the engine, ${code(CMD.streamIn)}; our reading is that the plain OpenAI-style server is not this path). In the scheduler, a comment says paused streaming sessions (${code('WAITING_FOR_STREAMING_REQ')}) are not in the running list, "${say('slotB')}" Another comment, in a helper that asks whether a request has KV blocks allocated, reads "${say('holdA')}" on one line and "${say('holdB')}" on the next, and the comment ends by naming two other states, WAITING and PREEMPTED. Our reading: a paused streaming session keeps its blocks and a slot for as long as it waits. It also has limits: its check raises "${say('noStopA')}" for some settings, and the message ends "${say('noStopB')}"</p>`,
       `<p>Both trade the same two things. You get a history that is not evicted while the tool runs. You pay with memory and a slot held by a session that is idle, and you must end the session on every path, errors included.</p>`,
     ],
     callout: { kind: 'warn', text: 'A kept session costs memory while the tool runs. End it when the task ends, on errors too.' },

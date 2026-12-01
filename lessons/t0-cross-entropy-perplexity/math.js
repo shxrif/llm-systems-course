@@ -4,7 +4,7 @@
 import { fmtInt, SOURCES as SC } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't0-cross-entropy-perplexity/';
 const HF = D + 'hf-transformers-v4.57.0-perplexity.md', PT = D + 'pytorch-v2.9.0-torch-nn-modules-loss.py', HI = D + 'hinton-1503.02531.txt';
 
@@ -127,7 +127,7 @@ export function quiz() {
       a: `${f2(s.H)} bits, the entropy of the real distribution. A guess equal to the truth scores exactly that, and every other guess scores more. Our toy's sure-and-wrong guess scores ${f2(m[2].ce)}.` },
     { q: 'How is KL divergence related to cross-entropy, and when is it zero?',
       a: `${FORMULA.kl}. The sensible guess has ${f3(m[1].ce)} − ${f3(s.H)} = ${f3(m[1].kl)} bits of extra surprise. It is zero only when the guess equals the truth.` },
-    { q: 'Our sensible guess has cross-entropy of a few bits. What perplexity is that, and what does it mean?',
+    { q: `Our sensible guess has a cross-entropy of ${f2(m[1].ce)} bits. What perplexity is that, and what does it mean?`,
       a: `Perplexity is two to the power of the bits: ${f2(m[1].ppl)}. Read it as "as unsure as picking evenly among about ${f2(m[1].ppl)} words". The even guess over four words gives ${f2(m[0].ppl)}.` },
     { q: 'Qwen3-8B guesses evenly over its whole vocabulary. What is its loss and perplexity?',
       a: `Loss ${EXPR.even} = ${f2(s.lnV)} nats (${f2(s.bitsV)} bits) and perplexity ${fmtInt(QW.V)}, the vocabulary size (our arithmetic from its config.json). A trained model must do far better than this.` },

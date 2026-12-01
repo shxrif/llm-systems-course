@@ -120,12 +120,14 @@ export function story() {
     plain: one.step, ctx: CTX, weightBytes: M.weightBytes, gpuBytes: G.bytes, memLast: M.weightBytes + last.kvBytes, fitsLast: M.weightBytes + last.kvBytes <= G.bytes,
     hardRate: { right: t.byBin[3].p * TOY.tpr, wrong: (1 - t.byBin[3].p) * TOY.fpr },
     topWrong: (1 - t.byBin[4].p) * TOY.wrong[0],
+    // a thinking budget on one chat: the floor time of its sequential steps, and the cache it fills (fixed-context floor, as above)
+    budget: LONGER.map((k) => ({ k, tokens: k * REPLY_TOKENS, replyS: k * one.replyS, kvBytes: (CHAT.prompt + k * REPLY_TOKENS) * perTok })),
   };
 }
 
 // ---- quotes: [text, file under sources/] ----
 const D = 't8-test-time-compute/';
-const SN = D + 'arxiv-2408.03314.txt', CO = D + 'arxiv-2110.14168.txt', WA = D + 'arxiv-2203.11171.txt', LM = D + 'arxiv-2407.21787.txt', SAL = D + 'search-and-learn-04f78ed-README.md', YU = D + 'arxiv-2504.13837.txt';
+const SN = D + 'arxiv-2408.03314.txt', CO = D + 'arxiv-2110.14168.txt', WA = D + 'arxiv-2203.11171.txt', LM = D + 'arxiv-2407.21787.txt', SAL = D + 'search-and-learn-04f78ed-README.md', YU = D + 'arxiv-2504.13837.txt', Q3 = D + 'arxiv-2505.09388.txt', OV = D + 'arxiv-2412.21187.txt';
 export const Q = {
   snellMain: ['test-time compute can be used to outperform a 14 × larger model', SN],
   snellCond: ['on problems where a smaller base model attains somewhat non-trivial success rates', SN],
@@ -159,6 +161,21 @@ export const Q = {
   yueMinerva: ['on the Minerva benchmark with a 32B-sized model, the base model outperforms the RL-trained model by approximately 9% at k=128', YU],
   yueDistill: ['distillation can introduce new reasoning patterns from the teacher', YU],
   yueLimit: ['our analysis is constrained by the fact that many of the most capable models and training pipelines remain proprietary', YU],
+  q3Halt: ["when the length of the model's thinking reaches a user-defined threshold, we manually halt the thinking process and insert the stop-thinking instruction", Q3],
+  q3Stop: ['Considering the limited time by the user, I have to give the solution based on the thinking directly now.', Q3],
+  q3Emerge: ['this ability is not explicitly trained but emerges naturally as a result of applying Thinking Mode Fusion', Q3],
+  q3Setup: ['we adjust the allocated thinking budget on four benchmarks across Mathematics, Coding, and STEM domains', Q3],
+  q3Fig: ['Performance of Qwen3-235B-A22B with respect to the thinking budget', Q3],
+  q3Scale: ['Qwen3 demonstrates scalable and smooth performance improvements correlated to the allocated thinking budget', Q3],
+  q3Cap: ["if we further extend the output length beyond 32K, the model's performance is expected to improve further", Q3],
+  ovModels: ['We mainly investigate two widely recognized o1-like models featuring a visible thinking process: Qwen-QwQ-32B-Preview ( Qwen, 2024 ) and DeepSeek-R1', OV],
+  ovConv: ['we include two representative conventional LLMs: Llama-3.3-70B-Instruct and Qwen2.5-Math-72B-Instruct', OV],
+  ovExtra: ['they tend to expend excessive compute (in terms of tokens or thinking rounds) on questions that are exceptionally simple or for which the answer is already evident', OV],
+  ovQuestion: ['what is the answer of 2 plus 3?', OV],
+  ovTokens: ['On average, o1-like models consumed 1,953% more tokens than conventional models to reach the same answer.', OV],
+  ovAcc: ['contribute minimally to improving accuracy', OV],
+  ovSimple: ['occur more frequently with simple problems', OV],
+  ovTrend: ['o1-like models tend to generate more solutions for easier test sets', OV],
   salMethods: ['Three algorithms are currently supported: Best-of-N, beam search, and Diverse Verifier Tree Search (DVTS).', SAL],
   salSearch: ['guide LLMs to search for solutions to "verifiable problems" (math, code) by using a stepwise or process reward model to score each step.', SAL],
 };
@@ -171,6 +188,8 @@ export const SOURCES = {
   brown: { label: 'Brown et al., Large Language Monkeys: Scaling Inference Compute with Repeated Sampling (arXiv 2407.21787)', url: 'https://arxiv.org/abs/2407.21787' },
   yue: { label: 'Yue et al., Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model? (arXiv 2504.13837)', url: 'https://arxiv.org/abs/2504.13837' },
   sal: { label: 'Hugging Face, Search and Learn (README at commit 04f78ed): recipes for test-time compute with open models', url: 'https://github.com/huggingface/search-and-learn/blob/04f78ed7902bb5844a9fd7d265a3f58254434a11/README.md' },
+  qwen3Report: { label: 'Qwen Team, Qwen3 Technical Report (arXiv 2505.09388)', url: 'https://arxiv.org/abs/2505.09388' },
+  chen: { label: 'Chen et al., Do NOT Think That Much for 2+3=? On the Overthinking of o1-Like LLMs (arXiv 2412.21187)', url: 'https://arxiv.org/abs/2412.21187' },
   qwen3Config: SC.qwen3Config, h100: SC.h100, h100Smi: SC.h100Smi, playbook: SC.playbook,
 };
 
@@ -192,6 +211,7 @@ export const WORK = {
     { want: 'Pick the picker.', do: 'If you have an exact checker (tests, a maths answer), use it. If not, compare majority vote and a trained verifier on held-out questions.', check: 'A picker that wins on easy questions can lose on hard ones: report accuracy per difficulty group, not one average.' },
     { want: 'Compare against a bigger model fairly.', do: 'Match total compute, counting every sample, every reasoning token and the verifier, and name the engine and batch size you measured on.', check: 'Parallel samples add little wall-clock time but add compute and cache memory: report time and compute separately.' },
     { want: 'Spend per question, not per service.', do: 'Estimate difficulty first (for example from the pass rate of a few samples) and give hard-but-possible questions more samples than easy ones.', check: 'On questions the model almost never solves, extra samples were not worth it in the paper we cite: check your own hardest group.' },
+    { want: 'Set a thinking budget.', do: 'Run the same questions at several caps on thinking length, with the same prompt and checker, and note where accuracy stops rising for each difficulty group. Add the decode time and cache for one chat at each cap.', check: 'The cap bounds the worst case for one chat, but it does not decide which question deserves more. Look at the easy group: if its answers do not change with a bigger cap, that thinking is waste.' },
     { want: 'Check what RL training added.', do: 'Sample the base model and the RL-trained model many times on the same questions, with the same prompt and the same checker, and plot pass@k for both.', check: 'If the base model catches up or leads at large k, the RL model is sharper but not broader. Say which models and which questions you tested: the paper we cite tested a few open models on maths, code and vision, not yours.' },
   ],
 };
@@ -201,6 +221,8 @@ export const DEEPER = [
   { title: 'Brown et al., repeated sampling', url: SOURCES.brown.url, why: 'Coverage as samples grow, with coding and maths examples, and where voting and reward models stop helping.' },
   { title: 'Cobbe et al., verifiers for maths', url: SOURCES.cobbe.url, why: 'The paper that trained a verifier to rank many sampled solutions, and compared it with a larger model.' },
   { title: 'Yue et al., does RL add reasoning ability', url: SOURCES.yue.url, why: 'Compares base and RL-trained models at small and large numbers of samples, and the effect of distillation and of different RL methods.' },
+  { title: 'Qwen Team, Qwen3 technical report', url: SOURCES.qwen3Report.url, why: 'How the thinking budget is built into one model: the stop-thinking instruction, and the curve of accuracy against budget for the largest model.' },
+  { title: 'Chen et al., overthinking in long-reasoning models', url: SOURCES.chen.url, why: 'Measures how many tokens long-reasoning models spend on easy maths questions, and what the extra solutions add.' },
   { title: 'Hugging Face Search and Learn', url: SOURCES.sal.url, why: 'Open code and recipes for best-of-N, beam search and tree search with a process reward model.' },
 ];
 

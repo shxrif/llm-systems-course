@@ -1,7 +1,7 @@
 // Lesson 8.24: Constitutional AI and AI feedback. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t8-constitutional-ai-ai.mjs fails if one is).
 import {
-  story, quiz, say, CAI, LABEL, RLAIF, MTB, JUDGE, EXPR, FORMULA, CMD, BUDGET, SOURCES, CHECKED, WORK, DEEPER,
+  story, quiz, say, CAI, DELIB, SPEC_VERSION, LABEL, RLAIF, MTB, JUDGE, EXPR, FORMULA, CMD, BUDGET, SOURCES, CHECKED, WORK, DEEPER,
   fmtInt, pct, f1, f3, times, usd,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
@@ -180,6 +180,22 @@ const steps = [
       ['dialogue win', pct(RLAIF.win.help.vsSft, 0), pct(RLAIF.win.help.rlhfVsSft, 0)],
       ['harmless rate', pct(RLAIF.harmless.rlaif, 0), pct(RLAIF.harmless.rlhf, 0)],
     ], 'matched on one setup'),
+  },
+  {
+    short: 'Deliberate', chapter: 'concept', title: 'Deliberative alignment and the chain of command',
+    body: [
+      `<p>So far the principles made labels. A newer recipe, from OpenAI, puts the written policy in front of the model while it reasons. The abstract: ${qt('delibAbs')} (CoT means chain of thought, the reasoning the model writes before its answer; a spec is the written list of rules.) Our reading: the rules move from the label maker into the model's own thinking.</p>`,
+      `<p>Stage one: ${qt('delibSft')} Stage two is reinforcement learning, where ${qt('delibRl')} That is the AI judge of this lesson, now holding the rules. The paper says: ${qt('delibNoHuman')} It adds a footnote: ${qt('delibCat')} So people still tag the category, and still do the evaluation.</p>`,
+      `<p>The paper's results, with the setup named: OpenAI's own tests, comparing its ${DELIB.model} model with ${DELIB.base}. The jailbreak test is StrongREJECT, scored as ${qt('delibGood')} The over-refusal test is XSTest, which checks that harmless prompts are not refused. The table's columns: ${raw(say('delibHead'))}. Rows: ${raw(say('delibJb'))} and ${raw(say('delibXs'))}. So the jailbreak score went from ${pct(DELIB.jb.base, 0)} to ${pct(DELIB.jb.model, 0)}, and the not-over-refused score from ${pct(DELIB.xs.base, 0)} to ${pct(DELIB.xs.model, 0)}.</p>`,
+      `<p>Our reading: this table compares two different models, so it does not show what the method alone did. The paper's own test of its stages says: ${qt('delibAblate')}</p>`,
+      `<p>The chain of command is a different document: the Model Spec, OpenAI's public rulebook (the ${SPEC_VERSION} version; the page says a newer one exists). It is not in the deliberative paper. The spec says: ${qt('cmdOrder')}. The list runs platform, developer, user, tool. On a clash: ${qt('cmdConflict')} And for text inside quotes, files and tool results: ${qt('cmdTool')} Our reading: a constitution says what is good; a chain of command says whose instruction wins when two collide. A written policy needs both.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'The policy can sit in the model\'s reasoning, not only in the labels.' },
+    changes: [['+', 'the policy read inside the reasoning'], ['+', 'whose instruction wins']], metrics: chips('a policy it reads', 'reasoning tokens', 'a jailbreak score'),
+    scene: () => tableCard('The paper\'s results table (their tests)', cols3('test', DELIB.base, DELIB.model), [
+      ['jailbreak, goodness', pct(DELIB.jb.base, 0), pct(DELIB.jb.model, 0)],
+      ['not over-refused', pct(DELIB.xs.base, 0), pct(DELIB.xs.model, 0)],
+    ], 'the paper\'s own comparison', 1),
   },
   {
     short: 'In practice', chapter: 'result', title: 'Using a judge in practice',

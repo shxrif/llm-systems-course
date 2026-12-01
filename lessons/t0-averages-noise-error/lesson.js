@@ -67,7 +67,7 @@ const steps = [
   {
     short: 'A vs B', chapter: 'concept', title: 'Is B better than A? Look at the error of the gap',
     body: [
-      `<p>Now compare two models. Say B truly scores ${pc(EVAL.pB)} and A ${pc(EVAL.pA)}: a real gap of ${pc(s.delta)}. Both get ${s.n} questions. The error of the gap combines both errors: ${raw(FORMULA.seDiff)}. For rates this close that is about ${pc(s.diffSe)}, so a ${conf} % interval on the gap is about ${pc(s.diffHalf)} either way (our arithmetic).</p>`,
+      `<p>Now compare two models. Say B truly scores ${pc(EVAL.pB)} and A ${pc(EVAL.pA)}: a real gap of ${pc(s.delta)}. Both get ${s.n} questions. The error of the gap combines both errors: ${raw(FORMULA.seDiff)}. Using ${pc(EVAL.pA)} for both models, that is about ${pc(s.diffSe)}, so a ${conf} % interval on the gap is about ${pc(s.diffHalf)} either way (our arithmetic).</p>`,
       `<p>The interval is far wider than the gap. The gap would be lost in the noise: one run could easily show A ahead, or B ahead by a lot. A difference counts as real only when it is clearly larger than its own error.</p>`,
     ],
     callout: { kind: 'warn', text: 'A gap smaller than its error bar is not evidence of anything yet.' },
@@ -96,7 +96,7 @@ const steps = [
     short: 'Power', chapter: 'concept', title: 'How many questions? Power',
     body: [
       `<p>The handbook is blunt: "${say('noAnswer')}". Two risks go in. The first is a false alarm: calling a gap real when it is not; the usual limit is ${risk} %. The second, in the handbook's words: "${say('beta')}". <b>Power</b> is the chance of finding a real gap, the usual target is ${powr} %.</p>`,
-      `<p>The sample-size rule from the handbook has the shape ${raw(FORMULA.need)}, where the first z value is ${f3(Z.alpha)} (for the ${risk} % limit) and the second is ${f3(Z.power)} (for ${powr} % power). Our arithmetic with the toy's rates: variance ${pw.variance}, gap ${pc(s.delta)}, so about ${fmtInt(pw.need)} questions per model, ${f1(s.needVsHundred)} times our ${s.n}.</p>`,
+      `<p>The handbook gives a sample-size rule for one average. Our reading: for two models it takes this shape, ${raw(FORMULA.need)}, where the first z value is ${f3(Z.alpha)} (for the ${risk} % limit) and the second is ${f3(Z.power)} (for ${powr} % power). Our arithmetic with the toy's rates: variance ${pw.variance}, gap ${pc(s.delta)}, so about ${fmtInt(pw.need)} questions per model, ${f1(s.needVsHundred)} times our ${s.n}.</p>`,
       `<p>The paper turns the same rule around: "${say('fixed')}" where the Minimum Detectable Effect is "${say('mde')}". With ${s.n} questions ours is ${pc(pw.sims[0].mde)}: ${raw(FORMULA.mde)}.</p>`,
     ],
     callout: { kind: 'insight', text: 'Pick the smallest gap you care about first; the number of questions follows.' },
@@ -122,7 +122,7 @@ const steps = [
     body: [
       `<p>Not every number is a yes or no. Take the time a server takes to answer. Our made-up server answers in ${raw(CMD.lat)} milliseconds (u is a random number between zero and one), so most answers are quick and a few are slow. We simulated ${fmtInt(LAT.n)} requests. Nothing was timed on a real server.</p>`,
       `<p>A <b>percentile</b> is the value below which that share of requests fall. Our rule: ${raw(FORMULA.nearest)}. Python's standard library offers it too: "${say('pct')}" Results: mean ${ms(st.mean)}, median (p50) ${ms(st.p50)}, p95 ${ms(st.p95)}, p99 ${ms(st.p99)}, the slowest ${ms(st.max)}.</p>`,
-      `<p>The mean looks fine. One request in a hundred takes more than ${ms(st.p99)}, which the mean does not show (lesson 5.4 reads these numbers on a real engine).</p>`,
+      `<p>The mean looks fine. One request in a hundred takes more than ${ms(st.p99)}, which the mean does not show (lesson 5.4 defines p50 and p99 for a real engine).</p>`,
     ],
     callout: { kind: 'insight', text: 'Report the middle and the tail: the mean alone hides the slow requests.' },
     changes: [['+', `p50 ${ms(st.p50)}, p99 ${ms(st.p99)}`]], metrics: chips('latency reports', `${fmtInt(LAT.n)} requests`, `p99 ${ms(st.p99)}`),
@@ -150,7 +150,7 @@ const steps = [
     short: 'Summary', chapter: 'result', title: 'What to carry forward',
     body: [
       `<p>A score or an average is an estimate with an error bar. The standard error shrinks with the square root of the sample size, so halving it costs four times the data. A ${conf} % interval describes the method over many repeats. A gap is real only when it is clearly larger than its own error, and finding a small gap takes many samples: ${fmtInt(pw.need)} questions per model for our ${pc(s.delta)} gap. Tail percentiles are noisier than means and need their request counts beside them.</p>`,
-      `<p>What we did not show: grouped questions and paired comparisons in a simulation, or any run on a real model or server. Next: tensors and PyTorch (lesson 0.10); lesson 1.12 uses error bars to read training curves.</p>`,
+      `<p>What we did not show: grouped questions and paired comparisons in a simulation, or any run on a real model or server. Next: tensors and PyTorch (lesson 0.10); lesson 1.12 reads training curves.</p>`,
     ],
     callout: { kind: 'tip', text: 'Number, error bar, sample count: write all three, every time.' },
     changes: [['+', 'error bars, power, percentiles']], metrics: chips('all benchmarks', 'more samples', 'a number you can trust'),

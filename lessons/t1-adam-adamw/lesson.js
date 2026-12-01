@@ -35,7 +35,7 @@ const steps = [
     body: [
       `<p>The paper that introduced it: "${say('adamDef')}". "${say('name')}." Each weight carries two extra numbers, m and v, and both are updated every step.</p>`,
       `<p>An <b>exponential moving average</b> mixes the new value into the old one: keep a fraction β of the old average and add the rest of the new value. Adam uses ${raw(FORMULA.m)} and ${raw(FORMULA.v)}. The paper starts both at zero: "${say('firstMoment')}" and "${say('secondMoment')}".</p>`,
-      `<p>The decay rates are β1 = ${ADAM.b1} for m and β2 = ${ADAM.b2} for v, the defaults in the PyTorch ${PT} AdamW signature: "${say('adamwSig')}". As a rule of thumb, an average with rate β looks back about one divided by (one minus β) steps: about ${fmtInt(s.win.fast)} steps for m and about ${fmtInt(s.win.slow)} for v (our arithmetic).</p>`,
+      `<p>The decay rates are β1 = ${ADAM.b1} for m and β2 = ${ADAM.b2} for v, the defaults in the PyTorch ${PT} AdamW signature: "${say('adamwSig')}". As a rule of thumb (our reading), an average with rate β looks back about one divided by (one minus β) steps: about ${fmtInt(s.win.fast)} steps for m and about ${fmtInt(s.win.slow)} for v (our arithmetic).</p>`,
     ],
     callout: { kind: 'insight', text: 'Adam adds two numbers per weight. The weight itself is not changed by them; they only decide the step.' },
     changes: [['+', 'm: average of g'], ['+', 'v: average of g × g']], metrics: chips('m and v', `${fmtInt(s.win.fast)} and ${fmtInt(s.win.slow)}`, 'steps looked back'),
@@ -51,7 +51,7 @@ const steps = [
       `<p>The average m is much like momentum (lesson 1.4): a gradient that points the same way step after step builds up in m, and a gradient that flips sign cancels. In our toy at the first step, m = ${f4(F[0].m)} for w1, which is ${f2(s.omb1)} of its gradient ${f4(F[0].g)}, because m began at zero (our arithmetic).</p>`,
       `<p>So m carries the direction. It still has the size of the gradient, and we do not want the size.</p>`,
     ],
-    callout: { kind: 'tip', text: 'If you know momentum, m is the same idea. What is new is the second average.' },
+    callout: { kind: 'tip', text: 'If you know momentum, m is a close cousin. What is new is the second average.' },
     changes: [['+', 'm gives the direction']], metrics: chips('m after one step', f4(F[0].m), 'w1, our toy'),
     scene: () => tableCard('First step, w1', T2, [
       ['gradient g', f4(F[0].g)], ['m after one step', f4(F[0].m)], ['m / g', f2(F[0].m / F[0].g)],
@@ -62,7 +62,7 @@ const steps = [
     body: [
       `<p>The average v is made of squared gradients, so it is always positive and says how large g tends to be, whatever its sign. Its square root, √v, is a typical size of g.</p>`,
       `<p>Dividing m by √v takes the size out. Adam's step is ${raw(FORMULA.step)}. The small ε (${ADAM.eps}) only stops a division by zero. A weight with big gradients and a weight with small gradients both get a ratio of order one, so both move by about lr.</p>`,
-      `<p>The paper bounds the step. It writes: "${say('bounds')}" (the next sentences of the paper give both). In our toy over ${ADAM.steps} steps, the largest single Adam step was ${f4(s.adam.maxStep)}, which is ${f4(s.maxRatio)} times lr, while the largest SGD step was ${f4(s.sgd.maxStep)} (our arithmetic).</p>`,
+      `<p>The paper puts a limit on the step: "${say('bounds')}". The larger of the two applies only in a rare case: "${say('sparse')}" Otherwise the step stays at or below lr, so lr is a good guide to the step size. In our toy over ${ADAM.steps} steps, the largest single Adam step was ${f4(s.adam.maxStep)}, which is ${f4(s.maxRatio)} times lr (a little above lr, so "about lr" is the right reading, not "exactly lr"), while the largest SGD step was ${f4(s.sgd.maxStep)} (our arithmetic).</p>`,
     ],
     callout: { kind: 'insight', text: 'In Adam, the learning rate is close to the step size per weight, not a multiplier on the gradient.' },
     changes: [['~', 'step = lr × m̂ / √v̂']], metrics: chips('largest Adam step', f4(s.adam.maxStep), 'about lr'),
@@ -75,7 +75,7 @@ const steps = [
     body: [
       `<p>Both averages start at zero, so the first few values are too small. The paper: "${say('biased')}." And: "${say('counter')}."</p>`,
       `<p>The fix divides by how much of the average has been filled so far: ${raw(FORMULA.mhat)} and ${raw(FORMULA.vhat)}. At the first step this gives m̂ = g and v̂ = g × g exactly.</p>`,
-      `<p>Without it, the first step would be ${raw(FORMULA.nobias)} = ${f3(s.noBias)} times lr, because m is ${f2(s.omb1)} of g but √v is only ${f3(s.sqomb2)} of |g| (our arithmetic). With it, the first step is ${raw(FORMULA.first)}, which is lr.</p>`,
+      `<p>Without it, the first step would be ${raw(FORMULA.nobias)} = ${f3(s.noBias)} times lr, because m is ${f2(s.omb1)} of g but √v is only ${f3(s.sqomb2)} of |g| (our arithmetic). With it, ${raw(FORMULA.first)}, which is lr (our arithmetic).</p>`,
     ],
     callout: { kind: 'tip', text: 'Bias correction matters in the first steps and fades out as the averages fill.' },
     changes: [['+', 'm̂ and v̂ replace m and v']], metrics: chips('first step, no fix', times(s.noBias, 2), 'times lr'),
@@ -102,7 +102,7 @@ const steps = [
     body: [
       `<p>The paper lists a property: "${say('rescale')}." A constant factor on every gradient is the simplest case. We multiplied our toy loss by ${SCALE.k} and ran ${SCALE.steps} steps.</p>`,
       `<p>SGD, with the same learning rate, ended at w1 = ${f4(s.sgdK.w[0])} and w2 = ${f4(s.sgdK.w[1])}, far from where the run began (our arithmetic). Adam ended within ${sci(s.adamDiff, 2)} of its unscaled run. The small leftover is the ε in the denominator (our reading).</p>`,
-      `<p>That is why one learning rate carries over when the loss is written differently, for example summed instead of averaged. SGD would need a new learning rate for each such change.</p>`,
+      `<p>That is why one learning rate carries over when the loss is written differently, for example summed instead of averaged (our reading: summing over the inputs multiplies every gradient by a constant). SGD would need a new learning rate for each such change.</p>`,
     ],
     callout: { kind: 'tip', text: 'Loss scale and gradient scale stop mattering to the step. They still matter to ε, so keep ε small.' },
     changes: [['+', 'the step ignores a constant factor on g']], metrics: chips(`loss × ${SCALE.k}`, sci(s.adamDiff, 2), 'Adam weight change'),
@@ -115,7 +115,7 @@ const steps = [
     body: [
       `<p>Same toy, same start, learning rate ${ADAM.lr} for both, ${ADAM.steps} steps (our arithmetic). Loss at step ${ADAM.show[0]}: SGD ${f4(s.sgd.losses[ADAM.show[0]])}, Adam ${f4(s.adam.losses[ADAM.show[0]])}. At step ${ADAM.show[2]}: SGD ${f6(s.sgd.losses[ADAM.show[2]])}, Adam ${f6(s.adam.losses[ADAM.show[2]])}.</p>`,
       `<p>SGD wins here. Its steps shrink as the gradient shrinks near the bottom, so it settles. Adam keeps steps of about lr, so it hops around the bottom: its loss at step ${ADAM.show[3]} is ${f6(s.adam.losses[ADAM.show[3]])}, a little higher than at step ${ADAM.show[2]} (our reading).</p>`,
-      `<p>This is two weights and a smooth bowl. It says nothing about a real network. What it does show is what Adam trades: steps that do not depend on gradient size, in exchange for steps that do not shrink on their own. That is why runs lower the learning rate over time (lesson 1.8).</p>`,
+      `<p>This is two weights and a smooth bowl. It says nothing about a real network. What it does show is what Adam trades: steps that do not depend on gradient size, in exchange for steps that do not shrink on their own. Our reading: this is one reason runs lower the learning rate over time (lesson 1.8).</p>`,
     ],
     callout: { kind: 'warn', text: 'Do not read this toy as "SGD beats Adam". Read it as "Adam steps stay near lr".' },
     changes: [['~', 'Adam hops near the bottom']], metrics: chips(`loss at step ${ADAM.show[2]}`, f6(s.adam.losses[ADAM.show[2]]), 'Adam; SGD is lower'),
@@ -157,7 +157,7 @@ const steps = [
     body: [
       `<p>The paper counts Adam as light: "${say('little')}." Two numbers per weight is small in code and large in bytes.</p>`,
       `<p>Qwen3-8B has ${fmtInt(s.mem.params)} weights (the saved index lists ${fmtInt(s.mem.weights)} bytes at two bytes each, BF16). If m and v are kept in FP32, four bytes each, they take ${raw(FORMULA.mem)} = ${gb(s.mem.states)} GB, which is ${times(s.mem.ratio)} the ${gb(s.mem.weights)} GB of weights (our arithmetic; the FP32 choice is our assumption, see lesson 1.11).</p>`,
-      `<p>This is only the optimizer states. Weights and gradients are extra, and so are activations. No run was made here; it is plain arithmetic on the saved index.</p>`,
+      `<p>This is only the optimizer states. Weights, gradients and activations need memory on top of that. No run was made here; it is plain arithmetic on the saved index.</p>`,
     ],
     callout: { kind: 'warn', text: 'Count the optimizer states when you plan memory. They can be larger than the weights.' },
     changes: [['+', `${gb(s.mem.states)} GB of states`]], metrics: chips('Adam states', `${gb(s.mem.states)} GB`, `weights ${gb(s.mem.weights)} GB`),
@@ -171,7 +171,7 @@ const steps = [
     body: [
       `<p>One Adam step: update m and v, correct both for the start from zero, then move each weight by lr × m̂ / (√v̂ + ε). In our toy that gave the same step for both weights (${f4(abs(F[0].step))}), where SGD gave ${f4(abs(s.sgdMove[0]))} and ${f4(abs(s.sgdMove[1]))}.</p>`,
       `<p>AdamW applies weight decay to the weight, outside the division. The PyTorch ${PT} defaults for AdamW are "${say('adamwSig')}", and the Adam paper's defaults for lr are ${PAPER.lr}, β1 = ${PAPER.b1}, β2 = ${PAPER.b2} and ε = ${PAPER.eps}. Adam in PyTorch has decay off by default; AdamW has it on at ${AW.wd}.</p>`,
-      `<p>The AdamW paper reports a gain ("${say('gainSet')}"): ${PAPER.gain}% lower test error with decoupled decay. That is image classification, not language models. Next: Muon and memory-saving optimizers (lesson 1.7).</p>`,
+      `<p>The AdamW paper reports a gain ("${say('gainSet')}"): ${PAPER.gain}% relative improvement in test error with decoupled decay. That is image classification, not language models. Next: Muon and memory-saving optimizers (lesson 1.7).</p>`,
     ],
     callout: { kind: 'tip', text: 'Use AdamW when you want decay. Treat lr as a step size and decay as a separate setting.' },
     changes: [['+', 'step = lr × m̂ / (√v̂ + ε)'], ['+', 'decay on w, not in g']], metrics: chips('Adam or AdamW', `${AW.wd} decay`, 'AdamW default'),

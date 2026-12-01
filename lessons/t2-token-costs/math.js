@@ -6,7 +6,7 @@ import { fmtInt, SOURCES as SC, bytesPerToken, KV_DTYPES } from '../chunking/mat
 import { M, CTX, bigStep } from '../specdec/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 
 // ---- the running example: one chat on one H100, Qwen3-8B, vLLM v0.34.0, the floor model of lessons 5.12 and 5.25 ----------

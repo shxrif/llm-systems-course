@@ -143,7 +143,7 @@ export const WORK = {
   ],
 };
 export const DEEPER = [
-  { title: 'llama.cpp llama-bench README', url: SOURCES.bench.url, why: 'The engine\'s own benchmark tool: repeats each test and reports the mean with its spread, the habit this lesson teaches by hand.' },
+  { title: 'llama.cpp llama-bench README', url: SOURCES.bench.url, why: 'The engine\'s own benchmark tool: repeats each test and reports the average and the standard deviation, the habit this lesson teaches by hand.' },
   { title: 'llama.cpp server README', url: SOURCES.server.url, why: 'Every flag the run used and the /metrics counters read from it.' },
   { title: 'Apple newsroom: the Pro and Max chips', url: SOURCES.apple.url, why: 'Where the memory bandwidth in our floor comes from, and the word "up to" that makes it a ceiling.' },
 ];
@@ -155,11 +155,11 @@ export function quiz() {
       a: `One round can land anywhere in that spread, so a single run at one request could say ${f1(s.one.lo)} or ${f1(s.one.hi)}. The median of ${REQ.rounds} rounds is ${tps(s.one.med)} and the spread tells you how big a change must be to count.` },
     { q: `At one request a step took ${ms1(s.one.stepMs)} and the weight-reading floor is ${ms2(s.floorMs)}. What does the gap tell you?`,
       a: `The step is ${times(s.overFloor, 1)} the floor, so reading weights is not what fills it (our reading; we did not profile). A knob that only makes weight reads cheaper, such as a smaller file, would be a poor first try here.` },
-    { q: `Going from one request to ${SLOTS} gave ${times(s.gain4)} more tokens per second, not ${SLOTS}. Why is that still a believable gain?`,
+    { q: `Going from one request to ${SLOTS} gave ${times(s.gain4)} more tokens per second, not ${times(SLOTS, 0)}. Why is that still a believable gain?`,
       a: `The ranges do not touch: the lowest ${SLOTS}-request round (${f1(s.four.lo)}) is above the highest one-request round (${f1(s.one.hi)}), so even the worst pairing is ${times(s.worstGain)}.` },
     { q: `Eight requests went to a server with ${SLOTS} slots and gave no gain over ${SLOTS}. What did the counters show?`,
       a: `${fmtInt(s.eight.calls)} engine steps instead of ${fmtInt(s.four.calls)}: two rounds of ${SLOTS}. The median ${tps(s.eight.med)} sits inside the ${SLOTS}-request range. The slot count (${CMD.parallel}) is the next knob; we did not run it.` },
     { q: `The ${fmtInt(s.memBig)} MiB to ${fmtInt(s.memSmall)} MiB memory plan from -c did not show up in speed. Can you say -c does nothing to speed?`,
-      a: `No. The two servers also differed in logging (-lv) and were run at different times with other apps open, and the ranges overlap. The honest line is: no difference seen, not one knob changed, so no claim.` },
+      a: `No. The two servers also differed in logging (-lv) and were run at different times with other apps open, and the ranges overlap. The honest line is: no difference seen, but more than one thing changed, so no claim.` },
   ];
 }

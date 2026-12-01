@@ -88,7 +88,7 @@ const steps = [
     short: 'ReLU', chapter: 'concept', title: 'Through the ReLU: a dead unit passes nothing',
     body: [
       `<p>The ReLU's local slope is one where its input z was above zero and zero where it was not. So: ${raw(FORMULA.relu)}. Here the first unit passes ${f4(s.b.gz[0])} and the second passes ${f4z(s.b.gz[1])}, because its z was ${f2(s.f.z[1])}.</p>`,
-      `<p>Everything that feeds only the second unit now gets a gradient of exactly zero: its row of W1, its b1 and, one step earlier, its w2 weight (it multiplied a zero). That is ${s.zeros} of our ${s.n} gradients. A zero gradient is the rule working, not a bug: nudging those weights would not move the loss either.</p>`,
+      `<p>Everything that feeds only the second unit now gets a gradient of exactly zero: its row of W1 and its b1. Its w2 weight was already at zero, because it multiplied a zero output. That is ${s.zeros} of our ${s.n} gradients. A zero gradient is the rule working, not a bug: nudging those weights would not move the loss either.</p>`,
     ],
     callout: { kind: 'warn', text: 'Zero gradient means no path to the loss through that weight on this input, not that the weight is right.' },
     changes: [['~', `${s.zeros} of ${s.n} gradients are exactly zero`]],
@@ -112,7 +112,7 @@ const steps = [
   {
     short: 'Check', chapter: 'concept', title: 'Check it against a nudge',
     body: [
-      `<p>Is the sweep right? Nudge each weight up and down by ${H}, re-run the forward pass, and take ${raw(FORMULA.cen)}. That is the check lesson 0.3 used, and the one PyTorch's gradcheck uses.</p>`,
+      `<p>Is the sweep right? Nudge each weight up and down by ${H}, re-run the forward pass, and take ${raw(FORMULA.cen)}. That is the check lesson 0.3 used. PyTorch's gradcheck makes the same kind of comparison: backward against a finite difference.</p>`,
       `<p>On our network the largest gap between the backward gradient and the nudge estimate over all ${s.n} weights is ${sci(s.maxErr)}, just rounding in double precision. The nudge needed ${s.runs} forward runs; the sweep needed one backward pass (our run, in the code cell below).</p>`,
     ],
     callout: { kind: 'tip', text: 'Use a nudge check on a few weights to test a gradient you wrote yourself.' },
@@ -128,7 +128,7 @@ const steps = [
     short: 'Used twice', chapter: 'concept', title: 'A weight used twice adds its gradients',
     body: [
       `<p>If one weight is used in two places, the loss moves through both, so its gradient is the sum: ${raw(FORMULA.fan)}. Our tiny example is y = w x0 + w x1 with w = ${TIED.w}: the first use gives ${f4(s.tied.fromFirst)}, the second ${f4(s.tied.fromSecond)}, and the gradient is ${f4(s.tied.grad)}.</p>`,
-      `<p>PyTorch applies the same idea across calls: "${say('accumulates')}" and "${say('leafOnly')}" Call ${raw(CMD.backward)} twice without clearing and our weight shows ${f4(s.tied.twice)}. Clearing (${raw(CMD.zero)}) and the other ways this goes wrong are lesson 1.3.</p>`,
+      `<p>PyTorch's .grad also adds up, across calls: "${say('accumulates')}" and "${say('leafOnly')}" Call ${raw(CMD.backward)} twice without clearing and our weight shows ${f4(s.tied.twice)}. Clearing (${raw(CMD.zero)}) and the other ways this goes wrong are lesson 1.3.</p>`,
     ],
     callout: { kind: 'warn', text: 'Backward adds into .grad. Clear it between steps unless you want the sum.' },
     changes: [['+', `${f4(s.tied.fromFirst)} + ${f4(s.tied.fromSecond)} = ${f4(s.tied.grad)}`], ['~', `twice: ${f4(s.tied.twice)}`]],
@@ -145,7 +145,7 @@ const steps = [
     body: [
       `<p>Time: the survey quotes a constant ${raw(`c < ${C.max}`)}, typically between ${C.lo} and ${C.hi}, times the cost of the forward pass (Griewank and Walther, through Baydin et al.). In our network the two linear layers need ${s.m.fwd} multiplications forward and ${s.m.bwd} backward (our arithmetic): the output layer needs two sets, one for its weights and one for the h it hands back; the first layer needs only its weights, since x is data.</p>`,
       `<p>Memory: the sweep needs ${s.kept} numbers kept from the forward pass (inputs x, the z signs for the ReLU, h and the error), beside the ${s.n} weights. A batch of ${BATCH} samples keeps ${s.keptBatch}. Weights stay the same size as the batch grows; kept values do not (our arithmetic).</p>`,
-      `<p>PyTorch frees them once used: "${say('freed')}" (the default). The survey also describes <b>checkpointing</b>, which saves memory by "${say('ckpt')}"</p>`,
+      `<p>PyTorch frees them once used: "${say('freed')}" (the usual case: the graph is kept only when higher-order derivatives are requested). The survey also describes <b>checkpointing</b>, which saves memory by "${say('ckpt')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'Backward costs a small multiple of forward, and the kept values grow with the batch.' },
     changes: [['+', `${s.m.bwd} backward multiplies against ${s.m.fwd} forward`], ['+', `${s.keptBatch} kept values at batch ${BATCH}`]],

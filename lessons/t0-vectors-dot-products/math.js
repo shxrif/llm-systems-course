@@ -4,7 +4,7 @@
 import { fmtInt, SOURCES as SC } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't0-vectors-dot-products/';
 const ATT = D + 'vaswani2017-attention-1706.03762.txt', W2V = D + 'mikolov2013-word2vec-1301.3781.txt';
 
@@ -109,8 +109,8 @@ export const WORK = {
 };
 
 export const DEEPER = [
-  { title: 'Attention Is All You Need (arXiv 1706.03762)', url: SOURCES.attention.url, why: 'Where the dot product is used to score every query against every key, and why the score is divided by a square root.' },
-  { title: 'Efficient Estimation of Word Representations in Vector Space (arXiv 1301.3781)', url: SOURCES.word2vec.url, why: 'The paper that showed word vectors where similar words sit close together, and the king and queen pattern.' },
+  { title: 'Attention Is All You Need', url: SOURCES.attention.url, why: 'Where the dot product is used to score every query against every key, and why the score is divided by a square root.' },
+  { title: 'Efficient Estimation of Word Representations in Vector Space', url: SOURCES.word2vec.url, why: 'The paper that showed word vectors where similar words sit close together, and the king and queen pattern.' },
   { title: 'Qwen3-8B config.json', url: SOURCES.qwen3Config.url, why: 'The vocabulary size, hidden size and head size used for every size in this lesson.' },
 ];
 
@@ -119,10 +119,10 @@ export function quiz() {
   return [
     { q: `What is the dot product of king and queen in our toy, and how is it computed?`,
       a: `Multiply the numbers that sit in the same place and add: ${EXPR.kq} = ${s.kq.dot}.` },
-    { q: 'Why can the plain dot product rank a vector that points the wrong way first?',
+    { q: 'Why can the plain dot product rank a less alike vector first?',
       a: `It grows with a vector's length as well as with its direction. In our toy, cat against bread stretched ${LOUD} times scores ${s.scaleDemo.loud.dot}, above cat against dog at ${s.scaleDemo.dog.dot}, while the cosines are ${f2(s.scaleDemo.loud.cos)} and ${f2(s.scaleDemo.dog.cos)}.` },
     { q: 'What does cosine similarity measure, and what values can it take?',
-      a: `Only the angle between two vectors: the dot product divided by both lengths. It runs from ${s.cosMin} (opposite) through 0 (unrelated direction) to ${s.cosMax} (same direction). Stretching a vector leaves it unchanged: cat against dog is ${f2(s.scaleDemo.dog.cos)} both at length one and ${SCALE} times longer.` },
+      a: `Only the angle between two vectors: the dot product divided by both lengths. It runs from ${s.cosMin} (opposite) through 0 (unrelated direction) to ${s.cosMax} (same direction). Stretching a vector leaves it unchanged: cat against dog is ${f2(s.scaleDemo.dog.cos)}, and still ${f2(s.scaleDemo.dogX.cos)} with dog stretched ${SCALE} times.` },
     { q: 'What is an embedding table, and how big is the one in Qwen3-8B?',
       a: `One row of numbers per token in the vocabulary; a token's embedding is its row. Qwen3-8B has ${EXPR.table} = ${fmtInt(s.params)} numbers, ${fmtInt(s.bytes)} bytes in BF16 (our arithmetic from its config.json).` },
     { q: 'In our random test, what happens to the typical cosine of two random vectors as they get longer?',

@@ -2,7 +2,7 @@
 // (tests/check-t2-transformer-block.mjs fails if one is).
 import {
   story, quiz, say, EXPR, FORMULA, CMD, CFG, TOY, VASWANI, SOURCES, CHECKED, WORK, DEEPER,
-  fmtInt, fmtM, fmtB, fmtGB, fmtMs, fmtUs, pct, times, f4,
+  fmtInt, CTX, fmtM, fmtB, fmtGB, fmtMs, fmtUs, pct, times, f4,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -23,7 +23,7 @@ const steps = [
       `<p>This lesson opens one block and asks two things: in what order do its parts run, and how many <b>parameters</b> (learned numbers, also called weights) sit in each part? We use Qwen3-8B, because its <code>config.json</code> and its layer code are public, and later we tie the counts to the decode step on one H100 from lesson 5.12.</p>`,
       `<p>A block has four kinds of part: <b>norms</b> (rescale the numbers), <b>attention</b> (tokens look at earlier tokens; lesson 2.4), an <b>MLP</b> (a small network applied to each token alone) and <b>additions</b> that keep the input. We count the first three.</p>`,
     ],
-    callout: { kind: 'insight', text: 'One block, learned well, is the whole model: the rest is repetition.' },
+    callout: { kind: 'insight', text: 'Count one block and you can count the model: the rest is repetition.' },
     changes: [['+', 'one block, stacked many times']], metrics: chips(`${CFG.L} blocks`, '—', '—'),
     scene: () => tableCard('Qwen3-8B, from its config.json', [['setting', 14, 'start'], ['value', 406, 'end']], [
       ['blocks', fmtInt(CFG.L)],
@@ -37,7 +37,7 @@ const steps = [
     short: 'The order', chapter: 'concept', title: 'Norm, attention, add; norm, MLP, add',
     body: [
       `<p>A block takes a table of numbers, one row of ${fmtInt(CFG.H)} numbers per token, and returns a table of the same size. In Qwen3's layer code the order is: keep a copy (${code('codeRes')}), normalise (${code('codeNorm1')}), run attention, add the copy back (${code('codeAdd')}). Then the same again for the MLP: keep a copy, normalise (${code('codeNorm2')}), run the MLP, add back.</p>`,
-      `<p>In one line: ${raw(FORMULA.block2)}. The MLP works on each token separately; the original paper says its feed-forward layer "${say('ffn')}" Only attention moves information between tokens.</p>`,
+      `<p>In one line: ${raw(FORMULA.block2)}. The MLP works on each token separately; the original paper says: "${say('ffn')}" So only attention moves information between tokens (our reading).</p>`,
       `<p>Because the output has the input's shape, the next block can take it as its input. That is all stacking is.</p>`,
     ],
     callout: { kind: 'insight', text: 'Each block adds to its input; it does not replace it.' },
@@ -53,7 +53,7 @@ const steps = [
     short: 'Pre-norm', chapter: 'concept', title: 'The running sum and where the norm sits',
     body: [
       `<p>Think of x as a running sum that every block adds to; the literature calls it the <b>residual stream</b>. Each sub-layer reads a normalised copy and writes a correction, and the correction is added to x. Our reading of the code above: the norm sits on the branch, not on the sum.</p>`,
-      `<p>The original paper did it the other way: it added first and normalised the sum afterwards. The layout in Qwen3 is called <b>pre-norm</b>. Its paper lists "${say('qwenArch')}" A study of the two layouts says: "${say('preLN')}" and, from their theory, "${say('preLNgrad')}" So pre-norm trains more steadily at the start; we have not tested that here.</p>`,
+      `<p>The original paper did it the other way: it added first and normalised the sum afterwards. The layout in Qwen3 is called <b>pre-norm</b>. The Qwen3 report lists "${say('qwenArch')}" A study of the two layouts says: "${say('preLN')}" and, from their theory, "${say('preLNgrad')}" Our reading: pre-norm trains more steadily at the start. We have not tested that here.</p>`,
       `<p>The code ends with one more norm after the last block (the saved index lists it as <code>model.norm.weight</code>): the "additional final-layer normalization" of the quote.</p>`,
     ],
     callout: { kind: 'tip', text: 'Pre-norm: normalise the copy that goes into the branch, add the branch back to the raw sum.' },
@@ -70,7 +70,7 @@ const steps = [
     body: [
       `<p>Qwen3 uses <b>RMSNorm</b>. For one token's row it computes ${raw(FORMULA.rms)}. In the RMSNorm paper's words: "${say('rms')}" and "${say('rmsCheap')}"</p>`,
       `<p>The learned weight is one number per column, and it starts at one (${code('codeOnes')}). In our toy block, a normed row has a mean of squares of ${f4(t.ms)}: the rescale does what it says. Each block has two such norms, each ${fmtInt(CFG.H)} weights: ${fmtInt(b.norms)} in all.</p>`,
-      `<p>Qwen3 adds two more small norms inside attention, one on each query and each key head (code comment: "${say('codeQK')}"), each ${fmtInt(CFG.hd)} weights. The Qwen3 report: "${say('qwenQK')}" That makes ${fmtInt(b.qk)} more. Together the norms are ${fmtInt(s.normAll)} weights, ${pct(s.normAllShare, 3)} of the block: almost nothing to store, though they cost a little time every step.</p>`,
+      `<p>Qwen3 adds two more small norms inside attention, one on each query and each key head (code comment: "${say('codeQK')}"), each ${fmtInt(CFG.hd)} weights. The Qwen3 report: "${say('qwenQK')}" That makes ${fmtInt(b.qk)} more. Together the norms are ${fmtInt(s.normAll)} weights, ${pct(s.normAllShare, 3)} of the block: almost nothing to store.</p>`,
     ],
     callout: { kind: 'insight', text: 'Norms hold almost no weights; they exist to keep the numbers in a steady range.' },
     changes: [['+', `${fmtInt(s.normAll)} norm weights per block`]], metrics: chips('a rescale', `${fmtInt(s.normAll)} weights`, pct(s.normAllShare, 3)),
@@ -100,8 +100,8 @@ const steps = [
   {
     short: 'MLP', chapter: 'concept', title: 'The MLP has three matrices',
     body: [
-      `<p>The original paper's feed-forward layer: "${say('ffn')}" Its width went from ${fmtInt(VASWANI.dModel)} up to ${fmtInt(VASWANI.dFF)} and back (the paper's section on the feed-forward layer), so two matrices, ${times(s.classic.ratio, 0)} wider inside.</p>`,
-      `<p>Qwen3 uses a <b>gated</b> version. The layer code: ${code('codeMlp')} Two matrices (gate and up) widen each row from ${fmtInt(CFG.H)} to ${fmtInt(CFG.FF)}; the gate goes through <b>silu</b> (a smooth cousin of ReLU) and multiplies the other element by element; a third matrix (down) shrinks the row back. In one line: ${raw(FORMULA.swiglu)}. Shazeer's paper, which compared such gates: "${say('glu3')}"</p>`,
+      `<p>The original paper's feed-forward layer: "${say('ffn')}" Its width went from ${fmtInt(VASWANI.dModel)} up to ${fmtInt(VASWANI.dFF)} and back (the paper's feed-forward section), so two matrices, ${times(s.classic.ratio, 0)} wider inside.</p>`,
+      `<p>Qwen3 uses a <b>gated</b> version. The layer code: ${code('codeMlp')} Two matrices (gate and up) widen each row from ${fmtInt(CFG.H)} to ${fmtInt(CFG.FF)}; the gate goes through <b>silu</b> (a smooth cousin of ReLU) and multiplies the result by the up matrix's output, element by element; a third matrix (down) shrinks the row back. In one line: ${raw(FORMULA.swiglu)}. Shazeer's paper, which compared such gates: "${say('glu3')}"</p>`,
       `<p>Count: ${EXPR.mlp1} for each of the three, ${fmtInt(b.mlp)} in all (${FORMULA.mlp}). The inside is ${times(s.ffRatio, 0)} the model width. Our arithmetic: the older two-matrix layer at ${times(s.classic.ratio, 0)} the width would have ${fmtInt(s.classic.ffn)} here, so this one holds ${pct(s.swigluMore, 1)} more.</p>`,
     ],
     callout: { kind: 'insight', text: 'The MLP is three big matrices: it holds more weights than all of attention.' },
@@ -145,9 +145,9 @@ const steps = [
   {
     short: 'In a step', chapter: 'concept', title: 'What it means for one decode step',
     body: [
-      `<p>In a decode step (lesson 5.12) every weight is read from memory once, and the read decides the floor. Our floor model for Qwen3-8B on one H100 at the story's context: ${fmtMs(s.plain)}. Split by part (our arithmetic, bytes divided by the H100's memory bandwidth): MLP weights ${fmtMs(s.read.mlp)} (${pct(s.share.mlp, 0)}), attention weights ${fmtMs(s.read.attn)} (${pct(s.share.attn, 0)}), the two vocabulary tables ${fmtMs(s.read.edge)} (${pct(s.share.edge, 0)}), K and V from the cache ${fmtMs(s.read.kv)} (${pct(s.share.kv, 0)}), the norms ${fmtUs(s.read.norms)}. The parts add up to the floor.</p>`,
+      `<p>In a decode step (lesson 5.12) every weight is read from memory once, and the read decides the floor. Our floor model for Qwen3-8B on one H100 with one chat alone on the GPU, ${fmtInt(CTX)} tokens of context: ${fmtMs(s.plain)}. Split by part (our arithmetic, bytes divided by the H100's memory bandwidth): MLP weights ${fmtMs(s.read.mlp)} (${pct(s.share.mlp, 0)}), attention weights ${fmtMs(s.read.attn)} (${pct(s.share.attn, 0)}), the two vocabulary tables ${fmtMs(s.read.edge)} (${pct(s.share.edge, 0)}), K and V from the cache ${fmtMs(s.read.kv)} (${pct(s.share.kv, 0)}), the norms ${fmtUs(s.read.norms)}. The parts add up to the floor.</p>`,
       `<p>One block alone costs ${fmtMs(s.blockRead, 3)} to read, so ${CFG.L} of them take most of the step. The floor model counts every weight byte, though an embedding lookup touches only one row of its table: a simplification, so the real tables share is smaller.</p>`,
-      `<p>So the MLP is where the bytes are. Speed-ups that shrink weights (lesson 5.30 onward) matter most there. These are floors by our model: no GPU run was made for this lesson.</p>`,
+      `<p>So the MLP is where the bytes are. Our reading: speed-ups that shrink weights (lesson 5.30 onward) matter most there. These are floors by our model: no GPU run was made for this lesson.</p>`,
     ],
     callout: { kind: 'tip', text: 'Where the weights are is where the step time goes: the MLP first.' },
     changes: [['+', 'step floor split by part']], metrics: chips(fmtMs(s.plain), `MLP ${pct(s.share.mlp, 0)}`, 'floor, our model'),
@@ -162,7 +162,7 @@ const steps = [
     short: 'Run it', chapter: 'concept', title: 'A tiny block you can run',
     body: [
       `<p>The code cell builds the same block at toy size: ${raw(CMD.toyShape)}, random weights (a seeded generator), the same order of parts, the same shapes in the same places. It is not a trained model and has no position rotation, so it shows structure, not language.</p>`,
-      `<p>Three checks, printed by the cell. Shape: ${t.rowsIn} rows by ${t.colsIn} in, ${t.rowsOut} by ${t.colsOut} out. Weights: ${fmtInt(t.counted)} counted in the matrices, ${fmtInt(t.formula)} from the formula. Order of time: change only the last token and the earlier rows move by at most ${f4(t.early)}, while the last moves by ${f4(t.last)}: attention looked only backwards, as it must when the model writes text one token at a time.</p>`,
+      `<p>Three checks, printed by the cell. Shape: ${t.rowsIn} rows by ${t.colsIn} in, ${t.rowsOut} by ${t.colsOut} out. Weights: ${fmtInt(t.counted)} counted in the matrices, ${fmtInt(t.formula)} from the formula. Order check: change only the last token and the earlier rows move by at most ${f4(t.early)}, while the last moves by ${f4(t.last)}: attention looked only backwards, as it must when the model writes text one token at a time.</p>`,
       `<p>And the sum: output minus (input + attention output + MLP output) is at most ${f4(t.resid)}. The block really is an input plus two additions.</p>`,
     ],
     callout: { kind: 'tip', text: 'Change a size in the cell and run again: the counted weights still equal the formula.' },

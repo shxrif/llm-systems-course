@@ -21,7 +21,7 @@ const steps = [
   {
     short: 'Flat line', chapter: 'problem', title: 'The loss stopped moving. Now what?',
     body: [
-      `<p>Your loss curve goes flat, or jumps. The loss alone cannot say why: very different problems draw the same flat line. In our toy, four of the runs below end with a loss that has stopped moving, and each one needs a different first change.</p>`,
+      `<p>Your loss curve goes flat, or jumps. The loss alone cannot say why: very different problems draw the same flat line. In our toy, three of the runs below end with a loss that has stopped moving, for three different reasons, and each needs a different first change.</p>`,
       `<p>So read three numbers together. The <b>loss</b> says how wrong the model is. The <b>gradient norm</b> is the length of the gradient taken over all weights as one vector (lesson 1.2): how steep the slope is under the weights. The <b>learning rate</b> (LR) scales each step (schedules are lesson 1.8). Our reading: the loss says where you are, the norm says how much slope is left, and the LR says how far each step goes.</p>`,
       `<p>The running example is the two-weight chain of lesson 1.3 on ${s.n} rows, trained for ${s.steps} steps, five ways. It is our own small model in plain code: no GPU and no PyTorch were run for this lesson.</p>`,
     ],
@@ -32,14 +32,14 @@ const steps = [
       { label: 'LR too small', v: at('tiny', last).L, text: f4(at('tiny', last).L), color: COL.changed },
       { label: 'schedule ended', v: at('cut', last).L, text: f4(at('cut', last).L), color: COL.changed },
       { label: 'wrong labels', v: at('wrong', last).L, text: f4(at('wrong', last).L), color: COL.mixed },
-    ], 'flat, for four reasons'),
+    ], 'three flat, three causes'),
   },
   {
     short: 'First loss', chapter: 'concept', title: 'Step zero: is the first loss believable?',
     body: [
       `<p>Check the loss before any step. A model that knows nothing gives every token the same chance, so its cross-entropy (lesson 0.6) is the natural log of the vocabulary size: ${FORMULA.chance}. For Qwen3-8B the vocabulary is ${fmtInt(VOCAB)} tokens (from its config file), so ln is ${f2(s.chance)} (our arithmetic).</p>`,
       `<p>The HF LLM Course says: "${say('initLoss')}" A first loss far from the chance level points at the loss function or the data, not the optimizer.</p>`,
-      `<p>Our toy uses squared error, so the chance level is different: with both weights at zero the loss is ${f2(s.zeroLoss)}, and our start (${f2(s.L0)}) is below it, as a model with a sensible start should be.</p>`,
+      `<p>Our toy uses squared error, so the chance level is different: with both weights at zero the loss is ${f2(s.zeroLoss)}, and our start (${f2(s.L0)}) is below it, so our start already beats a model that does nothing (our reading).</p>`,
     ],
     callout: { kind: 'tip', text: 'Compute the chance-level loss for your task before you look at step one.' },
     changes: [['+', 'a first-loss check']], metrics: chips(`${f2(s.chance)} at chance`, '—', '—'),
@@ -53,8 +53,8 @@ const steps = [
   {
     short: 'Three numbers', chapter: 'concept', title: 'The step is the LR times the norm',
     body: [
-      `<p>The weights move by the LR times the gradient. So the length of each step is ${FORMULA.step}. Two numbers set it, and the loss tells you what it bought.</p>`,
-      `<p>The PyTorch function that clips the gradient also measures it: the norm is computed "${say('oneVector')}" and its docs say the function "${say('totalNorm')}" Our reading: one call gives the number to put in the log. The Smol Playbook's launch checklist names it among the metrics to log: "${say('logMetrics')}".</p>`,
+      `<p>In plain gradient descent the weights move by the LR times the gradient. So the length of each step is ${FORMULA.step}. Two numbers set it, and the loss tells you what it bought.</p>`,
+      `<p>The PyTorch function that clips the gradient also measures it. Its docs say the norm is computed "${say('oneVector')}" and that the function returns: "${say('totalRet')}" Our reading: one call gives the number to put in the log. The Smol Playbook's launch checklist names it among the metrics to log: "${say('logMetrics')}".</p>`,
       `<p>The healthy run in our toy: the loss falls from ${f2(s.L0)} to ${f4(at('ok', last).L)} and the norm from ${f2(at('ok', first).gn)} to ${f4(at('ok', last).gn)}. Near the bottom the slope flattens, so the norm shrinks with the loss and the steps shrink on their own: ${f2(s.stepLen('ok', first))} long at the start, ${f4(s.stepLen('ok', last))} at the end (our arithmetic).</p>`,
     ],
     callout: { kind: 'insight', text: 'Healthy: loss and gradient norm fall together.' },
@@ -65,7 +65,7 @@ const steps = [
     short: 'Too big', chapter: 'concept', title: 'The loss jumps up: the LR is too big',
     body: [
       `<p>Now set the LR to ${LR.big}. The first step is ${f2(s.stepLen('big', first))} long (${FORMULA.step}) and lands on a steeper part of the slope. The loss goes ${f2(at('big', 0).L)}, then ${f2(at('big', 1).L)}, then ${fmtInt(at('big', 2).L)}; the norm goes ${f2(at('big', 0).gn)}, ${f2(at('big', 1).gn)}, ${fmtInt(at('big', 2).gn)}. Each step overshoots the bottom and lands higher, so the next gradient is bigger still. Past ${fmtInt(RULE.blow)} times the start (our blow-up rule) the run is lost; here that happens at step ${s.runs.big.blew}.</p>`,
-      `<p>The signature is loss and norm growing together. The first change is the LR, and one number is enough to try. The HF course notes that a small batch test "${say('lrHigh')}"</p>`,
+      `<p>The signature is loss and norm growing together. The first change is the LR, and one number is enough to try. The HF course notes that the one-batch test (below) "${say('lrHigh')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'Loss up and norm up together: lower the LR first.' },
     changes: [['-', `LR ${LR.big} → lower`]], metrics: chips(`${times(s.bigGrow, 0)} in one step`, `${times(at('big', 1).gn / at('big', 0).gn)} in one step`, f2(LR.big)),
@@ -75,7 +75,7 @@ const steps = [
     short: 'Too small', chapter: 'concept', title: 'Flat loss, big norm: the steps are too short',
     body: [
       `<p>Two runs in our toy look alike: a loss that barely moves and a norm that stays large. One has an LR of ${LR.tiny}: the loss fell only ${pct(s.tinyDrop, 0)} in ${last} steps and the norm stayed near ${f2(at('tiny', last).gn)}. The other had a schedule that fell to zero over ${CUT} steps (a schedule set for a far shorter run): the loss stopped at ${f2(s.cutFlat)} and the norm stayed at ${f2(at('cut', last).gn)}.</p>`,
-      `<p>A large norm means there is plenty of slope left; nothing is wrong with the model or the data. The steps are just too short. The LR column tells the two apart (our reading): ${f4(at('cut', last).lr)} means the schedule has ended, so fix the schedule (lesson 1.8); a small but nonzero LR means raise it.</p>`,
+      `<p>A large norm means there is still slope left, so the weights have not arrived anywhere yet. In these two runs the steps are just too short. The LR column tells the two apart (our reading): ${f4(at('cut', last).lr)} means the schedule has ended, so fix the schedule (lesson 1.8); a small but nonzero LR means raise it.</p>`,
     ],
     callout: { kind: 'tip', text: 'Flat loss with a large norm: look at the LR column before anything else.' },
     changes: [['+', 'raise the LR or fix the schedule']], metrics: chips('flat', f2(at('tiny', last).gn), `${LR.tiny} or ${f4(at('cut', last).lr)}`),
@@ -88,7 +88,7 @@ const steps = [
     short: 'Wrong problem', chapter: 'concept', title: 'Flat loss, near-zero norm: look at the data',
     body: [
       `<p>Third flat run: the labels of our rows are shifted by one row, so no single slope fits them all. The loss falls and stops at ${f2(s.wrongL)}, while the healthy run reached ${f4(s.base)}. The norm at that point is ${f4(at('wrong', last).gn)}.</p>`,
-      `<p>A near-zero norm means the weights sit at the bottom of the problem as it was set up. The bottom is just high. A bigger LR cannot help, and neither can waiting. The question moves to the data, the labels and the model (our reading). The loss did not tell you this: only the norm did.</p>`,
+      `<p>A near-zero norm means the weights sit at the bottom of the problem as it was set up. The bottom is just high. In our toy a bigger LR did not help and waiting does not either, because the slope is gone. The question moves to the data, the labels and the model (our reading). The loss did not tell you this: only the norm did.</p>`,
     ],
     callout: { kind: 'insight', text: 'Near-zero norm with a high loss: the weights have arrived, at the wrong place.' },
     changes: [['~', 'check data, labels, model']], metrics: chips(f2(s.wrongL), f4(at('wrong', last).gn), f2(LR.ok)),
@@ -101,7 +101,7 @@ const steps = [
     short: 'One batch', chapter: 'concept', title: 'Prove the setup can learn: one small batch',
     body: [
       `<p>Before a long run, train on one small batch until the loss is near zero. The HF course: "${say('oneBatch')}" And: "${say('noFit')}"</p>`,
-      `<p>Our toy, the first ${BATCH} rows, ${BATCH_STEPS} steps at LR ${LR.ok}: with right labels the loss reaches ${f4(s.batch.ok.rec[BATCH_STEPS].L)}; with the wrong labels it stops at ${f4(s.batch.wrong.rec[BATCH_STEPS].L)}. The test caught the labels bug in a few steps. One row with wrong labels, though, still reaches ${f4(s.single.rec[BATCH_STEPS].L)}: our toy has one slope and one row never disagrees with itself. So the batch needs several different rows (our reading).</p>`,
+      `<p>Our toy, the first ${BATCH} rows, ${BATCH_STEPS} steps at LR ${LR.ok}: with right labels the loss reaches ${f4(s.batch.ok.rec[BATCH_STEPS].L)}; with the wrong labels it stops at ${f4(s.batch.wrong.rec[BATCH_STEPS].L)}. Within the ${BATCH_STEPS} steps the test already separated the two cases. One row with wrong labels, though, still reaches ${f4(s.single.rec[BATCH_STEPS].L)}: our toy has one slope and one row never disagrees with itself. So the batch needs several different rows (our reading).</p>`,
       `<p>The course also warns to rebuild the model afterwards, as the one-batch model "won't be able to recover" on the full data.</p>`,
     ],
     callout: { kind: 'tip', text: 'Cannot fit a small batch? Fix the setup before you touch the LR.' },
@@ -144,13 +144,13 @@ const steps = [
   {
     short: 'Real spikes', chapter: 'concept', title: 'A real spike is not read like a toy blow-up',
     body: [
-      `<p>In a very large real run, the loss can spike with clipping already on. PaLM's authors: "${say('palmSpikes')}" Their fix: "${say('palmRewind')}".</p>`,
+      `<p>In a very large real run (PaLM's largest model), the loss can spike with clipping already on. PaLM's authors: "${say('palmSpikes')}" Their fix: "${say('palmRewind')}".</p>`,
       `<p>They also tested whether the data was to blame: "${say('palmNotData')}" and found: "${say('palmCombo')}"</p>`,
       `<p>Our reading: in a long run a spike is not a reason to lower the LR first. The cheap first change is to go back to a checkpoint from before it and skip the batches around it. Guards that make spikes rarer are lesson 1.13.</p>`,
     ],
     callout: { kind: 'warn', text: 'In a long run, rewind first: the same batches from an earlier checkpoint may not spike.' },
-    changes: [['+', 'rewind and skip batches']], metrics: chips('spike', 'clipping on', 'rewind'),
-    scene: () => textCard('PaLM, the largest model', [
+    changes: [['+', 'rewind and skip batches']], metrics: chips('spikes', 'clipping on', 'not the first fix'),
+    scene: () => textCard('PaLM, its largest model', [
       'spikes, with clipping on',
       'rewind to before the spike',
       'skip the batches around it',
@@ -165,7 +165,7 @@ const steps = [
       `<p>Next: stability by design (lesson 1.13).</p>`,
     ],
     callout: { kind: 'tip', text: 'Name the pattern, make one change, read the same three signals again.' },
-    changes: [['+', 'five patterns, one first change each']], metrics: chips('read', 'with the norm', 'and the LR'),
+    changes: [['+', 'five patterns, one first change each']], metrics: chips('flat or jumps', 'large or near zero', 'zero, tiny or big'),
     scene: () => tableCard('Loss, norm, LR, first change', [['loss', 14, 'start'], ['norm', 120, 'start'], ['LR', 200, 'start'], ['first change', 262, 'start']], [
       ['falls', 'falls', 'as set', 'none'],
       ['jumps', 'grows', 'big', 'lower LR'],

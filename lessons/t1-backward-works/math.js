@@ -1,7 +1,7 @@
 // Lesson 1.2, "How backward works": the single source of truth for every fact and number.
 // Facts: saved files under sources/t1-backward-works/ (README.txt says how each was saved), lesson 0.3's saved files, and the Qwen3-8B weight index.
 // tests/check-t1-backward-works.mjs finds every quote below, word for word, in its saved file.
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't1-backward-works/', T0 = 't0-derivatives-chain-rule/';
 const BW = D + 'pytorch-2.9-Tensor-backward.txt', AD = T0 + 'baydin2015-autodiff-survey-1502.05767.txt', MECH = T0 + 'pytorch-2.9-autograd-mechanics.txt';
 
@@ -111,7 +111,7 @@ export const FORMULA = {
   linear: 'weight gradient = output gradient × saved input',
   relu: 'gradient passes where the input was above zero, else zero',
   fan: 'gradient of a value used twice = the sum of the gradients from each use',
-  cen: 'slope ≈ (f(w + h) − f(w − h)) / (2 × h)',
+  cen: 'slope ≈ (f(w + δ) − f(w − δ)) / (2 × δ)',
 };
 export const CMD = { backward: 'loss.backward()', grad: 'w.grad', zero: 'optimizer.zero_grad()', retain: 'retain_graph=True' };
 export const EXPR = {
@@ -138,7 +138,7 @@ export function quiz() {
   const s = story(), b = s.b;
   return [
     { q: 'Why does backward start with the output and go toward the inputs?',
-      a: `One sweep from the loss gives the gradient of every weight, because each step reuses the gradient of the step after it. Going the other way would need a sweep per weight. For our network that is ${s.runs} forward runs for a nudge check against one backward sweep; for Qwen3-8B, ${fmtInt(s.qwenRuns)} runs (${EXPR.params} numbers, two nudges each; our arithmetic).` },
+      a: `One sweep from the loss gives the gradient of every weight, because each step reuses the gradient of the step after it. Going the other way would need a sweep per weight. For our network that is ${s.runs} forward runs for a nudge check against one backward sweep; for Qwen3-8B, ${fmtInt(s.qwenRuns)} runs (${fmtInt(s.params)} numbers, two nudges each; our arithmetic).` },
     { q: 'In our network the second hidden unit has z below zero. What are the gradients of its weights, and is that a bug?',
       a: `All exactly zero: ${s.zeros} of the ${s.n} gradients, because the ReLU passes nothing back through a unit that output zero, and w2[1] multiplies a zero output. It is not a bug; it is the rule. A nudge to those weights would not change the loss either.` },
     { q: 'What does a weight gradient need that the backward sweep does not compute by itself?',

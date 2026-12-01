@@ -6,7 +6,7 @@ import { poolBlocksNow, B as PAGED_BLOCK } from '../workload/math.js';
 import { BLOCK as VLLM_BLOCK } from '../prefix/math.js';
 
 export { fmtInt, fmtGB, VLLM_BLOCK, PAGED_BLOCK };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 export const M = MODELS['qwen3-8b'], G = GPUS['h100-sxm'];
 export const RNG = { mul: 48271, mod: 2147483647 };   // Park-Miller, the same in the Python cell
@@ -104,8 +104,9 @@ export function simPool(policy, pause, P = POOLSIM) {
 }
 
 // ---- what vendors and papers claim (numbers inside the quoted text below; the tests find each) --------------------------
-export const AUT = { speedLo: 4, speedHi: 15, within: 90, fcfsWait: 18, plasWait: 12, setup: 'LLaMA-3.1-8B on one A100-80GB (their Figure 4); their numbers, their engine' };
+export const AUT = { speedLo: 4, speedHi: 15, within: 90, fcfsWait: 18, plasWait: 12, setup: 'their own evaluation: LLaMA-3.1-8B, 70B and Falcon-180B on 1, 4 and 8 A100-SXM4-80GB GPUs, their engine and workloads', fig7: 'their Figure 7, chatbot and tree-search programs; the text does not name the model or GPU for that figure' };
 export const WILD = { single: 97, other: 3, lifespanS: 97 };      // KVCache Cache in the Wild: share of KV reuses that are single-turn (to-B traces), P99 lifespan of a cached block
+export const OPENAI_NEW = 'GPT-5.6';
 export const TTL = { anthropicMin: 5, openaiLo: 5, openaiHi: 10 };
 
 // ---- every number the lesson's story uses -------------------------------------------------------------------------------
@@ -191,6 +192,7 @@ export const Q = {
   antTtl: ['By default, the cache has a 5-minute lifetime. The cache is refreshed for no additional cost each time the cached content is used.', ANT],
   antStart: ['The lifetime is measured from the start of the request that writes or reads the cache entry, not from the end of its response.', ANT],
   oaiMem: ['in_memory: Entries typically remain active for around 5 to 10 minutes of inactivity, up to one hour.', OAI],
+  oaiNew: ['for the default 30-minute lifetime', OAI],
   oaiKey: ['use a stable prompt_cache_key for requests that share a reusable prefix to help route related requests to the same cache.', OAI],
   wildSingle: ['single-turn requests dominate 97 % KV$ reuses in to-B workloads', WILD_F],
   wildLife: ['the P99 lifespan of KV$ in to-B workloads is 97 seconds', WILD_F],
@@ -241,7 +243,7 @@ export function quiz() {
     { q: 'Why can the tool pause cost a lot even though the GPU is idle for that session?',
       a: `While the tool runs, the session's blocks are not in use, so the engine may evict them to make room (least recently used first). In our toy pool with pauses of ${POOLSIM.pauses[2]} ticks, plain LRU reused ${fmtInt(w['lru-' + POOLSIM.pauses[2]].hit)} of ${fmtInt(w['lru-' + POOLSIM.pauses[2]].total)} prompt blocks, and the same pool with open sessions protected ${fmtInt(w['protect-' + POOLSIM.pauses[2]].hit)}. A toy, not a measurement.` },
     { q: 'Hosted APIs cache prompts too. What does a tool pause do there?',
-      a: `Their entries expire: Anthropic's default lifetime is ${TTL.anthropicMin} minutes, refreshed at no cost on each use and measured from the start of the request; OpenAI's in-memory entries typically last ${TTL.openaiLo} to ${TTL.openaiHi} minutes of inactivity. A tool that runs longer than that finds the cache gone (vendor documentation, as claims).` },
+      a: `Their entries expire: Anthropic's default lifetime is ${TTL.anthropicMin} minutes, refreshed at no cost on each use and measured from the start of the request; OpenAI's in-memory entries (models before ${OPENAI_NEW}) typically last ${TTL.openaiLo} to ${TTL.openaiHi} minutes of inactivity. A tool that runs longer than that finds the cache gone (vendor documentation, as claims).` },
     { q: 'Why can a scheduler that treats each call as a new request hurt short agent tasks?',
       a: `A long program sends a fresh call after each tool run and each one joins the queue like a new request, ahead of short programs that have waited. Autellix's fix is to rank by what the whole program has already used. In our four-program toy the short program C finishes at step ${s.progs.fcfs.done.C} with first come, first served and at step ${s.progs.plas.done.C} with least program service first.` },
   ];

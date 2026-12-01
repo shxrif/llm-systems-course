@@ -149,6 +149,20 @@ const steps = [
       s.match.map((m) => [String(m.R), times(m.m)]), 'more serving, fewer samples', 2),
   },
   {
+    short: 'Thinking budgets', chapter: 'concept', title: 'Thinking budgets and overthinking',
+    body: [
+      `<p>A <b>thinking budget</b> is a cap on how many tokens a model may spend thinking before it must answer. The Qwen3 report builds it like this: "${say('q3Halt')}" The inserted text reads: "${say('q3Stop')}" The model then writes its answer from the thinking so far. The report says of this: "${say('q3Emerge')}"</p>`,
+      `<p>What the cap buys, in the report's own setup: "${say('q3Setup')}" The figure is titled "${say('q3Fig')}" and the text says: "${say('q3Scale')}" It also sets a limit: "${say('q3Cap')}" So on those benchmarks, with that one model, a bigger budget helped as far as they tried.</p>`,
+      `<p><b>Overthinking</b> is thinking that adds cost and no better answer. Chen et al. tested these models: "${say('ovModels')}" They compared them with plain models: "${say('ovConv')}" Their finding: models like these "${say('ovExtra')}." On the question "${say('ovQuestion')}" they report: "${say('ovTokens')}" They say the overthinking patterns "${say('ovAcc')}" and "${say('ovSimple')}." On their maths test sets, "${say('ovTrend')}."</p>`,
+      `<p>The link to decode cost (lesson 5.12): each thinking token is one more decode step, and the steps of one chat cannot run side by side. On our floor for Qwen3-8B on one H100, a budget of ${fmtInt(s.budget[1].tokens)} tokens takes ${fmtS(s.budget[1].replyS)} for one chat and fills ${fmtGB(s.budget[1].kvBytes)} of cache. A budget of ${fmtInt(s.budget[2].tokens)} tokens takes ${fmtS(s.budget[2].replyS)} and ${fmtGB(s.budget[2].kvBytes)}. This is one chat; parallel chats multiply the cache, as the cost step showed. Our floor keeps the context fixed, so it understates the time. Our arithmetic.</p>`,
+      `<p>Our reading: a budget caps the cost of one chat, but it does not choose which question deserves the thinking. The Qwen3 curve says a bigger cap helped. The overthinking paper says easy questions waste it. Both can be true, because the models, questions and setups differ. Measure your own easy group before you pick one cap for everything.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'A thinking budget caps the cost of one chat. It does not say which question needed the thinking.' },
+    changes: [['+', 'caps the worst case'], ['-', 'does not pick the question']], metrics: chips('one chat', `${fmtS(s.budget[2].replyS)} at the top cap`, 'a cap, not a choice'),
+    scene: () => tableCard('One chat on Qwen3-8B, H100 (our arithmetic)', [['thinking', 14, 'start'], ['floor time', 210, 'end'], ['cache', 406, 'end']],
+      s.budget.map((r) => [`${fmtInt(r.tokens)} tokens`, fmtS(r.replyS), fmtGB(r.kvBytes)]), 'time and cache grow with the cap', 2),
+  },
+  {
     short: 'Checklist', chapter: 'result', title: 'When thinking longer beats a bigger model',
     body: [
       `<p>It tends to win when: the questions are ones the model sometimes gets right; you have a good picker (an exact checker, or a verifier you have tested by difficulty); you serve few queries per model trained, so R is small; and your latency budget allows the parallel batch or the longer chain.</p>`,
@@ -164,7 +178,7 @@ const steps = [
 export const lesson = {
   id: 't8-test-time-compute', number: '8.22', track: 'Track 8: Post-training', section: 'Lessons',
   title: 'Test-time compute',
-  summary: 'When sampling many replies, thinking longer or checking with a verifier beats a bigger model: coverage, majority vote, verifiers, the cost on Qwen3-8B and pass@k for a base model and its RL-trained version, and the FLOPs match against a larger model. Two small seeded toys plus five papers.',
+  summary: 'When sampling many replies, thinking longer or checking with a verifier beats a bigger model: coverage, majority vote, verifiers, the cost on Qwen3-8B and pass@k for a base model and its RL-trained version, the FLOPs match against a larger model, and thinking budgets and overthinking. Two small seeded toys plus seven papers.',
   minutes: 16, // reading time: my estimate, the one number not computed
   level: 'Advanced', nextLesson: '8.23 Merging models', nextHref: '#/8.23/1',
   metrics: [{ key: 'where', label: 'Where' }, { key: 'cost', label: 'Costs' }, { key: 'result', label: 'Gives' }],
@@ -175,6 +189,7 @@ export const lesson = {
     { text: 'What pass@k at small and large k says about RL', step: 8 },
     { text: 'What N samples cost on one H100', step: 9 },
     { text: 'How to compare with a bigger model at equal FLOPs', step: 11 },
+    { text: 'What a thinking budget caps, and what overthinking is', step: 12 },
   ],
   steps,
   extras: {

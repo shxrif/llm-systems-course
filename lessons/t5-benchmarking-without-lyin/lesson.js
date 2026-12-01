@@ -40,7 +40,7 @@ const steps = [
     body: [
       `<p>vLLM's docs warn: "${say('notStandard')}" and advise: "${say('useFormulas')}" Our reading: the same holds for the setup. A number with no setup cannot be compared with anything.</p>`,
       `<p>What to write down: the model, the GPU, the engine and its version, the prompt and answer lengths, the number of requests, how they arrive, the warm-up, the seed, the cache state, and which percentile of which clock. Hugging Face's benchmark tool prints such a table before its results; its code builds rows like ${code('tgiParams')}</p>`,
-      `<p>Fix the answer length too. vLLM has ${raw(CMD.eos)}: ${code('ignoreEos')} Hugging Face's tool always does: ${code('tgiEos')} Our reading: without it each request stops at its own length, and totals and per-token times mix short and long answers.</p>`,
+      `<p>Fix the answer length too. vLLM has ${raw(CMD.eos)}: ${code('ignoreEos')} Hugging Face's tool always does: ${code('tgiEos')} For its random dataset on OpenAI-compatible backends the script turns the flag on itself (${code('eosRandom')}). Our reading: without it each request stops at its own length, and totals and per-token times mix short and long answers.</p>`,
     ],
     callout: { kind: 'tip', text: 'Put the setup in the report the way a tool prints it: model, lengths, runs, warm-up, seed.' },
     changes: [['+', 'a card of setup facts per number']], metrics: chips('number plus setup', 'one card', 'unstated setup'),
@@ -58,7 +58,7 @@ const steps = [
     body: [
       `<p>vLLM's benchmark script lists its defaults at the top: ${code('numPrompts')} and ${code('rateDefault')} Its help text says what the default rate means: ${code('rateInf')} That is a pile of requests dropped at once, not traffic.</p>`,
       `<p>Give a rate and the script draws arrival times: ${code('poisson')} (a <b>Poisson process</b> is random arrivals at a steady average rate). Its ${raw(CMD.burst)} flag sets how clumped they are: ${code('burst')} And ${raw(CMD.conc)} caps requests in flight, so the real rate can fall short of the asked one when the server cannot keep up: ${code('maxConc')}</p>`,
-      `<p>MLPerf, an industry benchmark suite, sends its server scenario the second way: ${code('mlPoisson')} Our reading: these are two questions. "How fast can it empty a pile?" sends everything at once and measures throughput. "How long does a user wait at this load?" sends at a rate and measures latency. Only the second gives a first-token time a user would feel.</p>`,
+      `<p>MLPerf, an industry benchmark suite, sends the queries of its Server scenario at random times around a steady average, the second way: ${code('mlPoisson')} Our reading: these are two questions. "How fast can it empty a pile?" sends everything at once and measures throughput. "How long does a user wait at this load?" sends at a rate and measures latency. Only the second gives a first-token time a user would feel.</p>`,
     ],
     callout: { kind: 'warn', text: 'If every request is sent at once, the first-token time of the last ones is mostly waiting in line.' },
     changes: [['+', 'pile or traffic: two different questions']], metrics: chips('rate or pile', 'name the rate', 'a pile read as traffic'),
@@ -72,7 +72,7 @@ const steps = [
   {
     short: 'The count', chapter: 'concept', title: 'Same server, three counts',
     body: [
-      `<p>Try it on a toy. A server keeps ${s.slots} chats in its batch; each place is a <b>slot</b>. A request holds a slot from its first token to its last: the prefill floor plus ${s.gaps} steps at the floor for ${s.slots} chats, ${fmtS(q.serviceS, 2)} in all. By ${raw(FORMULA.capacity)}, the slots finish at best ${q.capacity.toFixed(2)} requests per second.</p>`,
+      `<p>Try it on a toy. A server keeps ${s.slots} chats in its batch; each place is a <b>slot</b>. A request holds a slot from the start of its prefill to its last token: the prefill floor plus ${s.gaps} steps at the floor for ${s.slots} chats, ${fmtS(q.serviceS, 2)} in all. By ${raw(FORMULA.capacity)}, the slots finish at best ${q.capacity.toFixed(2)} requests per second.</p>`,
       `<p>Send everything at once, as vLLM does by default. The first ${s.slots} start at once; the rest wait for a slot. Mean first-token time: ${ms(q0.all.mean, 1)} with ${q0.n} requests, ${fmtS(q1.all.meanS, 1)} with ${q1.n}, ${fmtS(q2.all.meanS, 1)} with ${fmtInt(q2.n)}; the p99 reaches ${fmtS(q2.all.p99S, 1)}. Same server, same model, ${times(q.growth, 0)} apart: only the count changed (our arithmetic; the toy ignores prefill and decode fighting for the GPU).</p>`,
       `<p>Now space the requests: one every ${ms(q.gapMs, 0)}, half the capacity (${q.spacedRate.toFixed(2)} requests per second). A free slot is always waiting, so the mean first-token time is ${ms(q2.spaced.mean, 2)} at every count: the prefill floor. Our reading: the pile measures the queue; the spaced run measures the server at that load.</p>`,
     ],
@@ -139,7 +139,7 @@ const steps = [
     body: [
       `<p>MLPerf gives a starting table for how many queries pin down a tail percentile. <b>Confidence</b> is how often the estimate stays inside the <b>margin</b>, the allowed distance from the true share of requests under the bound. For the ninety-ninth percentile, with confidence ninety-nine in a hundred and a margin of ${ml[3].margin} percent, a row reads ${code('mlRow99')} The others: ${code('mlRow90')}; ${code('mlRow95')}; ${code('mlRow97')}</p>`,
       `<p>Our arithmetic reproduces the table with a standard formula: ${raw(FORMULA.count)}, where z is ${ML.z} for that confidence, and p and the margin are fractions. For the ninety-ninth: ${raw(EXPR.top)}. All four rows come out equal to MLPerf's (this lesson's test checks it). MLPerf rounds each up to a multiple of ${fmtInt(ML.unit)}: ${fmtInt(ml[3].rounded)} for the ninety-ninth. The counts are for the share of requests under a bound, which is what a p99 goal states.</p>`,
-      `<p>That is a lot. On our toy server, which finishes ${q.capacity.toFixed(2)} requests per second at best, ${fmtInt(ml[3].rounded)} requests take about ${s.mlHours.toFixed(1)} hours. MLPerf runs for a set length of time and lets you run longer: "${say('mlLonger')}" Its early-stopping appendix notes that with fewer queries "${say('mlMargin')}"</p>`,
+      `<p>That is a lot. On our toy server, which finishes ${q.capacity.toFixed(2)} requests per second at best, ${fmtInt(ml[3].rounded)} requests take about ${s.mlHours.toFixed(1)} hours (our arithmetic: requests divided by that rate). MLPerf runs for a set length of time and lets you run longer: "${say('mlLonger')}" Its early-stopping appendix explains why a submitter may stop sooner when the target percentile is high: "${say('mlMargin')}" of the estimate, but it can still be confident the system is above the threshold.</p>`,
     ],
     callout: { kind: 'insight', text: 'The higher the percentile you promise, the more requests it takes to know it.' },
     changes: [['+', 'a count to match the tail goal']], metrics: chips('count for a tail goal', 'state the margin', 'too few for the tail'),

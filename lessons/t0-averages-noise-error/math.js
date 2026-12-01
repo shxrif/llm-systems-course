@@ -1,7 +1,7 @@
 // Lesson 0.9, "Averages, noise and error bars": the single source of truth for every fact and number.
 // Facts: the saved files under sources/t0-averages-noise-error/ (README.txt says how each was saved).
 // tests/check-t0-averages-noise-error.mjs finds every quote below, word for word, in its saved file.
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't0-averages-noise-error/';
 const MIL = D + 'miller-error-bars-2411.00640.txt', NCI = D + 'nist-eda352-confidence-limits-mean.txt', NSS = D + 'nist-prc222-sample-size.txt', PYS = D + 'python-3.13-statistics.txt';
 

@@ -4,7 +4,7 @@
 import { fmtInt } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 const D = 't0-tensors-pytorch/';
 const TEN = D + 'pytorch-2.9-tensors.txt', ATT = D + 'pytorch-2.9-tensor_attributes.txt', MOD = D + 'pytorch-2.9-module.txt', NOG = D + 'pytorch-2.9-nograd.txt', AUT = D + 'pytorch-2.9-autograd-mechanics.txt';
 
@@ -174,8 +174,8 @@ export const DEEPER = [
 export function quiz() {
   const s = story(), g = s.ag;
   return [
-    { q: 'What three things describe a tensor, and what is a stride?',
-      a: `A shape, a data type and numbers kept in storage. A stride is, in the docs' words, "${say('strides')}" Our toy tensor has shape ${ints(SHAPE)} and strides ${ints(s.a.strides)}.` },
+    { q: 'What describes a tensor, and what is a stride?',
+      a: `A shape, strides, a data type and numbers kept in storage. A stride is, in the docs' words, "${say('strides')}" Our toy tensor has shape ${ints(SHAPE)} and strides ${ints(s.a.strides)}.` },
     { q: 'Does transposing a tensor copy its numbers?',
       a: `In our toy, no: the transpose shares the same storage and only swaps the shape to ${ints(s.t.shape)} and the strides to ${ints(s.t.strides)}. The docs describe a view as having "the same data" but a different shape.` },
     { q: 'What does calling backward twice without zeroing do?',

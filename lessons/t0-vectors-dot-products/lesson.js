@@ -26,7 +26,7 @@ const steps = [
       `<p>Our running example has two parts. A toy of ${s.words} made-up words with ${s.dims} made-up features each (${feat}); it is ours, for teaching, not data from any model. And the real embedding table of Qwen3-8B, whose size we take from its config.</p>`,
     ],
     callout: { kind: 'insight', text: 'To compare things, turn each into a list of numbers, then compare the lists.' },
-    changes: [['+', 'a number for "how alike"']], metrics: chips('—', '—', 'one score per pair'),
+    changes: [['+', 'a number for "how alike"']], metrics: chips('any two items', 'one number each', 'one score per pair'),
     scene: () => textCard('The question', [
       'a word is an index in a list',
       'an index has no "close" or "far"',
@@ -49,7 +49,7 @@ const steps = [
     body: [
       `<p>The <b>dot product</b> of two vectors of the same length: multiply the numbers that sit in the same place, then add the results. ${raw(FORMULA.dot)}.</p>`,
       `<p>King and queen: ${raw(`${EXPR.kq} = ${s.kq.dot}`)}. King and cat: ${raw(`${EXPR.kc} = ${s.kc.dot}`)}. The score is large where both vectors are large in the same place and small where one of them has a zero, because a zero kills that place's product. This is what makes it a measure of overlap.</p>`,
-      `<p>It is also cheap: one multiplication and one addition per place, which is why the whole field uses it. The attention paper says dot-product attention "${say('dotFast')}"</p>`,
+      `<p>It is also cheap: one multiplication and one addition per place, which is why it is used so widely. The attention paper says "${say('dotFast')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'A big dot product means the two lists are big in the same places.' },
     changes: [['+', `king and queen: ${s.kq.dot}`], ['+', `king and cat: ${s.kc.dot}`]], metrics: chips('place by place', `${s.dims} multiplies`, `${s.kq.dot} for king, queen`),
@@ -73,8 +73,8 @@ const steps = [
     short: 'Cosine', chapter: 'concept', title: 'Cosine similarity ignores length',
     body: [
       `<p>Divide the dot product by both lengths and only the direction is left: ${raw(FORMULA.cos)}. This is the <b>cosine similarity</b>. It runs from ${s.cosMin} (opposite directions) through zero (nothing in common) to ${s.cosMax} (the same direction).</p>`,
-      `<p>Now stretching does nothing: cat against dog is ${f2(s.scaleDemo.dog.cos)}, and still ${f2(s.scaleDemo.dogX.cos)} for dog stretched ${SCALE} times. Loud bread falls to ${f2(s.scaleDemo.loud.cos)}, where it belongs. The word2vec paper uses the same measure to find the closest word, "${say('cosine')}"</p>`,
-      `<p>If every vector is first scaled to length one, the dot product and the cosine are the same number. Many embedding models are used that way.</p>`,
+      `<p>Now stretching does nothing: cat against dog is ${f2(s.scaleDemo.dog.cos)}, and still ${f2(s.scaleDemo.dogX.cos)} for dog stretched ${SCALE} times. Loud bread falls to ${f2(s.scaleDemo.loud.cos)}, where it belongs. The word2vec paper ranks candidate words by the same idea: the closest word is the one "${say('cosine')}" (its term is cosine distance).</p>`,
+      `<p>If every vector is first scaled to length one, the dot product and the cosine are the same number.</p>`,
     ],
     callout: { kind: 'tip', text: `${FORMULA.cos}: use it when only direction should count.` },
     changes: [['+', 'cosine: direction only']], metrics: chips('after the dot product', 'two lengths', `${s.cosMin} to ${s.cosMax}`),
@@ -134,16 +134,16 @@ const steps = [
     short: 'Long vectors', chapter: 'concept', title: 'Random long vectors are almost unrelated',
     body: [
       `<p>Real embeddings are long: ${fmtInt(QW.H)} numbers in Qwen3-8B. A fact about long vectors matters here. We drew ${RANDOM.pairs} pairs of random vectors for each length (seeded, ${raw(CMD.seed)}) and averaged the size of their cosine (ignoring sign).</p>`,
-      `<p>Result (our simulation): ${s.rnd.map((r) => `${fmtInt(r.d)} numbers, ${f3(r.mean)}`).join('; ')}. The longer the vectors, the closer two random ones are to unrelated. So in a space this wide there is room for a huge number of nearly unrelated directions, and a trained table has to place related tokens near each other on purpose. Nothing here measures a real model.</p>`,
+      `<p>Result (our simulation): ${s.rnd.map((r) => `${fmtInt(r.d)} numbers, ${f3(r.mean)}`).join('; ')}. The longer the vectors, the closer two random ones are to unrelated. Our reading: a wide space leaves room for many nearly unrelated directions, so a trained table has to place related tokens near each other on purpose. Nothing here measures a real model.</p>`,
     ],
-    callout: { kind: 'insight', text: 'In long vectors a high cosine is rare by chance, so when it appears it means something.' },
+    callout: { kind: 'insight', text: 'In our random test, long vectors almost never have a high cosine by chance.' },
     changes: [['+', `${f3(s.rnd[0].mean)} → ${f3(s.rnd[s.rnd.length - 1].mean)} as length grows`]], metrics: chips('random vectors', `${RANDOM.pairs} pairs per length`, `${f3(s.rnd[s.rnd.length - 1].mean)} at ${fmtInt(QW.H)}`),
     scene: () => barsCard('Mean |cosine|, random pairs (ours)', s.rnd.map((r) => ({ label: `${fmtInt(r.d)} numbers`, v: r.mean, text: f3(r.mean), color: COL.hit })), 'longer, less alike'),
   },
   {
     short: 'Summary', chapter: 'result', title: 'What to carry forward',
     body: [
-      `<p>A vector is a list of numbers. The dot product multiplies place by place and adds, and it grows with length. Cosine divides the lengths out and keeps direction, from ${s.cosMin} to ${s.cosMax}. An embedding is a learned row in a table: ${raw(EXPR.table)} rows of numbers for Qwen3-8B, ${gb(s.gb)} in BF16.</p>`,
+      `<p>A vector is a list of numbers. The dot product multiplies place by place and adds, and it grows with length. Cosine divides the lengths out and keeps direction, from ${s.cosMin} to ${s.cosMax}. An embedding is a learned row in a table: ${fmtInt(QW.V)} rows of ${fmtInt(QW.H)} numbers for Qwen3-8B, ${gb(s.gb)} in BF16.</p>`,
       `<p>The same dot product scores attention and next-token choices. What we did not show: how the numbers are learned, or any measurement on a real model. Next: how many such products a matrix multiply does at once, and what they cost (lesson 0.2).</p>`,
     ],
     callout: { kind: 'tip', text: 'Dot product for overlap and attention, cosine for pure direction, a table for token embeddings.' },

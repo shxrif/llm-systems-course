@@ -176,7 +176,7 @@ export const EXPR = {
 };
 
 // ---- quotes: [text, file under sources/] ----
-const D = 't8-grpo-verifiable-rewards/', DM = D + 'deepseekmath-2402.03300v3.txt', R = D + 'deepseek-r1-2501.12948v1.txt', HF = D + 'llm-ch12-3.mdx', TR = D + 'trl-v1.19.0-docs-source-grpo_trainer.md', CF = D + 'trl-v1.19.0-trl-trainer-grpo_config.py';
+const D = 't8-grpo-verifiable-rewards/', DM = D + 'deepseekmath-2402.03300v3.txt', R = D + 'deepseek-r1-2501.12948v1.txt', HF = D + 'llm-ch12-3.mdx', DP = D + 'dapo-2503.14476.txt', TR = D + 'trl-v1.19.0-docs-source-grpo_trainer.md', CF = D + 'trl-v1.19.0-trl-trainer-grpo_config.py';
 export const Q = {
   foregoes: ['GRPO foregoes the critic model, instead estimating the baseline from group scores, significantly reducing training resources', DM],
   critic: ['which foregoes the critic model that is typically the same size as the policy model, and estimates the baseline from group scores instead', R],
@@ -195,6 +195,8 @@ export const Q = {
   trlBeta: ['meaning that the KL divergence term is not used', TR],
   trlRef: ['the reference model is not loaded, reducing memory usage and improving training speed', CF],
   trlLen: ['this approach tends to prefer shorter completions with positive advantages and longer ones with negative advantages', CF],
+  dapoZero: ['A zero advantage results in zero policy gradients', DP],
+  dapoFilter: ['we propose to over-sample and filter out prompts with the accuracy equal to 1 and 0', DP],
   singleUpdate: ['The policy model only has a single update following each exploration stage.', DM],
 };
 export const say = (k) => Q[k][0];
@@ -204,6 +206,7 @@ export const SOURCES = {
   r1: { label: 'DeepSeek-AI, DeepSeek-R1 (section 2.2: the GRPO objective, rule-based rewards, the R1-Zero result)', url: 'https://arxiv.org/abs/2501.12948' },
   trl: { label: 'Hugging Face TRL v1.19.0, GRPO Trainer docs and GRPOConfig (reward functions, defaults, loss types)', url: 'https://huggingface.co/docs/trl/grpo_trainer' },
   hf: { label: 'Hugging Face LLM course, chapter 12: Understanding the DeepSeek R1 paper (groups, group-relative advantage, verifiable tasks)', url: 'https://huggingface.co/learn/llm-course/chapter12/3' },
+  dapo: { label: 'Yu et al., DAPO (section 3.2 on dynamic sampling)', url: 'https://arxiv.org/abs/2503.14476' },
   qwen: { label: 'Qwen3-8B on Hugging Face: config and weight index (file sizes)', url: 'https://huggingface.co/Qwen/Qwen3-8B' },
 };
 

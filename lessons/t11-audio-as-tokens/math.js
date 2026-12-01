@@ -13,6 +13,7 @@ export const f4 = (x) => x.toFixed(4);
 // ---- Whisper's input and encoder (OpenAI Whisper paper; our arithmetic on top) ---------------------------------------------
 export const WHISPER = { hz: 16000, clipS: 30, winMs: 25, strideMs: 10, mels: 80, stemStride: 2 };
 // ---- EnCodec (Meta, 24 kHz mono model) ---------------------------------------------------------------------------------------
+export const WDATA = { hours: 680000, otherLangHours: 117000, otherLangs: 96, hoursPerYear: 24 * 365 };
 export const CODEC = { hz: 24000, stepsPerS: 75, entries: 1024, bits: 10, maxBooks: 32, bandwidthsKbps: [1.5, 3, 6, 12, 24] };
 export const CONTEXT = 40960;   // Qwen3-8B max_position_embeddings (sources/Qwen_Qwen3-8B-config.json)
 export const WINDOW_BOOKS = 8;  // the 6 kbps setting, used as the running example below
@@ -25,6 +26,7 @@ export function whisper() {
   return { samples, winSamples, hopSamples, framesPerS, frames, melNumbers: frames * w.mels, positions, positionsPerS, positionMs: 1000 / positionsPerS,
     nyquist: w.hz / 2, samplesPerPosition: samples / positions };
 }
+export const dataYears = () => WDATA.hours / WDATA.hoursPerYear;
 export function codec() {
   const c = CODEC, clip = WHISPER.clipS;
   const samplesPerStep = c.hz / c.stepsPerS, steps = c.stepsPerS * clip, stepMs = 1000 / c.stepsPerS;
@@ -81,6 +83,9 @@ export const Q = {
   wSpec: ['All audio is re-sampled to 16,000 Hz, and an 80-channel log-magnitude Mel spectrogram representation is computed on 25-millisecond windows with a stride of 10 milliseconds.', WP],
   wStem: ['where the second convolution layer has a stride of two.', WP],
   w30: ['We break audio files into 30-second segments paired with the subset of the transcript that occurs within that time segment.', WP],
+  wScale: ['scaling weakly supervised speech recognition the next order of magnitude to 680,000 hours of labeled audio data.', WP],
+  wLang: ['Of those 680,000 hours of audio, 117,000 hours cover 96 other languages.', WP],
+  wTrade: ['This trade-off between quality and quantity is often the right call.', WP],
   wBpe: ['We use the same byte-level BPE text tokenizer used in GPT-2', WP],
   hfEnc: ['This takes as input a log-mel spectrogram and encodes that spectrogram to form a sequence of encoder hidden states', H + 'chapter3-seq2seq.txt'],
   ecSteps: ['the encoder outputs 75 latent steps per second of audio at 24 kHz, and 150 at 48 kHz.', EP],
@@ -111,12 +116,13 @@ export const WORK = {
     { want: 'Know how many positions a clip costs.', do: 'Count by the input type: log-mel features give one frame per hop, an encoder that downsamples gives fewer positions, and a codec gives steps times codebooks.', check: 'Print the length of the real tensor your model gets, not the clip length in seconds.' },
     { want: 'Choose between continuous features and codec tokens.', do: 'For speech to text, Whisper-style features feed an encoder. For a model that must write audio as discrete symbols, use a codec such as EnCodec.', check: 'Write down which part of your model reads numbers and which part reads integer ids.' },
     { want: 'Pick a bitrate for a codec.', do: 'Choose the number of codebooks: more codebooks give a better rebuild and a longer sequence.', check: 'Rebuild a few of your own clips at two settings and listen before you pick.' },
+    { want: 'Judge how far a speech model will generalize.', do: 'Ask what audio it was trained on: how much, which languages, and how clean the transcripts were. Weak labels trade accuracy per example for coverage.', check: 'Test it on a few clips in your own language and recording conditions before you trust it.' },
     { want: 'Match the sampling rate to the model.', do: 'Resample your audio to the rate the model was trained on before extracting features.', check: 'Compare the sampling rate in the model card with your files.' },
   ],
 };
 
 export const DEEPER = [
-  { title: 'Whisper paper (arXiv 2212.04356)', url: SOURCES.whisper.url, why: 'The model design: the feature settings, the two-layer stem in front of the encoder, and how text tokens are decoded.' },
+  { title: 'Whisper paper (arXiv 2212.04356)', url: SOURCES.whisper.url, why: 'The model design: the feature settings, the two-layer stem in front of the encoder, how text tokens are decoded, and how the training data was gathered and filtered.' },
   { title: 'EnCodec paper (arXiv 2210.13438)', url: SOURCES.encodec.url, why: 'How the encoder, the residual quantizer and the decoder are trained together, with listening tests across bitrates.' },
   { title: 'Hugging Face Audio Course, unit 1', url: SOURCES.hfAudio.url, why: 'Sampling, the spectrogram and the mel scale, explained with plots you can run.' },
   { title: 'Hugging Face Audio Course, unit 3', url: SOURCES.hfSeq2seq.url, why: 'How an encoder reads log-mel features and a decoder writes text, and the same shape run backwards for speech output.' },

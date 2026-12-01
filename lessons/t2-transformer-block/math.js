@@ -5,7 +5,7 @@ import { fmtInt, MODELS, GPUS, KV_DTYPES, bytesPerToken, stepFloor, SOURCES as S
 import { CTX, M, G } from '../specdec/math.js';
 
 export { fmtInt, CTX, M, G };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const BF16 = KV_DTYPES.bf16.bytes;              // 2 bytes per BF16 number
 const BW = parseFloat(G.bandwidthTBs) * 1e12;          // H100 SXM memory bandwidth, bytes per second
 
@@ -184,7 +184,7 @@ export const WORK = {
 
 export const DEEPER = [
   { title: 'Hugging Face Transformers, Qwen3 layer code', url: SOURCES.hfCode.url, why: 'The exact layer: where each norm, matrix and addition sits. Read the decoder layer first, then the attention and MLP classes.' },
-  { title: 'Qwen3 Technical Report', url: SOURCES.qwen3Report.url, why: 'What the Qwen team says about the choices (pre-norm, gated MLP, grouped heads, query-key norm) in one table of shapes.' },
+  { title: 'Qwen3 Technical Report', url: SOURCES.qwen3Report.url, why: 'What the Qwen team says about its choices (RMSNorm with pre-norm, the gated MLP, grouped heads, query-key norm), in the architecture section.' },
   { title: 'GLU Variants Improve Transformer', url: SOURCES.glu.url, why: 'Where the three-matrix MLP comes from, and the small tests that compared the gates.' },
   { title: 'On Layer Normalization in the Transformer Architecture', url: SOURCES.preln.url, why: 'Why moving the norm inside the residual branch changes how gradients behave at the start of training.' },
 ];
@@ -201,6 +201,6 @@ export function quiz() {
     { q: 'Add up the model: how many parameters, and how do you know it is right?',
       a: `${EXPR.all} = ${fmtInt(s.total)}. In BF16 that is ${fmtInt(s.bytes)} bytes, the same as the saved index's total size. Our arithmetic, checked against the file.` },
     { q: `Why is the MLP the biggest part of the decode step's floor?`,
-      a: `A decode step reads every weight once (our floor model). The MLP weights are ${pct(s.share.mlp, 0)} of the floor of ${fmtMs(s.plain)}, attention weights ${pct(s.share.attn, 0)}, the two vocabulary tables ${pct(s.share.edge, 0)}, K and V ${pct(s.share.kv, 0)}. Our arithmetic, not a measured step.` },
+      a: `Because it holds the most weights, and a decode step reads every weight once (our floor model). The MLP weights are ${pct(s.share.mlp, 0)} of the floor of ${fmtMs(s.plain)}, attention weights ${pct(s.share.attn, 0)}, the two vocabulary tables ${pct(s.share.edge, 0)}, K and V ${pct(s.share.kv, 0)}. Our arithmetic, not a measured step.` },
   ];
 }

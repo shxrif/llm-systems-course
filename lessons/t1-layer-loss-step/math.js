@@ -4,7 +4,7 @@
 import { fmtInt } from '../chunking/math.js';
 
 export { fmtInt };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const TF = 'v4.57.0';
 const D = 't1-layer-loss-step/';
 const TUT = D + 'pytorch-tutorial-optimization.txt', LIN = D + 'pytorch-2.9-nn-Linear.txt', SGD = D + 'pytorch-2.9-optim-SGD.txt';
@@ -173,7 +173,7 @@ export const vec = (v) => `(${v.map(f3).join(', ')})`;
 export const WORK = {
   lead: 'Use this when you write or read a training loop, or when a run does not learn and you want to know which of the five moves to look at first.',
   rows: [
-    { want: 'Write one training step without mistakes.', do: 'Put the five moves in the order the PyTorch tutorial uses: reset gradients, forward and loss, backward, step.', check: 'Run it on a handful of examples and confirm the loss on that same handful goes down after a few steps.' },
+    { want: 'Write one training step without mistakes.', do: 'Put the moves in the order of the code sample in the PyTorch tutorial: forward and loss, backward, step, then reset the gradients.', check: 'Run it on a handful of examples and confirm the loss on that same handful goes down after a few steps.' },
     { want: 'Find out why a loss does not move.', do: 'Check each move in turn: are the gradients non-zero after the backward call, and does the step actually change a weight?', check: 'Print one weight before and after the step; if it is identical, the update never happened.' },
     { want: 'Spot a forgotten gradient reset.', do: 'Compare the gradient size at step two with step one on identical data; if it keeps growing, gradients are adding up.', check: 'Add the reset and confirm the gradient size stays about the same from step to step.' },
     { want: 'Tell learning from memorising.', do: 'Set some examples aside that never enter the update, and measure the loss on them as well as on the training examples.', check: 'If the training loss keeps falling while the held-out loss climbs, the model is overfitting: stop earlier or add data.' },

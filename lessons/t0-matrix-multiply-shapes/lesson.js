@@ -35,7 +35,7 @@ const steps = [
     short: 'Shapes', chapter: 'concept', title: 'The shape rule: inner sizes match and vanish',
     body: [
       `<p>Say A has m rows and k columns, and B has k rows and n columns. NVIDIA's guide: "${say('nvShape')}" The product has the shape ${raw(FORMULA.shape)}: the two k's must be equal, they disappear, and the outer sizes m and n are left.</p>`,
-      `<p>Our toy: A is ${dim(T.m, T.k)} and B is ${dim(T.k, T.n)}, so A times B is ${dim(T.m, T.n)}. If the inner sizes differ (${raw(CMD.shapeErr)}), the product is not defined, and a program stops with a shape error. Most "shape errors" in model code are this rule being broken.</p>`,
+      `<p>Our toy: A is ${dim(T.m, T.k)} and B is ${dim(T.k, T.n)}, so A times B is ${dim(T.m, T.n)}. If the inner sizes differ, the product is not defined, and a program stops with a shape error (a message like "${raw(CMD.shapeErr)}"). Most "shape errors" in model code are this rule being broken.</p>`,
       `<p>In the real layer, m is the number of tokens in the step: one row per token, so the table is m × ${fmtInt(QW.h)}, the weights ${dim(fmtInt(QW.h), fmtInt(QW.ff))}, and the result m × ${fmtInt(QW.ff)}. More tokens means more rows; the weights do not change.</p>`,
     ],
     callout: { kind: 'tip', text: 'Check the inner sizes first. What is left, outer by outer, is the shape of the answer.' },
@@ -138,7 +138,7 @@ const steps = [
     body: [
       `<p>Matrix products can be grouped either way: ${raw(EXPR.order)} gives the same numbers as ${raw(EXPR.merge)}. The cost is not the same. Here A is the thin ${dim(RANK, fmtInt(QW.h))} matrix, B the ${dim(fmtInt(s.d), RANK)} one, and x one token.</p>`,
       `<p>Thin first, ${raw(EXPR.order)}: ${fmtInt(s.lowF1)} FLOPs per token. Whole matrix first, ${raw(EXPR.merge)}: forming it once costs ${fmtInt(s.merge)} FLOPs, and afterwards each token costs the full ${fmtInt(s.denseF1)}. The one-off cost equals ${fmtInt(s.mergeTokens)} tokens of the thin path (our arithmetic).</p>`,
-      `<p>So for a few tokens keep the factors apart; for a long run, merging pays back only if you want to drop the second step. Which way is faster on a real GPU depends on the kernels, and we have not run one here.</p>`,
+      `<p>Our reading of these numbers: merging never pays back in FLOPs here, because the merged matrix costs ${fmtInt(s.denseF1)} per token against ${fmtInt(s.lowF1)} for the thin path. Keep the factors apart. Which way is faster on a real GPU depends on the kernels, and we have not run one here.</p>`,
     ],
     callout: { kind: 'tip', text: 'Same answer, different bill: always multiply the small side into the vector first.' },
     changes: [['~', 'group the product to keep it thin']], metrics: chips('same numbers', `${fmtInt(s.lowF1)} per token`, 'thin first'),

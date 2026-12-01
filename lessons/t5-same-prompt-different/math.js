@@ -6,7 +6,7 @@ import { stepFloor, bytesPerToken, KV_DTYPES, fmtInt } from '../chunking/math.js
 import { CTX, M, G } from '../specdec/math.js';
 
 export { fmtInt, CTX };
-export const CHECKED = '27 Nov 2026';
+export const CHECKED = '1 Dec 2026';
 export const VERSION = 'v0.34.0';
 export const RNG = { mul: 48271, mod: 2147483647 };   // Park-Miller, the same in the Python cell
 export const f32 = Math.fround;                         // round to a 32-bit float (the Python cell uses struct)
@@ -179,9 +179,9 @@ export const Q = {
   vdocBeta: ['Batch invariance is currently in beta.', VDOC],
   vdocPerf: ['Enabling batch invariance may impact performance compared to the default non-deterministic mode.', VDOC],
   vdocEnv: ['export VLLM_BATCH_INVARIANT=1', VDOC],
-  vdocQwen: ['**Qwen3 (Dense)**: `Qwen/Qwen3-0.6B`, `Qwen/Qwen3-1.7B`, `Qwen/Qwen3-4B`, `Qwen/Qwen3-8B`', VDOC],
+  vdocQwen: ['`Qwen/Qwen3-8B`', VDOC],
   vdocHw: ['NVIDIA GPUs with compute capability 8.0 or higher.', VDOC],
-  vdocWhy: ['Reinforcement Learning (RL)**: RL training often requires deterministic rollouts for reproducibility and stable training.', VDOC],
+  vdocWhy: ['RL training often requires deterministic rollouts for reproducibility and stable training.', VDOC],
   envDef: ['VLLM_BATCH_INVARIANT: bool = False', T + 'vllm-v0.34.0-vllm-envs.py'],
   attSplits: ['num_splits=1 if self.batch_invariant_enabled or self.fa4_hd256 else 0,', T + 'vllm-v0.34.0-flash_attn.py'],
   anPrecision: ['operations that should have agreed on the highest probability token were running at different precision levels.', ANF],
