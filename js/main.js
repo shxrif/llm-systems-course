@@ -261,7 +261,7 @@ themeBtn.addEventListener('click', () => {
 });
 paintThemeBtn();
 
-const lesson = LESSONS[numberInHash()] || kvCache;
+const lesson = LESSONS[numberInHash()] || L_t0_before_you_start;   // new visitors start at 0.0, the beginner start
 renderTree(document.getElementById('tree'), Object.keys(LESSONS), lesson.number);
 // The next link follows the course outline: the next lesson in plan order that is built (lessons added later slot in).
 {
