@@ -124,6 +124,7 @@ export function story() {
 
 // ---- paper numbers: the setup beside each ---------------------------------------------------------------------------------------
 export const ARENA_STATS = { votes: '240K', users: '90K', languages: 100, since: 'Jan 2024' };      // Chatbot Arena paper, as of Jan 2024
+export const MT_YEAR = 2023;                                           // the MT-bench paper (arXiv 2306.05685), June 2023
 export const AGREE = { gpt4Human: 0.85, humanHuman: 0.81 };         // MT-bench, expert labelers, setup S2 (ties left out), GPT-4 pairwise judge
 export const POSB = { claudeConsist: 0.238, claudeFirst: 0.75, gpt4Consist: 0.65, gpt4First: 0.30 };   // position-bias table, "default" prompt
 export const REPL = { claude: 0.913, gpt35: 0.913, gpt4: 0.087, answers: 23 };                          // repetitive-list attack, MT-bench answers

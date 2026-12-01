@@ -11,7 +11,7 @@ export const FWE = { pages: 460000, scale: 5, threshold: 3, f1: 82, tokensT: 1.3
 export const DCLM = { top: 10, top15: 15, top20: 20, ohCore: 41.0, wikiCore: 35.7, owtCore: 34.7, gptCore: 37.5, core15: 39.8, core20: 38.7, params: 6.9, tokensB: 138 };   // DCLM Table 5, 7B-1x scale
 export const NEMO = {
   drop: 90, dupPct: 80, overlapBoth: 10, onlyFwe: 35.4, onlyDclm: 54.4, recallFrom: 9, recallTo: 25, epochLimit: 4,
-  totalT: 6.3, uniqueT: 4.4, synT: 1.9, synGenT: 1.8, dclmTotalT: 3.8, dclmUniqueT: 1.0, fweTotalT: 1.3, fweUniqueT: 0.2, lqGain: 1.5, horizonT: 15, fromDatasetT: 7.2, ablTokensT: 1, ablParamsB: 8,
+  totalT: 6.3, uniqueT: 4.4, synT: 1.9, synGenT: 1.8, dclmTotalT: 3.8, dclmUniqueT: 1.0, fweTotalT: 1.3, fweUniqueT: 0.2, lqGain: 1.5, horizonT: 15, fromDatasetT: 7.2, ablTokensT: 1, ablParamsB: 8, ablSnaps: 13, ablTasks: 9,
 };
 export const WRAP = {
   tokPerHour: 3e6, genB: 85, paperHours: 25000, trainTokPerSec: 0.5e6, gpus: 64, trainTokB: 300, paperTrainHours: 6000, paperTrainDays: 256,
@@ -191,7 +191,7 @@ export function quiz() {
     { q: 'Why do FineWeb-Edu and similar datasets train a small classifier instead of asking a big model about every page?',
       a: `Cost. They labelled ${fmtInt(FWE.pages)} pages with a large model, fitted a small scorer to those labels, and ran the scorer on the whole crawl: ${fmtInt(FWE.gpuHours)} H100 GPU hours for ${FWE.crawlT} trillion tokens, about ${f1(s.clsB)} billion tokens per GPU hour (our arithmetic).` },
     { q: 'In our toy, what did keeping the top tenth give, and what did it cost?',
-      a: `Precision ${f3(r.prec)} and recall ${f3(r.rec)} (${FORMULA.prec}; ${FORMULA.rec}). It also dropped to recall ${f3(r.rec45)} for good documents in the two topics the scorer favours least, and a full pass over the corpus now meant ${f2(r.passes)} passes over what was kept.` },
+      a: `Precision ${f3(r.prec)} and recall ${f3(r.rec)} (${FORMULA.prec}; ${FORMULA.rec}). Good documents in the two topics the scorer favours least fared worse: their recall was ${f3(r.rec45)}. And reading the whole held-out corpus once meant ${f2(r.passes)} passes over the part that was kept (our arithmetic).` },
     { q: 'Why does removing about nine tenths of a crawl hurt a very long training run?',
       a: `The unique tokens run out. ${FORMULA.epochs}: with ${NEMO.horizonT} trillion tokens to read and ${f1(NEMO.dclmUniqueT)} trillion unique tokens, that is ${f1(s.epochs[1].epochs)} passes (our arithmetic, one dataset only); the Nemotron-CC authors cite diminishing returns after four epochs.` },
     { q: 'What does rephrasing change, and what does it leave alone?',

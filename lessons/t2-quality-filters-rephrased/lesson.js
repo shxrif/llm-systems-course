@@ -53,7 +53,7 @@ const steps = [
       `<p>The FineWeb paper gives the bill: "${say('fweCost')}" Our arithmetic: ${raw(EXPR.cls)}, which is about ${f1(s.clsB)} billion tokens per GPU hour. Setup, as the paper states it: the FineWeb-Edu classifier, H100 GPUs, the FineWeb crawl.</p>`,
       `<p>Our arithmetic on what was kept: ${FWE.tokensT} trillion of ${FWE.crawlT} trillion tokens is ${pct(s.fweShare, 0)}. Our reading: the scorer spends the same effort on the pages it throws away as on the pages it keeps, since it must read each one to decide.</p>`,
     ],
-    callout: { kind: 'tip', text: 'A scorer reads fast because it writes one number per page, not a page of text.' },
+    callout: { kind: 'tip', text: 'Our reading: a scorer reads fast because it writes one number per page, not a page of text.' },
     changes: [['-', `about ${pct(s.fweShare, 0)} of the crawl kept`]], metrics: chips('every page', `${fmtInt(FWE.gpuHours)} H100 hours`, `${f1(s.clsB)} B tokens/hour`),
     scene: () => tableCard('Scoring FineWeb (paper)', [['item', 14, 'start'], ['value', 406, 'end']], [
       ['crawl', `${FWE.crawlT} trillion tokens`],
@@ -85,7 +85,7 @@ const steps = [
       `<p>On the ${fmtInt(s.n)} held-out toy documents (our arithmetic): keeping the top ${r10.p}% gives precision ${f3(r10.prec)} and recall ${f3(r10.rec)}; keeping ${r20.p}% gives ${f3(r20.prec)} and ${f3(r20.rec)}; keeping ${r05.p}% gives ${f3(r05.prec)} and ${f3(r05.rec)}.</p>`,
       `<p>Now the good documents in the last two topics, where good pages are rare. At ${r10.p}% their recall is ${f3(r10.rec45)}, against ${f3(r10.rec)} overall, and ${pct(r10.skew, 0)} of the kept documents come from the first two topics (they hold ${pct(s.firstShare, 0)} of the corpus). Tightening the cut sharpens the dataset and narrows it.</p>`,
     ],
-    callout: { kind: 'insight', text: 'A tighter threshold raises precision, lowers recall, and loses the good pages that look unlike the favoured ones first.' },
+    callout: { kind: 'insight', text: 'On our toy, a tighter threshold raised precision, lowered recall, and lost the good pages in the rare topics first.' },
     changes: [['~', `top ${r10.p}%: precision ${f3(r10.prec)}, recall ${f3(r10.rec)}`]], metrics: chips('on the toy', `recall ${f3(r10.rec)} at ${r10.p}%`, `precision ${f3(r10.prec)}`),
     scene: () => tableCard('Toy: keep the top share', [['keep', 14, 'start'], ['precision', 250, 'end'], ['recall', 406, 'end']], s.rows.map((r) => [`${r.p}%`, f3(r.prec), f3(r.rec)]), `top ${r10.p}%: recall ${f3(r10.rec)}`, 2),
   },
@@ -120,7 +120,7 @@ const steps = [
     short: 'Ensembles', chapter: 'concept', title: 'Two scorers disagree, so Nemotron-CC combines them',
     body: [
       `<p>Nemotron-CC measured how much two public scorers agree on one Common Crawl snapshot. Among the documents that at least one rated high: "${say('nmOverlap')}". They also write that both scorers "${say('nmRecall')}", and they expect that to limit very long runs.</p>`,
-      `<p>Their fix: three scorers, each turned into twenty buckets of about equal size ("${say('nmBuckets')}"), then the final score is chosen "${say('nmMax')}". A page needs only one scorer's approval. They report that "${say('nmEns')}", on ${NEMO.ablParamsB}-billion-parameter models trained for ${NEMO.ablTokensT} trillion tokens, with scores on par or slightly better.</p>`,
+      `<p>Their fix: three scorers, each turned into twenty buckets of about equal size ("${say('nmBuckets')}"), then the final score is chosen "${say('nmMax')}". Their three scorers did not include FineWeb-Edu's, which the authors left out for a licence reason. Our reading: a page needs only one scorer's approval. They report that "${say('nmEns')}", measured on ${NEMO.ablSnaps} randomly chosen Common Crawl snapshots, by training ${NEMO.ablParamsB}-billion-parameter models for ${NEMO.ablTokensT} trillion tokens on the documents each scorer rated high; on the ${NEMO.ablTasks} evaluation tasks the ensemble was on par or slightly better.</p>`,
       `<p>Our reading: each scorer's taste has gaps; taking the maximum fills one scorer's gap with another's strengths, and it keeps more tokens, which is what the previous step asked for. It also makes a page's fate depend on the most generous scorer.</p>`,
     ],
     callout: { kind: 'insight', text: 'One scorer is one taste; a maximum over several keeps pages that any of them likes.' },

@@ -1,13 +1,13 @@
 // Lesson 8.22: test-time compute. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t8-test-time-compute.mjs fails if one is).
 import {
-  story, quiz, say, TOY, METHOD_NAME, REPLY_TOKENS, LONGER, BIG, R_VALUES, EXPR, FORMULA, SOURCES, CHECKED, WORK, DEEPER,
+  story, quiz, say, TOY, METHOD_NAME, REPLY_TOKENS, LONGER, BIG, R_VALUES, EXPR, FORMULA, SOURCES, CHECKED, WORK, DEEPER, rlStory, passAt,
   fmtMs, fmtInt, fmtGB, fmtS, pct, times, f2,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
 
-const s = story(), t = s.t, B = t.byBin, O = t.overall, NS = TOY.ns, NL = NS[NS.length - 1], LAST = NS.length - 1;
+const s = story(), rl = rlStory(), t = s.t, B = t.byBin, O = t.overall, NS = TOY.ns, NL = NS[NS.length - 1], LAST = NS.length - 1;
 const metric = (v, sub) => ({ v, tone: '', sub });
 const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const raw = (x) => `<code>${esc(x)}</code>`;
@@ -97,6 +97,19 @@ const steps = [
     scene: () => textCard('Where test-time compute pays', ['easy: one sample is already right', 'in the middle: samples and a picker help', 'almost never solved: little benefit', 'there, train a stronger model'], 'depends on difficulty'),
   },
   {
+    short: 'RL and pass@k', chapter: 'concept', title: 'Does RL add new ability, or sharpen sampling?',
+    body: [
+      `<p><b>RLVR</b> is reinforcement learning with verifiable rewards: the model trains on questions that have an exact checker, and a right final answer earns a reward. The question is whether this teaches the model things it could not do, or only makes answers it could already find come up more often. The test is pass@k, which Yue et al. define so: "${say('yuePassk')}" It is coverage, as defined earlier in this lesson, with a checker.</p>`,
+      `<p>Their setup: "${say('yueSetup')}" The RL models are released ones that "${say('yueReward')}" They compare each base model with its RL-trained version at small k and at large k. At small k: "${say('yueGap')}" At large k: "${say('yueLarge')}" One example from the paper: "${say('yueMinerva')}" Their summary: "${say('yueNew')}" and "${say('yueBound')}"</p>`,
+      `<p>Our toy copies the shape, with a second set of seeded draws over the same five groups. Our RL copy makes likely questions more likely and gives up on questions the base model almost never solves. It is built this way on purpose, so it shows the shape and proves nothing about real models. On ${passAt(NS[0])} the RL copy wins, ${pct(rl.first.rl)} against ${pct(rl.first.base)}. On ${passAt(NL)} the base wins, ${pct(rl.last.base)} against ${pct(rl.last.rl)}. The curves cross at ${rl.cross.k} samples.</p>`,
+      `<p>Our reading: for one-shot answers RL helps, because it sharpens sampling. For many samples checked by an exact checker, look at the base model's pass@k before you pay for RL. The paper's claim is about current RL methods and the models it tested: "${say('yueLimit')}" It also reports that "${say('yueDistill')}", which is a different recipe.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'Pass@k at small k measures sharpness. Pass@k at large k measures what the model can reach at all.' },
+    changes: [['+', 'sharper at one sample'], ['-', 'narrower at many samples']], metrics: chips('base vs RL model', 'many samples each', 'base catches up'),
+    scene: () => tableCard('Right with a checker (toy)', [['samples', 14, 'start'], ['base', 250, 'end'], ['RL model', 406, 'end']],
+      rl.rows.map((r) => [passAt(r.k), pct(r.base), pct(r.rl)]), 'RL leads at one, base at many', 2, rl.crossAt),
+  },
+  {
     short: 'Cost of N', chapter: 'concept', title: 'What N samples cost on Qwen3-8B and one H100',
     body: [
       `<p>Our running example: Qwen3-8B on one H100, lesson 5.12's floor model, a reply of ${REPLY_TOKENS} tokens. A floor is the least time the hardware could take, not a measurement. One step for ${NS[0]} chat takes ${fmtMs(s.one.step)}. For ${NL} chats in one batch it takes ${fmtMs(s.last.step)}, ${times(s.stepGrowth)} as long: the weights are read once for all of them (lesson 5.12).</p>`,
@@ -151,7 +164,7 @@ const steps = [
 export const lesson = {
   id: 't8-test-time-compute', number: '8.22', track: 'Track 8: Post-training', section: 'Lessons',
   title: 'Test-time compute',
-  summary: 'When sampling many replies, thinking longer or checking with a verifier beats a bigger model: coverage, majority vote, verifiers, the cost on Qwen3-8B and the FLOPs match against a larger model. A small seeded toy plus four papers.',
+  summary: 'When sampling many replies, thinking longer or checking with a verifier beats a bigger model: coverage, majority vote, verifiers, the cost on Qwen3-8B and pass@k for a base model and its RL-trained version, and the FLOPs match against a larger model. Two small seeded toys plus five papers.',
   minutes: 16, // reading time: my estimate, the one number not computed
   level: 'Advanced', nextLesson: '8.23 Merging models', nextHref: '#/8.23/1',
   metrics: [{ key: 'where', label: 'Where' }, { key: 'cost', label: 'Costs' }, { key: 'result', label: 'Gives' }],
@@ -159,8 +172,9 @@ export const lesson = {
   goals: [
     { text: 'What coverage is and why it caps every picker', step: 3 },
     { text: 'Why a vote or a verifier can fail on hard questions', step: 5 },
-    { text: 'What N samples cost on one H100', step: 8 },
-    { text: 'How to compare with a bigger model at equal FLOPs', step: 10 },
+    { text: 'What pass@k at small and large k says about RL', step: 8 },
+    { text: 'What N samples cost on one H100', step: 9 },
+    { text: 'How to compare with a bigger model at equal FLOPs', step: 11 },
   ],
   steps,
   extras: {

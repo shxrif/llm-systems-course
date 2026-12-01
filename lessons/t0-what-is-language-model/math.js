@@ -127,7 +127,7 @@ export const WORK = {
 
 export const DEEPER = [
   { title: 'LLaMA (arXiv 2302.13971), the related work section', url: SOURCES.llama.url, why: 'A short history of language models, from count statistics and smoothing to neural networks and transformers.' },
-  { title: 'Attention Is All You Need (arXiv 1706.03762)', url: SOURCES.attention.url, why: 'The model design that most of today\'s language models use to read the context before choosing the next token.' },
+  { title: 'Attention Is All You Need (arXiv 1706.03762)', url: SOURCES.attention.url, why: 'The paper that introduced the transformer, the design the later lessons build up to. It calls its model auto-regressive.' },
   { title: 'Qwen3-8B config.json', url: SOURCES.qwen3Config.url, why: 'The vocabulary size and the longest context used for the real-model sizes in this lesson.' },
 ];
 
@@ -142,7 +142,7 @@ export function quiz() {
     { q: 'Why did the sentence "the mat saw the dog ." get chance zero?',
       a: `The pair mat, saw never appears in the corpus (${s.smooth.rawUnseen} out of ${s.smooth.total}), and a product with one zero is zero. Adding one to every count gives it ${s.smooth.addUnseen}/${s.smooth.total + s.smooth.V} = ${f2(s.smooth.pUnseen)}, but takes chance from pairs that were seen: mat, "." falls from ${f2(s.smooth.pSeenRaw)} to ${f2(s.smooth.pSeenAdd)}.` },
     { q: 'Why can a table not be the model behind Qwen3-8B?',
-      a: `One word of context needs ${fmtInt(s.real.V)} × ${fmtInt(s.real.V)} = ${fmtInt(s.real.oneWord)} cells, two words need ${fmtInt(s.real.twoWord)}, and a context of ${fmtInt(s.real.ctx)} tokens has a number of possibilities with ${fmtInt(s.real.digits)} digits (our arithmetic from its config.json). No text is long enough to fill that, so the model must compute the chances instead of looking them up.` },
+      a: `One word of context needs ${fmtInt(s.real.V)} × ${fmtInt(s.real.V)} = ${fmtInt(s.real.oneWord)} cells, two words need ${fmtInt(s.real.twoWord)}, and a full context of ${fmtInt(s.real.ctx)} tokens has a number of possibilities with ${fmtInt(s.real.digits)} digits (our arithmetic from its config.json). No text can fill a table for a full context (our reading), so the model must compute the chances instead of looking them up.` },
     { q: 'What stays the same between our table and a real model?',
       a: `The loop: ${CMD.loop}. Only the part that produces the chances changes, from a lookup in a table to a neural network (our reading).` },
   ];

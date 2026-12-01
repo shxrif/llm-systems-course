@@ -147,6 +147,23 @@ const steps = [
     ], 'the rebuild costs skill'),
   },
   {
+    short: 'Baselines', chapter: 'concept', title: 'Beat the baseline: SAE, probe, difference-in-means',
+    body: [
+      `<p>An SAE is only worth its cost if it does a job better than something simpler. Two simple tools set the bar. A <b>linear probe</b> is a classifier that learns one direction in the layer to tell "concept present" from "absent". A <b>difference-in-means direction</b> is even plainer: average the activations on examples with the concept, average those without, and subtract. The paper describes it so: "${q('axDiff')}"</p>`,
+      `<p>Setup one, AxBench: instruction-tuned Gemma models, with the public GemmaScope SAEs against these baselines, on two jobs. <b>Detection</b> asks whether a concept is in the text (scored by AUROC, the chance that a text with the concept scores above one without). <b>Steering</b> adds a direction to the layer to push the output toward a concept. The authors report: "${q('axDetect')}" On steering, they find SAEs fall behind both a learned steering direction (the paper's ReFT method) and difference-in-means. Their probe works the same way: "${q('axProbe')}"</p>`,
+      `<p>Setup two, a team at Google DeepMind: spot harmful intent in user prompts, tested on data unlike the training data ("out of distribution"). Their summary: "${q('gdmNeg')}" Chat-tuned SAEs helped but not enough: "${q('gdmHalf')}" Their reason: "${q('gdmLoss')}"</p>`,
+      `<p>Our reading: this does not say SAE features are useless. Both setups reward a supervised method that is told the target. An SAE is trained without labels, so it may lose on tasks where you already know what to look for. Where it might still earn its place is finding things you did not know to ask for, and that needs its own test. Before you use an SAE for a job, run the probe and the difference-in-means direction on the same job and report all three.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Ask what a probe would score on the same task. If the SAE cannot beat it, say so.' },
+    changes: [['+', 'two plain baselines to beat']], metrics: chips('same task, three tools', 'probe, mean difference', 'SAEs often lost'),
+    scene: () => textCard('Three tools, one task', [
+      'SAE latent picked for the concept',
+      'linear probe: a learned direction',
+      'difference-in-means: subtract two averages',
+      'in both setups above, the plain tools did as well or better',
+    ], 'run the baselines first'),
+  },
+  {
     short: 'Checklist', chapter: 'result', title: 'What to check when someone hands you an SAE',
     body: [
       `<p>What it gives: a list of sparse arrows, found without labels, that rebuild a layer's activations. In the toy, at a moderate penalty, the three arrows came back with a match of ${f3(worst(s.good))} at worst. What it does not give: a guarantee that each latent is one clean feature, that sizes are right, that all latents are alive, or that the model uses what the label says.</p>`,

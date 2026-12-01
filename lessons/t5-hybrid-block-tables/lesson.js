@@ -53,10 +53,10 @@ const steps = [
     body: [
       `<p>The cache is one big pool cut into equal blocks. The doc: "${say('onePool')}" A block's physical size is its <b>page size</b>. The doc defines it as ${FORMULA.page}. (The code's own page-size field leaves out the layer count, as the doc notes.)</p>`,
       `<p>Why equal? The code states the assumption: "${say('samePage')}" and gives the reason: "${say('fragment')}" The doc puts it as: "${say('onePage')}"</p>`,
-      `<p>So the manager does not make blocks of different sizes for different layer types. It changes how many layers share one block. Take gpt-oss-20b, a real hybrid: ${o.plan.size} layers per group, ${BLOCK} tokens per block and ${fmtInt(o.perTokLayer)} bytes per token per layer (keys and values, ${OSS.kvHeads} heads of width ${OSS.headDim}, cache in BF16 by our assumption). One block of a group is ${fmtInt(o.page)} bytes, for full groups and window groups alike. Any freed block fits any group.</p>`,
+      `<p>So the manager never makes blocks of different sizes. It chooses how many layers share one block, so that every group's block has the same size. Layers with a much bigger per-request state need the other tool, a bigger block (the state-layer step below). Take gpt-oss-20b, a real hybrid: ${o.plan.size} layers per group, ${BLOCK} tokens per block and ${fmtInt(o.perTokLayer)} bytes per token per layer (keys and values, ${OSS.kvHeads} heads of width ${OSS.headDim}, cache in BF16 by our assumption). One block of a group is ${fmtInt(o.page)} bytes, for full groups and window groups alike. Any freed block fits any group.</p>`,
     ],
     callout: { kind: 'insight', text: 'Equal layer counts per group make every block the same size, so one pool serves every layer type.' },
-    changes: [['+', 'one page size for the whole pool']], metrics: chips('block size', `${fmtInt(o.page)} bytes per block`, 'any group can reuse it'),
+    changes: [['+', 'one page size for the whole pool']], metrics: chips('block size', `${fmtInt(o.page)} B per block`, "any group can reuse it"),
     scene: () => tableCard('gpt-oss-20b, one block', [['item', 14, 'start'], ['value', 406, 'end']], [
       ['layers in the group', String(o.plan.size)],
       ['tokens per block', String(BLOCK)],
@@ -67,7 +67,7 @@ const steps = [
   {
     short: 'Groups', chapter: 'concept', title: 'Groups: layers that share one block table',
     body: [
-      `<p>The layers are split into <b>KV cache groups</b>. The doc's rules: "${say('groupRule')}" and "${say('groupShare')}" Equal page size across groups is the step before.</p>`,
+      `<p>The layers are split into <b>KV cache groups</b>. The doc's rules: "${say('groupRule')}" and "${say('groupShare')}" (The equal page size is the previous step.)</p>`,
       `<p>The doc's toy model has ${TOY.full} full and ${TOY.sw} window layers, so one full to two window. That makes ${t.groups} groups of ${t.plan.size} layers. For a request of ${TOY.tokens} tokens, ${BLOCK} tokens per block and a window of ${TOY.window}, the doc says "${say('eleven')}". Our function gives the same ids, with the null block drawn as a dash: ${t.tables.map((r, i) => `group ${i}: ${ids(r)}`).join('; ')}. Our arithmetic: ${EXPR.toy} blocks, against ${t.naive} if every group kept every token, ${times(t.ratio)} more.</p>`,
       `<p>On the GPU the pool is cut into one buffer per layer position of a group, and each buffer is shared by one layer from each group. The doc: "${say('oneLogic')}" On the worker, each group has its own table: ${code('tableShape')}. And the code's own words: "${say('perGroupTable')}"</p>`,
     ],
@@ -81,7 +81,7 @@ const steps = [
     body: [
       `<p>A window layer cannot throw away its oldest blocks the moment it fills them; it has to keep the last window. The doc's rule: "${say('freeOutside')}"</p>`,
       `<p>The code counts the tokens that are no longer read: ${FORMULA.skipped}. Its own example: "${say('skipExample')}" Then ${code('skipBlocks')}, and "${say('nullBlock')}" So the table keeps its length and its positions; the freed entries just point at the shared null block. Our arithmetic for the toy: ${EXPR.skipped}, ${EXPR.freed}, so ${t.blocks[1]} of ${t.blocks[0]} blocks stay.</p>`,
-      `<p>Freed blocks can be handed to another request while a kernel still loads a tile that straddles the window start, so the worker also hides them: "${say('nullMask')}"</p>`,
+      `<p>Freed blocks can be handed to another request while a kernel still loads a tile that straddles the window start, so the worker also hides them. The code's reason is that masked-out NaN in such a tile spreads into the output. Its rule: "${say('nullMask')}"</p>`,
       `<p>The result: a full group grows with the context and a window group stops growing once the context passes the window. At ${fmtInt(LONG)} tokens the window group of the toy still holds ${t.blocks[1]} blocks.</p>`,
     ],
     callout: { kind: 'tip', text: 'A window group stops growing at about one window of blocks, however long the chat gets.' },
@@ -94,7 +94,7 @@ const steps = [
     body: [
       `<p>Our Qwen3-8B what-if has ${w.wFull} full layers and ${w.wLocal} local ones. The smaller count sets the group size, ${w.plan.size}, so there is ${w.plan.nFull} full group and ${w.plan.nSw} window groups, and ${fmtInt(w.blocks)} blocks of ${fmtInt(w.page)} bytes hold the ${fmtInt(LONG)}-token chat (${fmtGB(w.bytes)}). With every group full it would be ${fmtInt(w.naive)} blocks (${fmtGB(w.naiveBytes)}), ${times(w.ratio)} more. This matches the ${fmtGB(w.kv)} of the first step, as it should.</p>`,
       `<p>Real models are less tidy. The doc: "${say('gemmaCount')}" Splitting by the ratio would give many tiny groups, so the rule is: "${say('smallest')}" That gives ${g.plan.groups.length} groups of ${g.plan.size}, and the last one is: "${say('padding')}"</p>`,
-      `<p>Our arithmetic: ${g.padLayers} of ${g.slots} layer slots are padding (${pct(g.padShare)}). Counted in blocks at ${fmtInt(LONG)} tokens, with the window of ${fmtInt(s.gemmaWindow)} tokens from lesson 2.14, the padded part is about ${pct(g.padBlockShare)} of the cache, because window groups hold few blocks. The doc is frank about it: "${say('waste')}"</p>`,
+      `<p>Our arithmetic: ${g.padLayers} of ${g.slots} layer slots are padding (${pct(g.padShare)}). Counted in blocks at ${fmtInt(LONG)} tokens, with the window of ${fmtInt(s.gemmaWindow)} tokens from lesson 2.14, the padded part is about ${pct(g.padBlockShare)} of the cache, because window groups hold few blocks. The doc says so itself: "${say('waste')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'A padded group wastes the layer slots it does not use. The doc calls the fix imperfect.' },
     changes: [['+', 'padding layers fill the last group']], metrics: chips('the last group', `${g.padLayers} padding layers`, `${pct(g.padBlockShare)} of the cache`),
@@ -121,7 +121,7 @@ const steps = [
     short: 'Prefix hits', chapter: 'concept', title: 'Prefix caching, group by group',
     body: [
       `<p>Prefix caching (lesson 5.23) reuses the blocks of an earlier request that began with the same tokens. With groups, the block pool keys each cached block by its hash and its group. The doc: "${say('independent')}"</p>`,
-      `<p>A full group needs the whole prefix, so it scans from the left and stops at the first miss. A window group needs only the last window of the prefix, so it scans from the right: "${say('rightToLeft')}" In the code, in the same words: ${code('searchRtl')}. The doc's toy has a window of ${PT.window}, one token per block and a ${PT.prompt}-token prompt, with these tokens cached in the window group: ${PT.cached.join(', ')}. Hits of ${p.hits.join(', ')} tokens are possible; the scan goes from the right and stops at ${p.scan.hit} after ${p.scan.steps} checks. The longest hit is capped at ${p.maxLen}: "${say('lastToken')}"</p>`,
+      `<p>A full group needs the whole prefix, so it scans from the left and stops at the first miss. A window group needs only the last window of the prefix, so it scans from the right: "${say('rightToLeft')}" The code says it in the same words: ${code('searchRtl')} The doc's toy has a window of ${PT.window}, one token per block and a ${PT.prompt}-token prompt, with these tokens cached in the window group: ${PT.cached.join(', ')}. Hits of ${p.hits.join(', ')} tokens are possible; the scan goes from the right and stops at ${p.scan.hit} after ${p.scan.steps} checks. The longest hit is capped at ${p.maxLen}: "${say('lastToken')}"</p>`,
       `<p>The doc names the price: "${say('cons')}". For Mamba layers the state is saved only at block boundaries: "${say('mambaPrefix')}".</p>`,
     ],
     callout: { kind: 'insight', text: 'Full attention needs the whole prefix cached. A window layer needs only the last window, so it is searched from the right.' },
@@ -141,7 +141,7 @@ const steps = [
       `<p>Our random toy shows the cost of agreeing. ${fmtInt(SIM.runs)} random cache states, ${SIM.tokens}-token prompts, window ${SIM.window}, made-up odds (about one block in ${SIM.fullMod} missing from the full group, one in ${SIM.swMod} from the window group). The full group alone would reuse ${f2(m.meanFull)} tokens on average; the hybrid reuses ${f2(m.meanHybrid)}. The two-step scan agrees with a brute-force search in ${fmtInt(m.agree)} of ${fmtInt(m.runs)} states, and checks ${f2(m.meanSteps)} positions on average. The odds are invented, so the toy shows the shape, not a rate.</p>`,
     ],
     callout: { kind: 'warn', text: 'A hybrid model reuses only the shortest hit any group can serve. Test reuse with your own prompts.' },
-    changes: [['~', 'the hit is the shortest every group allows']], metrics: chips('the coordinator', `${f2(m.meanSteps)} checks, on average`, `${f2(m.meanHybrid)} tokens reused`),
+    changes: [['~', 'the hit is the shortest every group allows']], metrics: chips('the coordinator', `${f2(m.meanSteps)} checks on average`, `${f2(m.meanHybrid)} tokens reused`),
     scene: () => barsCard('Toy: tokens reused, average', [
       { label: 'full group alone', v: m.meanFull, text: f2(m.meanFull), color: COL.hit },
       { label: 'hybrid', v: m.meanHybrid, text: f2(m.meanHybrid), color: COL.mixed },

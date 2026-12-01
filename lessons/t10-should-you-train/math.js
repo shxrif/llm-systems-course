@@ -12,7 +12,7 @@ const PB = 't2-choosing-evals-you/smol-training-playbook.txt', EM = 't2-choosing
 // ---- quotes: [text, path under sources/] ----------------------------------------------------------------------------------
 export const Q = {
   gpus: ['We have 100 H100s for three months. Let’s train a model!', PB],
-  nobody: ['sits unused because nobody ever asked', PB],
+  nobody: ['sits unused because nobody ever asked why.', PB],
   shouldWe: ['Should we even be training this model?', PB],
   waste: ['Without clear answers, you may waste months of compute and engineering time building something the world already has, or worse, something nobody needs.', PB],
   firstFind: ['you should essentially first find out if there’s an existing model that you can either prompt or fine-tune to do the job', PB],
@@ -25,7 +25,8 @@ export const Q = {
   midTraining: ['At this point, LLM trainers start to miraculously call it mid-training instead of post-training.', PB],
   evalsFirst: ['The very first step in post-training—just like in pretraining—is to decide on the right set of evals.', PB],
   worksWell: ['aiming for a model that “works well” is a better goal than chasing abstract benchmarks', PB],
-  qwenTokens: ['with a total of 36 trillion tokens', QP],
+  qwenTokens: ['All Qwen3 models are trained on a large and diverse dataset consisting of 119 languages and dialects, with a total of 36 trillion tokens.', QP],
+  immense: ['Even if the post-training budget needed to meet your requirements is immense, it might still be cheaper than starting from scratch.', PB],
   h100Bf16: Q310.h100Bf16, h100Star: Q310.h100Star, l3Mfu: Q310.l3Mfu,
   seBern: ['\\mathrm{SE}_{\\rm Bernoulli}=\\sqrt{\\bar{s}(1-\\bar{s})/n}', EM],
   ci95: ['A 95% confidence interval may be computed from such a table as', EM],
@@ -48,7 +49,7 @@ export const PLAY = { gpus: 100, days: 90 };                    // the playbook'
 export const QTOK = 36e12;                                      // Qwen3 paper: tokens every Qwen3 model was trained on
 export const FT = { tokens: 1e9, util: ASSUME.careful };       // our pick for a fine-tune; utilisation inside Llama 3's reported 38-43 percent
 export const BAR = { bar: 0.85, base: 0.78 };                   // our made-up job: success bar and what the prompted open model scored
-export const EV = { p: 0.80, n: 100, z: 1.96, half2: 0.02, runs: 2000, seed: 7, gapQ: 5, bigN: 0 };   // bigN is filled below
+export const EV = { p: 0.80, n: 100, z: 1.96, conf: 0.95, half2: 0.02, runs: 2000, seed: 7, gapQ: 5, bigN: 0 };   // bigN is filled below
 export const RNG = { mul: 48271, mod: 2147483647 };             // Park-Miller, the same in the Python cell
 export const DAY_S = 86400, MONTH_D = 30;
 
@@ -93,7 +94,7 @@ export function story() {
     N, F, peakT: peak / 1e12, rate, rateT: rate / 1e12, budgetTok, budgetShare: budgetTok / QTOK,
     scratch: { flops: F * QTOK, days: scratchDays, months: scratchDays / MONTH_D, ratio: scratchDays / PLAY.days },
     ft: { flops: ftFlops, min: ftMin, ratio: QTOK / FT.tokens, share: FT.tokens / QTOK },
-    ev: { se: se(EV.p, EV.n), half: half(EV.p, EV.n), halfPts: half(EV.p, EV.n) * 100, nFor2: EV.bigN, diffSe: Math.sqrt(2) * se(EV.p, EV.n), gapPts: (EV.gapQ / EV.n) * 100 },
+    ev: { se: se(EV.p, EV.n), half: half(EV.p, EV.n), halfPts: half(EV.p, EV.n) * 100, nFor2: EV.bigN, bigHalfPts: half(EV.p, EV.bigN) * 100, diffSe: Math.sqrt(2) * se(EV.p, EV.n), gapPts: (EV.gapQ / EV.n) * 100 },
     sim: { ...sm, betterShare: sm.better / EV.runs, eitherShare: sm.either / EV.runs },
     v1, v2,
   };
@@ -119,7 +120,7 @@ export const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
 export const f1 = (x) => x.toFixed(1);
 export const f2 = (x) => x.toFixed(2);
 export const times = (x, d = 1) => `${x.toFixed(d)}×`;
-export const trillion = (x) => `${(x / 1e12).toFixed(2)} trillion`;
+export const trillion = (x) => `${Number.isInteger(x / 1e12) ? x / 1e12 : (x / 1e12).toFixed(2)} trillion`;
 export const pts = (x) => `${(x * 100).toFixed(1)} points`;
 
 export const FORMULA = {
@@ -161,11 +162,11 @@ export function quiz() {
       a: `No. The playbook asks why before how, and its first test is a few days of work on an existing open model: prompts, tools, post-training. If that reaches the goal, nothing needs training. Free hardware is a means, not a goal.` },
     { q: `Why can ${PLAY.gpus} H100 cards not repeat Qwen3-8B's pre-training in ${PLAY.days} days?`,
       a: `Our arithmetic: ${FORMULA.flops} with N = ${fmtInt(s.N)} and D = ${trillion(QTOK)} tokens, at ${pct(FT.util)} of the card's dense peak, takes about ${s.scratch.days.toFixed(0)} days, ${times(s.scratch.ratio)} the budget. The budget covers ${trillion(s.budgetTok)} tokens, ${pct(s.budgetShare)} of the run.` },
-    { q: 'Two models are exactly equally good and each answers the same number of questions. Can one still look clearly better?',
+    { q: 'Two models are exactly equally good and take the same questions. Can one still look clearly better?',
       a: `Yes. In our seeded toy (${fmtInt(EV.runs)} pairs, ${EV.n} questions each, same true score), one model finished ${EV.gapQ} questions or more ahead in ${fmtInt(s.sim.better)} pairs, and one of the two was ahead by that much in ${fmtInt(s.sim.either)}. The widest gap was ${s.sim.widest} questions.` },
     { q: `How many questions do you need to know a score near ${f2(EV.p)} to within ${pts(EV.half2)} either way?`,
       a: `${EXPR.need} = ${fmtInt(s.ev.nFor2)} (our arithmetic: Miller's interval, solved for the number of questions). With ${EV.n} questions the half-width is ${f1(s.ev.halfPts)} points.` },
     { q: `A prompted open model scores ${f2(BAR.base)} on ${EV.n} questions and the bar is ${f2(BAR.bar)}. Can you decide to train?`,
-      a: `Not yet: the interval runs from ${f2(s.v1.lo)} to ${f2(s.v1.hi)} and the bar sits inside it. On ${fmtInt(EV.bigN)} questions the same score gives ${f2(s.v2.lo)} to ${f2(s.v2.hi)}, below the bar, and the case for the next rung becomes real. This is our reading of the rule, not a published one.` },
+      a: `Not yet: the interval runs from ${f2(s.v1.lo)} to ${f2(s.v1.hi)} and the bar sits inside it. On ${fmtInt(EV.bigN)} questions the same score gives ${f2(s.v2.lo)} to ${f2(s.v2.hi)}, entirely below the bar, and the case for the next rung becomes real. This is our reading of the rule, not a published one.` },
   ];
 }

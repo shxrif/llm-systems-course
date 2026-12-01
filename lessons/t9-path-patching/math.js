@@ -141,6 +141,7 @@ export const Q = {
   ioiNM: ['patching 9.6, 9.9, and 10.0 causes a large drop', IO],
   ioiNeg: ['while 10.7 and 11.10 cause a large increase', IO],
   ioiBackup: ['Backup Name Mover Heads do not normally move the IO token to the output, but take on this role if the regular Name Mover Heads are knocked out.', IO],
+  lnBefore: ['there is a layer norm before the final unembedding matrix', IO],
   ioi26: ['Our explanation encompasses 26 attention heads grouped into 7 main classes', IO],
   gdFirst: ['Path patching was first introduced in Wang et al. (2022)', GD],
   gdLocal: ['Localization is the problem of finding which parts of the network matter for a chosen behavior; it does not consider what computations they perform.', GD],
@@ -195,10 +196,10 @@ export function quiz() {
     { q: 'Head b changes when the input changes, yet the path from the sender to head b has zero effect. How can both be true?',
       a: 'Head b reads the input slot directly and reads nothing from the sender slot. It depends on the input, but not through the sender, so patching the sender into head b changes nothing.' },
     { q: `The routes into head c give ${fmtInt(c.s)} (from the sender) and ${fmtInt(c.a)} (from head a), and ${fmtInt(c.both)} together. Why not ${fmtInt(c.sum)}?`,
-      a: `Head c clips at zero (a ReLU). Either route alone already pushes it near the floor, so the second route has little left to remove. Effects through different routes add only when nothing between them is nonlinear (our reading).` },
-    { q: `The authors of the original paper write: ${say('ioiNM')}, ${say('ioiNeg')}. What does a rise mean?`,
+      a: `Head c clips at zero (a ReLU). C starts above the floor: the route from the sender alone takes it to the floor and the route from head a alone takes it close, so together they cannot remove more than C had. Effects through different routes add only when nothing between them is nonlinear (our reading).` },
+    { q: `The authors of the original paper write: "${say('ioiNM')}", "${say('ioiNeg')}". What does a rise mean?`,
       a: 'Those heads write against the correct answer: when their write is swapped for the new run\'s, the score goes up, so their own effect was negative.' },
-    { q: `Our toy has ${fmtInt(s.nodes)} heads and a score. In Qwen3-8B the same count of edges is ${fmtInt(s.scale.q.edges)}. Why do people not test them all?`,
+    { q: `Our toy has ${fmtInt(s.nodes)} heads and a score. In Qwen3-8B the number of sender-to-input edges is ${fmtInt(s.scale.q.edges)}. Why do people not test them all?`,
       a: `Our arithmetic: ${EXPR.qwen}. They trace backwards from the logits instead, testing only the senders of the heads already found.` },
   ];
 }

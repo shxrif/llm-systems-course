@@ -19,7 +19,7 @@ const steps = [
     body: [
       `<p>You find a handful of attention heads that seem to explain a behaviour. A <b>circuit claim</b> says: these parts, and only these, produce it. The first thing most people try is to switch off everything else and see what is left. In our toy (a small made-up model, described two steps on) the six parts we claim give ${p2(t.fc)} against ${p2(t.fm)} for the full model, which is ${pct(t.faithDisc.share)} of it.</p>`,
       `<p>The real case looks the same. Wang and colleagues explained how GPT-2 small finishes sentences like "${say('example')}" with a circuit of ${P.heads} heads, and that circuit reaches ${P.perf}% of the full model's score (our arithmetic from their numbers, below).</p>`,
-      `<p>A high share feels like proof. It is one test of three. The paper's own summary: "${say('three')}" Our reading of this lesson: each criterion can fail while the others pass.</p>`,
+      `<p>A high share feels like proof. It is one test of three. The paper's own summary: "${say('three')}" Our reading, shown by the toy later: each criterion can fail while the others pass.</p>`,
     ],
     callout: { kind: 'insight', text: 'Keeping most of the output answers one question. It does not say the circuit has every part, or that every part is needed.' },
     changes: [['+', 'a claim to test']], metrics: chips('on a claimed circuit', 'three tests', `${pct(t.faithDisc.share)} so far`),
@@ -82,7 +82,7 @@ const steps = [
     body: [
       `<p><b>Faithfulness</b> compares the circuit with the whole model. The paper: it "${say('faithAsk')}", measured as ${raw(FORMULA.faith)}. For the IOI circuit the gap is ${p2(P.gap)} out of ${p2(P.fm)}, about ${P.gapShare}% of it, so the circuit gets ${P.perf}% (our arithmetic: ${p1(s.gapPct)}% rounded).</p>`,
       `<p>Our toy: the gap is ${p2(t.faithDisc.gap)} out of ${p2(t.fm)}, ${p1(s.toyGapPct)}%, so the circuit reaches ${pct(t.faithDisc.share)}. The missing part is the rest, which writes outside our claim.</p>`,
-      `<p>The test is weak on its own. The whole model passes it with a gap of ${p2(t.whole.gap)}, by definition. The paper adds: "${say('notEnough')}" It also built a naive circuit, and "${say('naive')}"</p>`,
+      `<p>The test is weak on its own. The whole model passes it with a gap of ${p2(t.whole.gap)}, by definition. The paper adds: "${say('notEnough')}" It also built a baseline, in its words "${say('naiveDef')}" (so no backups). On the paper's setup (GPT-2 small, its IOI prompts): "${say('naive')}" Our reading: the faithfulness score is the gap, so this naive circuit passes the first test about as well as the full one, yet is incomplete.</p>`,
     ],
     callout: { kind: 'insight', text: 'Faithfulness is easy to pass. Treat it as the entry ticket, not the verdict.' },
     changes: [['+', `gap ${p2(P.gap)} of ${p2(P.fm)} in the paper`]], metrics: chips('circuit against model', 'knock out all outside', `${pct(t.faithDisc.share)} in our toy`),
@@ -141,7 +141,7 @@ const steps = [
     short: 'New prompts', chapter: 'concept', title: 'The claim is about the prompts you tested',
     body: [
       `<p>All of the above used one prompt set. Our toy has a second template where another route carries more: movers write ${p1(TOY.shiftMover)} each and the rest writes ${p1(TOY.shiftRest)} (our choice, to make the point). The circuit alone now gives ${p2(t.faithShift.fc)} against ${p2(t.faithShift.fm)}, ${pct(t.faithShift.share)} of the full model, down from ${pct(t.faithDisc.share)}: a loss of ${p1(s.shiftLoss)} points.</p>`,
-      `<p>The paper tests a new kind of passage too. Its adversarial prompts repeat the IO name: "John and Mary went to the store. Mary had a good day. John gave a bottle of milk to". The table row reads "${say('advRow')}": the full model's logit difference falls to ${p2(P.adv.ld)} and it prefers S in ${p1(P.adv.sOver)}% of prompts.</p>`,
+      `<p>The paper tests a new kind of passage too. Its adversarial prompts repeat the IO name: "${say('advExample')}". In the paper's table (GPT-2 small, full model, no circuit), the standard prompts give a logit difference of ${p2(P.adv.stdLd)}; the text elsewhere says ${p2(P.fm)}. The adversarial row reads "${say('advRow')}": logit difference ${p2(P.adv.ld)}, probability of IO ${p2(P.adv.ioProb)}, and S scores above IO in ${p1(P.adv.sOver)}% of prompts.</p>`,
       `<p>Take care what that shows. It is the full model failing on a new template, not a circuit-only score. The paper adds "${say('advLimit')}" Our reading: new prompts are the test that can break a circuit, and it needs a circuit-only score on them.</p>`,
     ],
     callout: { kind: 'warn', text: 'Run the three tests on prompts you did not use to find the circuit, and on at least one different template.' },

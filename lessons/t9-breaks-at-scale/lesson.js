@@ -46,7 +46,7 @@ const steps = [
     body: [
       `<p>Activation patching (lesson 9.14) copies one part's value from a clean run into a run on a changed prompt and measures the output. Doing that for every head means one run per head, per prompt. The Kramár paper says it directly: "${say('sweepCost')}"</p>`,
       `<p>Our arithmetic with the paper's prompt count: ${raw(FORMULA.sweep)}. For ${CHIN.name}: ${EXPR.chinSweep}. For ${QWEN.name}: ${fmtInt(qn.sweep)}. For ${GPT2.name}: ${fmtInt(g.sweep)}. These count heads only, one patch each, and leave out MLPs, positions and the clean runs. The same paper says it can get far worse: "${say('millions')}"</p>`,
-      `<p>There is a cheaper first look. Direct effect means how much one part pushes the final scores on its own. The Chinchilla study notes that the final scores are a sum of the parts, so one forward pass collects every part's direct push for a prompt: ${fmtInt(PASSES.direct)} passes for ${fmtInt(LIEB.prompts)} prompts, against ${fmtInt(ch.sweep)}. The price is what it leaves out, which later steps return to.</p>`,
+      `<p>There is a cheaper first look. Direct effect means how much one part pushes the final scores on its own. Our reading, from the study's note that each part's input is a sum of the outputs before it: the final scores are a sum of the parts (up to a scaling step), so one forward pass collects every part's direct push for a prompt. For the same prompt set: ${fmtInt(PASSES.direct)} passes for ${fmtInt(LIEB.prompts)} prompts, against ${fmtInt(ch.sweep)}. The price is what it leaves out, which later steps return to.</p>`,
     ],
     callout: { kind: 'warn', text: 'A patching sweep costs one run per part per prompt, so cost grows with the number of heads.' },
     changes: [['+', `${CHIN.name} sweep: ${fmtInt(ch.sweep)} patches`]], metrics: chips(`${fmtInt(ch.sweep)} patches`, `${fmtInt(PASSES.direct)} for direct`, 'a cheap first look'),
@@ -56,7 +56,7 @@ const steps = [
     short: 'A shortcut', chapter: 'concept', title: 'A cheap approximation, and what it misses',
     body: [
       `<p>Attribution patching replaces the many patched runs with a gradient (the slope of the output with respect to each part), computed in one backward pass. The edge version is described as "${say('twoPasses')}" for every edge in the graph.</p>`,
-      `<p>It is an approximation, and the papers measure how rough. The AtP* authors "${say('falseNeg')}". The edge paper tested the approximation on its docstring task and says why: "${say('docstring')}" Its finding: "${say('weakCorr')}"</p>`,
+      `<p>It is an approximation, and the papers measure how rough. The AtP* authors "${say('falseNeg')}". The edge paper checked the approximation on one small-model task, a docstring task: "${say('docstring')}" Its finding there: "${say('weakCorr')}"</p>`,
       `<p>Our reading: use the cheap score to build a shortlist, never as the final answer. A part the cheap score ranks low may still matter (a false negative), and a score that disagrees with real patching in a small model gives no reason to trust it more in a large one. Confirm the shortlist with real patching (lesson 9.14).</p>`,
     ],
     callout: { kind: 'tip', text: 'Screen with the cheap score, then confirm the shortlist with real patching.' },
@@ -88,7 +88,7 @@ const steps = [
   {
     short: 'Needs scale', chapter: 'concept', title: 'Some tasks exist only in the large model',
     body: [
-      `<p>Why not study the behaviour in a smaller model? Because the behaviour may not be there. The Chinchilla paper picked this task partly for that reason: "${say('emerges')}" The paper's accuracy table gives five-shot MMLU accuracy for three sizes, scored by the answer's letter or by its text: "${say('tableRow')}" and "${say('onlyBig')}"</p>`,
+      `<p>Why not study the behaviour in a smaller model? Because the behaviour may not be there. The Chinchilla paper picked this task partly for that reason: "${say('emerges')}" Its own footnote adds a caveat: "${say('rareNote')}" The paper's accuracy table gives five-shot MMLU accuracy for three sizes, scored by the answer's letter or by its text: "${say('tableRow')}" and "${say('onlyBig')}"</p>`,
       `<p>Read the letter column: ${fmtInt(MMLU[1].label)} per cent at the middle size, ${fmtInt(MMLU[2].label)} at the largest, a jump of ${fmtInt(s.mmluJump)} points (our arithmetic). The middle model does better when scored by the answer text (${fmtInt(MMLU[1].text)}) than by the letter (${fmtInt(MMLU[1].label)}). The authors read this as: "${say('lacks')}"</p>`,
       `<p>The consequence for circuit hunting: you cannot always practise on a small copy. The ability you want to explain may need the size where the search is dearest.</p>`,
     ],

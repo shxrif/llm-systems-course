@@ -220,7 +220,7 @@ export function quiz() {
     { q: 'In our toy, knocking out all three movers changes the logit difference only a little. Does that show the movers do not matter?',
       a: `No. The backup heads take over: the toy's logit difference goes from ${f2(s.base)} to ${f2(s.noMov.F)}, a drop of ${pct(s.noMov.pct)}. Knock out the movers and the backups together and it falls to ${f2(s.noBoth.F)}. The paper saw the same pattern in GPT-2 small: "${say('backup')}"` },
     { q: 'What did the naive circuit in our toy get right, and what did it miss?',
-      a: `It was faithful: its gap to the whole toy is ${f2(s.faith.N.gap)}, ${pct(s.faith.N.pct)} of the toy's logit difference. It was not complete: remove the movers from both, and the whole toy still scores ${f2(s.compl.withoutK.M)} while the naive circuit falls to nothing, a gap of ${f2(s.compl.N)}. Our arithmetic on our own toy.` },
+      a: `It was faithful: its gap to the whole toy is ${f2(s.faith.N.gap)}, ${pct(s.faith.N.pct)} of the toy's logit difference. It was not complete: remove the movers from both, and the whole toy still scores ${f2(s.compl.withoutK.M)} while the naive circuit with the movers removed writes nothing, so the two differ by ${f2(s.compl.N)}. Our arithmetic on our own toy.` },
     { q: 'What does the minimality check catch that the other two do not?',
       a: `A head that is in the circuit but does no work. In the toy, adding one of the four idle heads gives it a best score of ${f2(s.minim.free)}, ${pct(s.minim.freePct, 1)} of the logit difference, while every real head scores at least ${pct(s.minim.low.pct, 1)}.` },
     { q: `The paper's circuit has ${P_.nHeads} heads out of ${EXPR.gpt2}. Is that a small circuit?`,

@@ -19,9 +19,9 @@ const steps = [
     short: 'The ask', chapter: 'problem', title: 'What do you need to start?',
     body: [
       `<p>Very little. This course is a web page, and its code cells run Python inside that page. You install nothing, and you do not need a GPU (the graphics chip that runs large models).</p>`,
-      `<p>Our reading of the page's loader, which is our own code: the first time you press ${raw(CMD.run)}, the page downloads Python from a public file server. After that the cell runs on your own computer, inside the browser. So the first run needs an internet connection.</p>`,
+      `<p>Our reading of the page's loader, which is our own code: the first time you press ${raw(CMD.run)}, the page downloads Pyodide (the browser version of Python, explained next) from the jsDelivr file server. After that the cell runs on your own computer, inside the browser. So the first run needs an internet connection.</p>`,
       `<p>The GPU numbers in later tracks are not runs of ours. Each one is either published (with the model, the hardware, the engine and the batch size named beside it) or our arithmetic from a datasheet or a paper. This lesson ran nothing on a GPU either.</p>`,
-      `<p>Three questions get answered here: how the code cells work, how big a model is in memory (our running example is Qwen3-8B), and what the common words mean.</p>`,
+      `<p>This lesson covers how the code cells work, how many bytes a model takes in memory (our running example is Qwen3-8B), and the words the later lessons use without stopping to explain.</p>`,
     ],
     callout: { kind: 'insight', text: 'A browser is the whole kit. Anything that needs a GPU is arithmetic or a cited measurement.' },
     changes: [['+', 'no install, no GPU']], metrics: chips('your browser', 'no install', 'Python runs'),
@@ -58,7 +58,7 @@ const steps = [
     body: [
       `<p>Some demos need random-looking numbers. A computer makes them by a fixed rule from a starting number called the <b>seed</b>. The same seed gives the same list, every time, on every machine. This course uses one rule everywhere: ${raw(FORMULA.park)}. The multiplier and modulus are the ones the Park-Miller generator uses; the Wikipedia page on this family quotes its authors: they "${say('lehmer')}".</p>`,
       `<p>Seed ${RNG.seed} gives ${list(s.a)}. Run it again and you get the same ${DEMO.n} numbers. Seed ${RNG.otherSeed} gives a different list: ${s.differ} of the ${DEMO.n} numbers differ.</p>`,
-      `<p>To roll a die, take the number modulo ${DEMO.sides} and add one: ${raw(FORMULA.die)}. The first ${DEMO.rolls} rolls from seed ${RNG.seed} are ${s.rolls.join(', ')}. This is good enough to teach with and not good enough to protect a password.</p>`,
+      `<p>To roll a die, take the number modulo ${DEMO.sides} and add one: ${raw(FORMULA.die)}. The first ${DEMO.rolls} rolls from seed ${RNG.seed} are ${s.rolls.join(', ')}. Our reading: a rule this simple is fine for a demo and is not a source of secrets such as passwords.</p>`,
       `<p>The page's JavaScript and the Python cell use the same recipe, so a number printed in the text matches your cell to the last digit.</p>`,
     ],
     callout: { kind: 'insight', text: 'A seed is a promise: same start, same list. That is why the text can match your cell exactly.' },
@@ -82,11 +82,11 @@ const steps = [
     body: [
       `<p>Our running example is Qwen3-8B. Its config says ${raw(say('dtype'))}, so each number takes two bytes (that is BF16, lesson 0.7). Its weights index says ${raw(say('total'))}. Our arithmetic: ${EXPR.params} = ${fmtInt(s.params)} numbers.</p>`,
       `<p>Units matter. A <b>GB</b> here is ${raw(FORMULA.gb)}; a <b>GiB</b> is ${raw(FORMULA.gib)}. The same bytes make ${fmtGB(M.gb)} and ${fmtGiB(M.gib)}. Always check which one a source means.</p>`,
-      `<p>NVIDIA's H100 page has the row ${raw(say('h100Mem'))}: the first value is the H100 SXM card, the second the H100 NVL card. For the SXM card the weights take ${pct(M.shareDec)} of ${H100.memoryGB} GB. The page does not say which unit it means; if it meant GiB the share would be ${pct(M.shareBin)}. The rest of the memory holds the cache and working space.</p>`,
+      `<p>NVIDIA's H100 page has the row ${raw(say('h100Mem'))}: our reading of the page's column order is that the first value is the H100 SXM card and the second the H100 NVL card. For the SXM card the weights take ${pct(M.shareDec)} of ${H100.memoryGB} GB. The page does not say which unit it means; if it meant GiB the share would be ${pct(M.shareBin)}. The rest of the memory holds the cache and working space.</p>`,
       `<p>A laptop with ${LAPTOP_GB} GB (a size we picked, not a particular machine) cannot hold the BF16 weights alone: they are ${fmtGB(M.laptopOver)} too big. Stored in eight bits instead (lesson 0.7) they would take ${fmtGB(M.fp8gb)}.</p>`,
     ],
     callout: { kind: 'tip', text: 'The weights are the floor of the memory bill, not the whole bill.' },
-    changes: [['+', FORMULA.bytes]], metrics: chips('Qwen3-8B weights', fmtGB(M.gb), `${pct(M.shareDec)} of an H100`),
+    changes: [['+', FORMULA.bytes]], metrics: chips('Qwen3-8B weights', fmtGB(M.gb), `${pct(M.shareDec)} of ${H100.memoryGB} GB`),
     scene: () => barsCard('Memory in GB', [
       { label: 'weights, BF16', v: M.gb, text: fmtGB(M.gb), color: COL.changed },
       { label: 'laptop example', v: LAPTOP_GB, text: fmtGB(LAPTOP_GB), color: COL.mixed },
@@ -102,7 +102,7 @@ const steps = [
       `<p>A <b>checkpoint</b> is the set of saved files of a trained model: the weights and the config. <b>BF16</b> is a way to store one number in two bytes (lesson 0.7).</p>`,
     ],
     callout: { kind: 'insight', text: 'Qwen3-8B is just numbers: a table of parameters, a vocabulary and a stack of repeated layers.' },
-    changes: [['+', 'parameter, token, vocabulary, layer, checkpoint']], metrics: chips('Qwen3-8B', `${QW.layers} layers`, `${fmtInt(QW.vocab)} tokens`),
+    changes: [['+', 'parameter, token, vocabulary, layer, checkpoint']], metrics: chips('Qwen3-8B', `${QW.layers} layers`, `${fmtInt(QW.vocab)} entries`),
     scene: () => tableCard('Qwen3-8B in numbers', [['what', 14, 'start'], ['value', 406, 'end']], [
       ['parameters', fmtInt(s.params)],
       ['vocabulary', fmtInt(QW.vocab)],
@@ -113,7 +113,7 @@ const steps = [
   {
     short: 'Use words', chapter: 'concept', title: 'Words about using the model',
     body: [
-      `<p><b>Training</b> changes the weights so the model's guesses get better. The glossary describes a pretrained model as one that learned by "${say('nextWord')}". <b>Inference</b> is using the model afterwards: "${say('inference')}"</p>`,
+      `<p><b>Training</b> changes the weights so the model's guesses get better. The glossary says a pretrained model is trained on data first, and that pretraining methods use a goal which "can be ${say('nextWord')}". <b>Inference</b> is using the model afterwards: "${say('inference')}"</p>`,
       `<p>In inference, the model takes in a <b>prompt</b> (the tokens you give it) and then writes one new token at a time. A <b>batch</b> is several requests handled together.</p>`,
       `<p>Two words measure speed. <b>Latency</b> is how long one request waits: ${raw(FORMULA.latency)}. <b>Throughput</b> is how much the engine produces: ${raw(FORMULA.tput)}. With round numbers of ours, ${TOY.tokens} tokens at ${TOY.ms} ms each, latency is ${sec(s.latencyS)} and throughput is ${s.tps.toFixed(1)} tokens per second for that request.</p>`,
       `<p>Now run ${TOY.batch} such requests together. If a step still took ${TOY.ms} ms, the engine would make ${fmtInt(s.tpsBatch)} tokens per second while each request waits the same ${sec(s.latencyS)}. Real steps get slower as the batch grows, so this is an upper bound; our arithmetic, not a measurement.</p>`,
@@ -132,10 +132,10 @@ const steps = [
     body: [
       `<p>A <b>FLOP</b> is one floating-point operation, such as adding or multiplying two decimal numbers. The count of them measures the work a model does (lesson 0.2 counts the work of a matrix multiply).</p>`,
       `<p>A GPU has <b>memory</b> (how many bytes it can hold) and <b>memory bandwidth</b> (how many bytes per second it can move from memory to the chip). The H100 page says ${raw(say('h100Bw'))}; our reading is that the first value belongs to the H100 SXM card.</p>`,
-      `<p>Here is a sum worth knowing early. A dense model such as Qwen3-8B reads about all of its weights for every new token (our reading, for a single request). Our arithmetic: ${raw(FORMULA.sweep)} = ${fmtGB(M.gb)} ÷ ${H100.bandwidthTBs} TB/s = ${ms2(s.sweepMs)}. So on that card one token cannot come faster than about that. Track 5 builds a fuller floor model with the terms this sum leaves out.</p>`,
+      `<p>A dense model such as Qwen3-8B reads about all of its weights for every new token (our reading, for a single request). Our arithmetic: ${raw(FORMULA.sweep)} = ${fmtGB(M.gb)} ÷ ${H100.bandwidthTBs} TB/s = ${ms2(s.sweepMs)}. So with this setup (one request, weights read once per token, one H100 SXM) a token cannot come faster than about that time. Track 5 builds a fuller floor model with the terms this sum leaves out.</p>`,
       `<p>The <b>KV cache</b> is memory the engine keeps for each running request so earlier tokens are not recomputed at every step (lesson 5.7 sizes it).</p>`,
     ],
-    callout: { kind: 'warn', text: 'That sum is a floor from one division, not a measured speed. Real speeds are at or above it.' },
+    callout: { kind: 'warn', text: 'That sum is a floor from one division, not a measured speed. The real time per token is at or above it.' },
     changes: [['+', FORMULA.sweep]], metrics: chips('one H100 SXM', ms2(s.sweepMs), 'a floor, not a speed'),
     scene: () => tableCard('One division', [['what', 14, 'start'], ['value', 406, 'end']], [
       ['weights', fmtGB(M.gb)],

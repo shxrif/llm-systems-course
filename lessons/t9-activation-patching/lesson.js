@@ -49,8 +49,8 @@ const steps = [
     short: 'The pair', chapter: 'concept', title: 'The two prompts decide what you find',
     body: [
       `<p>A patching result is about the difference between your two prompts and nothing else. Heimersheim and Nanda put it this way: "${say('sensitivity')}". So you choose the pair for the question you have. They use the sentence "John and Mary went to the store. John gave a bottle of milk to", where the model should say Mary (the indirect object, the person who receives the milk).</p>`,
-      `<p>Swap one name and the pair shows where the model keeps name values. Swap which name is the receiver and it shows the value and the position of the receiver. Change every name and it covers all the components the task uses. Their advice for a first search: "${say('narrow')}".</p>`,
-      `<p>There are two ways to make the corrupted prompt. <b>Symmetric token replacement</b> (STR) swaps the key words for similar ones of equal length. <b>Gaussian noise</b> (GN) adds random noise to the embeddings, the number vectors that stand for the key words. Zhang and Nanda write: "${say('gn')}" and "${say('str')}".</p>`,
+      `<p>Swap one name and the pair shows where the model keeps name values. Swap which name is the receiver and it shows the value and the position of the receiver. Replace all the names and, the paper says, it helps find and confirm all the relevant components. Their advice for a first search: "${say('narrow')}".</p>`,
+      `<p>There are two ways to make the corrupted prompt. <b>Symmetric token replacement</b> (STR) swaps the key words for related ones (the paper's example is The Eiffel Tower to The Colosseum). <b>Gaussian noise</b> (GN) adds a large amount of random noise to the embeddings, the number vectors that stand for the key words. Zhang and Nanda write: "${say('gn')}" and "${say('str')}".</p>`,
     ],
     callout: { kind: 'warn', text: 'Say in words what the pair changes and what it leaves alone; the result is only about that difference.' },
     changes: [['~', 'the pair sets the question']], metrics: chips('two prompts', 'one change each', 'a narrow question'),
@@ -63,7 +63,7 @@ const steps = [
   {
     short: 'The score', chapter: 'concept', title: 'Turn the output into one number',
     body: [
-      `<p>The output of a language model is a score for every possible next word, called a <b>logit</b> (before the scores are turned into probabilities). The usual metric is the <b>logit difference</b>: the score of the right answer minus the score of the wrong one. Heimersheim and Nanda: "${say('logitDiff')}"</p>`,
+      `<p>The output of a language model is a score for every possible next word, called a <b>logit</b> (before the scores are turned into probabilities). A common metric, and the one these papers favour, is the <b>logit difference</b>: the score of the right answer minus the score of the wrong one. Heimersheim and Nanda: "${say('logitDiff')}"</p>`,
       `<p>To compare patches, divide by the gap between the two baselines. For denoising the score is ${raw(EXPR.score)}. Zhang and Nanda describe the same scale: "${say('normal')}". The gate we build below makes this concrete. The clean run has a logit difference of ${g.and.clean} and the corrupted run ${g.and.corrupt}, on a scale we chose (${raw(EXPR.gateMap)}). A patch that changes nothing scores ${sc(g.and.den.a)}; one that brings the output to the clean value scores ${sc(g.and.den.c)}.</p>`,
       `<p>For noising (copy corrupted values into the clean run) the same idea is turned round: ${raw(EXPR.scoreNoise)}, the share of the behaviour that breaks.</p>`,
     ],
@@ -127,7 +127,7 @@ const steps = [
     body: [
       `<p>The paper's exploratory mode is: "${say('exploratory')}" We did the smallest version. Our metric is ${raw(EXPR.netLD)} on the network from lesson 9.2, for the clean input ${raw(EXPR.cleanIn)} and the corrupted input ${raw(EXPR.corruptIn)}. The baselines are ${w.clean} and ${w.corrupt}: a gap of ${w.gap} (${raw(EXPR.gapSum)}). We patched each of the ${SWEEP.layers.length} layers' ${s.width} outputs one at a time, in both directions.</p>`,
       `<p>The scores are not a tidy scale from none to full. ${w.over} of ${w.rows.length} neurons scored above ${sc(g.and.den.c)} in at least one direction, ${w.under} scored below ${sc(g.and.den.a)}, and ${w.zero} did nothing. The largest was l1[${w.hi.idx}] at ${sc(w.hi.den)}, the smallest l1[${w.lo.idx}] at ${sc(w.lo.den)}. Patching all of l2 scored ${sc(w.l2All.den)}, not ${sc(g.and.den.c)}, because l1's corrupted output still reaches the output along the skip. (Our arithmetic; our reading of why: one value can move the metric by more than the whole gap between the two inputs, and other parts pull the opposite way in the real run.)</p>`,
-      `<p>Negative scores are the paper's "negative components": "${say('negative')}". Only ${w.differ} of the ${w.rows.length} neurons gave a different score in the two directions here; the network after l2 is a plain sum, so most effects are the same either way. The gates show the case where they differ most.</p>`,
+      `<p>Negative scores are the paper's "negative components": "${say('negative')}". Only ${w.differ} of the ${w.rows.length} neurons gave a different score in the two directions here; l2's output goes straight into a linear last layer, so patching one l2 neuron gives the same score in both directions (our reading). The gates show the case where they differ most.</p>`,
     ],
     callout: { kind: 'insight', text: 'A score above full or below none is a result: that part pushes the metric more than the inputs differ, or the opposite way.' },
     changes: [['+', 'scores outside none-to-full'], ['~', 'singles do not add to the whole']], metrics: chips('each neuron', `${w.rows.length} neurons`, `${w.over} over, ${w.under} under`),
@@ -163,7 +163,7 @@ const steps = [
   {
     short: 'Limits', chapter: 'concept', title: 'What a patching result does not say',
     body: [
-      `<p>Three limits the authors state. First, scope: "${say('scope')}". A result on one pair of prompts says nothing about a different kind of prompt. Second, size: "${say('minimal')}" A part can be sufficient without being the smallest set that is. Third, joint effects: patching several layers at once can hide which one mattered, and Zhang and Nanda write that "${say('window')}".</p>`,
+      `<p>Three limits the authors state. First, scope: "${say('scope')}". A result on one pair of prompts says nothing about a different kind of prompt. Second, size: "${say('minimal')}" A part can be sufficient without being the smallest set that is. Third, joint effects: when a window of several layers is patched together, the effect belongs to the whole window, and Zhang and Nanda write that "${say('window')}".</p>`,
       `<p>And a patch only reaches what its hook can reach: one module's output (lesson 9.2). It does not say <i>which route</i> the effect took from that module to the output. Lesson 9.15 patches single paths for that, and lesson 9.18 tests whether a claimed circuit holds up.</p>`,
     ],
     callout: { kind: 'warn', text: 'A patching score is evidence about one pair of prompts and one metric, not a proof of what the part does.' },

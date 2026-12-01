@@ -67,6 +67,36 @@ export function toy() {
   return (toyMemo = { byBin, overall, total, problems: TOY.perBin * B });
 }
 
+// ---- the second toy: pass@k for a base model and an RL-trained copy of it ------------------------------------------------------
+// pass@k = the share of questions where at least one of k samples is right (the same as coverage above, with an exact checker).
+// Our toy RL model is built to show the shape Yue et al. report, not to prove it: it makes the likely questions more likely
+// (the odds of a right sample are multiplied) and it never samples a right answer on a question the base model almost never solves
+// (a chance below the floor becomes zero). Same five groups as the first toy, its own seeded numbers.
+export const RLTOY = { odds: 3, floor: 0.03, seed: 11 };
+export const passAt = (k) => `pass@${k}`;
+export const rlChance = (p) => (p < RLTOY.floor ? 0 : (p / (1 - p)) * RLTOY.odds / (1 + (p / (1 - p)) * RLTOY.odds));
+let rlMemo = null;
+export function rlStory() {
+  if (rlMemo) return rlMemo;
+  let x = RLTOY.seed;
+  const next = () => { x = (x * RNG.mul) % RNG.mod; return x / RNG.mod; };
+  const ks = TOY.ns, kMax = ks[ks.length - 1], B = TOY.p.length, total = TOY.perBin * TOY.reps;
+  const hit = TOY.p.map(() => ks.map(() => ({ base: 0, rl: 0 })));
+  for (let rep = 0; rep < TOY.reps; rep++) for (let b = 0; b < B; b++) for (let q = 0; q < TOY.perBin; q++) {
+    const pb = TOY.p[b], pr = rlChance(pb), first = { base: -1, rl: -1 };
+    for (let k = 0; k < kMax; k++) {
+      if (first.base < 0 && next() < pb) first.base = k;
+      if (first.rl < 0 && next() < pr) first.rl = k;
+    }
+    ks.forEach((n, ki) => { if (first.base >= 0 && first.base < n) hit[b][ki].base++; if (first.rl >= 0 && first.rl < n) hit[b][ki].rl++; });
+  }
+  const byBin = TOY.p.map((p, b) => ({ name: TOY.names[b], p, rlP: rlChance(p), byK: ks.map((k, ki) => ({ k, base: hit[b][ki].base / total, rl: hit[b][ki].rl / total })) }));
+  const rows = ks.map((k, ki) => ({ k, base: byBin.reduce((a, r) => a + r.byK[ki].base, 0) / B, rl: byBin.reduce((a, r) => a + r.byK[ki].rl, 0) / B }));
+  const crossAt = rows.findIndex((r) => r.base > r.rl);
+  const lost = byBin.filter((r) => r.rlP === 0);
+  return (rlMemo = { rows, byBin, crossAt, cross: crossAt < 0 ? null : rows[crossAt], first: rows[0], last: rows[rows.length - 1], lost });
+}
+
 // ---- the cost of N samples, on our running example (Qwen3-8B, one H100 SXM, lesson 5.12's floor) -----------------------------------
 export const REPLY_TOKENS = CHAT.answer;                   // tokens in one reply (lesson 5.25's chat)
 export const LONGER = [1, 4, 16];                         // a reply this many times longer (more thinking tokens)
@@ -95,7 +125,7 @@ export function story() {
 
 // ---- quotes: [text, file under sources/] ----
 const D = 't8-test-time-compute/';
-const SN = D + 'arxiv-2408.03314.txt', CO = D + 'arxiv-2110.14168.txt', WA = D + 'arxiv-2203.11171.txt', LM = D + 'arxiv-2407.21787.txt', SAL = D + 'search-and-learn-04f78ed-README.md';
+const SN = D + 'arxiv-2408.03314.txt', CO = D + 'arxiv-2110.14168.txt', WA = D + 'arxiv-2203.11171.txt', LM = D + 'arxiv-2407.21787.txt', SAL = D + 'search-and-learn-04f78ed-README.md', YU = D + 'arxiv-2504.13837.txt';
 export const Q = {
   snellMain: ['test-time compute can be used to outperform a 14 × larger model', SN],
   snellCond: ['on problems where a smaller base model attains somewhat non-trivial success rates', SN],
@@ -119,6 +149,16 @@ export const Q = {
   oracle: ['For GSM8K and MATH, coverage corresponds to using an oracle verifier that checks if any sample “passes” by outputting the correct final answer.', LM],
   swe: ['the fraction of issues solved with DeepSeek-Coder-V2-Instruct increases from 15.9% with one sample to 56% with 250 samples, outperforming the single-sample state-of-the-art of 43%', LM],
   plateau: ['common methods for picking from a sample collection (majority voting and reward models) plateau beyond several hundred samples and fail to fully scale with the sample budget', LM],
+  yueGap: ['RLVR-trained models outperform their base models at smaller values', YU],
+  yueLarge: ['base models achieve higher pass@ k score when k is large', YU],
+  yuePassk: ['The pass@ k value for this question is 1 if at least one of the k samples passes verification; otherwise, it is 0.', YU],
+  yueNew: ['current training rarely elicit fundamentally new reasoning patterns', YU],
+  yueBound: ['the reasoning capabilities of RLVR-trained models remain bounded by those of their base models', YU],
+  yueSetup: ['we experiment with multiple LLM families, primarily Qwen2.5 (7B/14B/32B base variants)', YU],
+  yueReward: ['train zero-RL models using GRPO on GSM8K and the MATH training set, with correctness reward only', YU],
+  yueMinerva: ['on the Minerva benchmark with a 32B-sized model, the base model outperforms the RL-trained model by approximately 9% at k=128', YU],
+  yueDistill: ['distillation can introduce new reasoning patterns from the teacher', YU],
+  yueLimit: ['our analysis is constrained by the fact that many of the most capable models and training pipelines remain proprietary', YU],
   salMethods: ['Three algorithms are currently supported: Best-of-N, beam search, and Diverse Verifier Tree Search (DVTS).', SAL],
   salSearch: ['guide LLMs to search for solutions to "verifiable problems" (math, code) by using a stepwise or process reward model to score each step.', SAL],
 };
@@ -129,6 +169,7 @@ export const SOURCES = {
   cobbe: { label: 'Cobbe et al., Training Verifiers to Solve Math Word Problems (arXiv 2110.14168)', url: 'https://arxiv.org/abs/2110.14168' },
   wang: { label: 'Wang et al., Self-Consistency Improves Chain of Thought Reasoning in Language Models (arXiv 2203.11171)', url: 'https://arxiv.org/abs/2203.11171' },
   brown: { label: 'Brown et al., Large Language Monkeys: Scaling Inference Compute with Repeated Sampling (arXiv 2407.21787)', url: 'https://arxiv.org/abs/2407.21787' },
+  yue: { label: 'Yue et al., Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model? (arXiv 2504.13837)', url: 'https://arxiv.org/abs/2504.13837' },
   sal: { label: 'Hugging Face, Search and Learn (README at commit 04f78ed): recipes for test-time compute with open models', url: 'https://github.com/huggingface/search-and-learn/blob/04f78ed7902bb5844a9fd7d265a3f58254434a11/README.md' },
   qwen3Config: SC.qwen3Config, h100: SC.h100, h100Smi: SC.h100Smi, playbook: SC.playbook,
 };
@@ -151,6 +192,7 @@ export const WORK = {
     { want: 'Pick the picker.', do: 'If you have an exact checker (tests, a maths answer), use it. If not, compare majority vote and a trained verifier on held-out questions.', check: 'A picker that wins on easy questions can lose on hard ones: report accuracy per difficulty group, not one average.' },
     { want: 'Compare against a bigger model fairly.', do: 'Match total compute, counting every sample, every reasoning token and the verifier, and name the engine and batch size you measured on.', check: 'Parallel samples add little wall-clock time but add compute and cache memory: report time and compute separately.' },
     { want: 'Spend per question, not per service.', do: 'Estimate difficulty first (for example from the pass rate of a few samples) and give hard-but-possible questions more samples than easy ones.', check: 'On questions the model almost never solves, extra samples were not worth it in the paper we cite: check your own hardest group.' },
+    { want: 'Check what RL training added.', do: 'Sample the base model and the RL-trained model many times on the same questions, with the same prompt and the same checker, and plot pass@k for both.', check: 'If the base model catches up or leads at large k, the RL model is sharper but not broader. Say which models and which questions you tested: the paper we cite tested a few open models on maths, code and vision, not yours.' },
   ],
 };
 
@@ -158,11 +200,12 @@ export const DEEPER = [
   { title: 'Snell et al., compute-optimal test-time scaling', url: SOURCES.snell.url, why: 'The main study: search against a verifier, revising answers, the difficulty groups, and the exchange rate with pretraining compute.' },
   { title: 'Brown et al., repeated sampling', url: SOURCES.brown.url, why: 'Coverage as samples grow, with coding and maths examples, and where voting and reward models stop helping.' },
   { title: 'Cobbe et al., verifiers for maths', url: SOURCES.cobbe.url, why: 'The paper that trained a verifier to rank many sampled solutions, and compared it with a larger model.' },
+  { title: 'Yue et al., does RL add reasoning ability', url: SOURCES.yue.url, why: 'Compares base and RL-trained models at small and large numbers of samples, and the effect of distillation and of different RL methods.' },
   { title: 'Hugging Face Search and Learn', url: SOURCES.sal.url, why: 'Open code and recipes for best-of-N, beam search and tree search with a process reward model.' },
 ];
 
 export function quiz() {
-  const s = story(), t = s.t, hard = t.byBin[4], last = TOY.ns.length - 1, mid = t.byBin[2];
+  const s = story(), rl = rlStory(), t = s.t, hard = t.byBin[4], last = TOY.ns.length - 1, mid = t.byBin[2];
   return [
     { q: 'What is coverage, and why is it a ceiling?',
       a: `Coverage is the share of questions where at least one sample is right ("${say('coverage')}"). No way of picking can beat it, because a picker only chooses among the samples it has. In our toy it is ${pct(hard.byN[last].oracle)} for the very hard group at ${TOY.ns[last]} samples.` },
@@ -174,5 +217,7 @@ export function quiz() {
       a: `No. On our floor model one step for ${TOY.ns[last]} chats in a batch takes ${fmtMs(s.last.step)} against ${fmtMs(s.one.step)} for one, ${times(s.stepGrowth)} the time, because the weights are read once for all. The compute is ${times(s.flopsGrowth, 0)}, and the cache memory grows with every sample. Our arithmetic, not a measurement.` },
     { q: `What does the paper's FLOPs match say about a model ${BIG} times bigger?`,
       a: `${FORMULA.match}. With the paper's three ratios of inference to pretraining tokens (${R_VALUES.join(', ')}) our arithmetic gives ${s.match.map((m) => times(m.m)).join(', ')}: the more you serve a model, the fewer extra samples the smaller model can afford before matching the bigger one.` },
+    { q: `A base model and its RL-trained version are sampled many times with an exact checker. Which one is ahead at ${passAt(TOY.ns[0])}, and which at ${passAt(TOY.ns[last])}?`,
+      a: `In Yue et al. the RL-trained model leads at small k and the base model catches up and passes it at large k ("${say('yueLarge')}"). Our toy shows the same shape by construction: ${pct(rl.first.rl)} against ${pct(rl.first.base)} at ${passAt(TOY.ns[0])}, ${pct(rl.last.rl)} against ${pct(rl.last.base)} at ${passAt(TOY.ns[last])}. Our reading: RL sharpened the sampling and did not widen what the model can reach.` },
   ];
 }

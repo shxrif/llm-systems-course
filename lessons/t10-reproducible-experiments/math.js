@@ -124,7 +124,7 @@ export function story() {
     A: { mean: mean(a), sd: sd(a), min: Math.min(...a), max: Math.max(...a) },
     B: { mean: mean(b), sd: sd(b) },
     sources: { init: sd(initOnly), order: sd(orderOnly), both: sd(a) },
-    cmp: { dm, dsd, se: dsd / Math.sqrt(n), z: dm / (dsd / Math.sqrt(n)), unpaired: Math.sqrt(sd(a) * sd(a) + sd(b) * sd(b)), bWins, aWins: n - bWins, firstWin, oneSeedGap: d[0] },
+    cmp: { dm, dsd, se: dsd / Math.sqrt(n), z: dm / (dsd / Math.sqrt(n)), unpaired: Math.sqrt(sd(a) * sd(a) + sd(b) * sd(b)), bWins, aWins: n - bWins, firstWin, firstWinGap: d[firstWin - 1], ratio: Math.sqrt(sd(a) * sd(a) + sd(b) * sd(b)) / dsd },
     sums: sums(), fp, fields: RECORD.length, changedDistinct: new Set([fp, ...changed]).size - 1,
   };
 }
@@ -143,7 +143,7 @@ export const WORK = {
   lead: 'Use this when you train or fine-tune a model and want to repeat a run, or to say that one recipe beats another.',
   rows: [
     { want: 'Repeat a run exactly.', do: 'Record one seed and set every generator from it: Python, NumPy, PyTorch (CPU and every GPU), and each DataLoader worker. With Transformers, call `set_seed(seed)`.', check: 'Run the first training steps twice on the same machine and compare the loss line by line. If they differ, turn on deterministic algorithms and read which operation raises an error.' },
-    { want: 'Find out why two runs differ.', do: 'Change one thing at a time: the weight-initialisation seed, the data-order seed, the deterministic flag. Rerun a short version each time.', check: 'The change that moves the metric by about as much as two plain reruns do is a cause of the noise; the others are not.' },
+    { want: 'Find out why two runs differ.', do: 'Change one thing at a time: the weight-initialisation seed, the data-order seed, the deterministic flag. Rerun a short version each time.', check: 'First measure the gap between two plain reruns with different seeds. A change that moves the metric by about that gap is a source of the noise; one that moves it far less is not.' },
     { want: 'Say that recipe B beats recipe A.', do: 'Train both on the same list of seeds, take each seed\'s difference, and report the mean difference with its standard error.', check: 'If the mean difference is within a couple of standard errors of zero, write "no clear difference", not "B wins".' },
     { want: 'Let someone else repeat your run.', do: 'Save a run record beside the checkpoint: command and config, every seed, code commit and any uncommitted changes, data version, library versions, GPU model and count.', check: 'Ask a colleague to rerun from the record alone, on the same kind of machine.' },
     { want: 'Decide whether to pay for determinism.', do: 'Use deterministic algorithms while you debug; time your own model with the flag on and off before you leave it on for long runs.', check: 'PyTorch warns that deterministic operations are often slower; the size of that cost depends on your model, so measure it.' },

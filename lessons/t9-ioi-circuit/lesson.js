@@ -21,7 +21,7 @@ const steps = [
     short: 'The task', chapter: 'problem', title: 'One sentence, one right answer',
     body: [
       `<p>The paper's example sentence is: "${say('task')}" The two names are the <b>indirect object</b> (IO, Mary: the one who receives) and the <b>subject</b> (S, John: the one who gives, named twice). The model must pick IO and not S.</p>`,
-      `<p>The authors measured GPT-2 small, a language model with ${GPT2.layers} layers, on this task. Their numbers: "${say('perf')}" They are the authors' measurements, not ours. A model that does this nearly every time is doing something specific inside, and the question here is how anyone found out what.</p>`,
+      `<p>The authors measured GPT-2 small, a language model with ${GPT2.layers} layers, on this task. Their numbers: "${say('perf')}" They are the authors' measurements, not ours. The question for the rest of this lesson is how the authors found which parts of the model produce that result.</p>`,
       `<p>An <b>attention head</b> is one of the parallel attention units in a layer (lesson 9.9). GPT-2 small has ${EXPR.gpt2}. A <b>circuit</b> is a small set of heads, and the links between them, that carries out one behaviour. We follow the paper's way of finding one, and rebuild each step on a toy of our own that runs in the code cell on this page. The toy has ${s.counts.toy} heads, is not GPT-2, and is not a measurement of any model.</p>`,
     ],
     callout: { kind: 'insight', text: 'A circuit explanation names the heads that carry one behaviour and says what each one does.' },
@@ -37,7 +37,7 @@ const steps = [
     short: 'The gap', chapter: 'concept', title: 'Measure the gap between two answers',
     body: [
       `<p>A <b>logit</b> is the model's raw score for a token before it is turned into a probability. The paper's main measure: "${say('logitDiff')}" We write it ${raw(FORMULA.logitDiff)}.</p>`,
-      `<p>Why the gap and not the probability? Probability saturates: once the model is nearly sure, moving a head changes it very little. The gap keeps moving. It also splits into parts: every head adds its output to the residual stream (lesson 9.8), and the scores are a read-out of that sum, so each head's share of the gap can be read off (our reading; the final layer norm rescales the sum, so the split is approximate in a real model).</p>`,
+      `<p>Why the gap and not the probability? Our reading: a probability flattens near one, so moving a head changes it very little once the model is nearly sure, while the gap keeps moving. It also splits into parts: every head adds its output to the residual stream (lesson 9.8), and the scores are a read-out of that sum, so each head's share of the gap can be read off (our reading; the final layer norm rescales the sum, so the split is approximate in a real model).</p>`,
       `<p>Our toy builds the split in. It has ${s.counts.toy} heads in six groups, and the gap is the sum of what each head writes. Over ${fmtInt(TOY.runs)} seeded sentences the whole toy's mean gap, called F(M) below, is ${f2(s.base)}. Only noise differs between the toy's sentences, so it tests the bookkeeping, not GPT-2.</p>`,
     ],
     callout: { kind: 'tip', text: 'Pick a measure that splits into parts, so each head can be given a share.' },
@@ -58,7 +58,7 @@ const steps = [
       `<p>Three kinds of head do the work. "${say('dupRole')}" "${say('inhRole')}" "${say('movRole')}" The last two meet at the name movers' <b>query</b>: a head's attention is a softmax over scores, which splits its look across earlier tokens (lesson 9.7), and the inhibitors lower the score of the name that repeated.</p>`,
       `<p>Our toy does the same in one line of arithmetic. The duplicate finders raise a signal when the last name repeats an earlier one; the inhibitors turn it into a score penalty Q on both S positions; the movers look at three name positions with scores zero, minus Q, minus Q. With no penalty each position gets a third of the look, S has two positions, and the movers push S: the gap goes negative. With a large penalty almost all the look lands on IO.</p>`,
     ],
-    callout: { kind: 'insight', text: 'The model has no list of names to cross out; heads move a "this name repeated" signal to where the answer is written.' },
+    callout: { kind: 'insight', text: 'Our reading: the model has no list of names to cross out; heads move a "this name repeated" signal to where the answer is written.' },
     changes: [['+', 'three jobs: find, inhibit, copy']], metrics: chips('heads, late layers', 'three kinds of head', 'IO over S'),
     scene: () => textCard('The plan, as heads', [
       'duplicate finders: this name came before',
@@ -85,7 +85,7 @@ const steps = [
   {
     short: 'Movers', chapter: 'concept', title: 'Step one: which heads write to the logits?',
     body: [
-      `<p>The first sweep patches each head's direct path to the logits. Paper, GPT-2 small: "${say('sweep')}" Only a few heads in the last layers matter. The first group are the <b>name mover heads</b>: they attend to the IO name (average attention ${PAPER.moverAttn} over the authors' sentences) and copy it. The authors' copy score, the share of names that appear in the top five logits when a head's value path is applied to the name, is above ${PAPER.copyAbove}% for the three, against under ${PAPER.copyAvg}% for an average head.</p>`,
+      `<p>The first sweep patches each head's direct path to the logits. Paper, GPT-2 small: "${say('sweep')}" In this sweep only a few heads in the last layers stand out. The first group are the <b>name mover heads</b>: they attend to the IO name (average attention ${PAPER.moverAttn} over the authors' sentences) and copy it. The authors' copy score, the share of names that appear in the top five logits when a head's value path is applied to the name, is above ${PAPER.copyAbove}% for the three, against under ${PAPER.copyAvg}% for an average head.</p>`,
       `<p>The second group write against the answer. Their guess: "${say('hedge')}" It is a guess, not a result.</p>`,
       `<p>The same sweep on our toy: each mover's patch drops the gap by ${f2(mov.eff)}, the negative mover's patch changes it by ${f2(neg.eff)} (the gap rises: that head pulled against the answer), the backups by ${f2(bak.eff)} and an idle head by ${f2(oth.eff)}. The toy's inhibitors and duplicate finders write nothing to the logits, so this sweep cannot see them. That is why the next steps patch other paths.</p>`,
     ],
@@ -102,7 +102,7 @@ const steps = [
     short: 'Inhibitors', chapter: 'concept', title: 'Step two: who steers the movers?',
     body: [
       `<p>A head's attention depends on its query, its keys and its values. The movers' values just copy names, so the paper looked at what writes into their <b>queries</b> at the last position. It patched each earlier head's path into the movers' queries: "${say('inhFound')}"</p>`,
-      `<p>Patched together, those heads let the movers' attention spill onto the repeated name. The authors named them for it: "${say('inhName')}". They attend mostly to S2, the second mention of the subject (average attention ${PAPER.inhAttn} over the four heads, the authors' measurement), and carry both which token repeated and where it first stood.</p>`,
+      `<p>The paper says these heads write into the movers' queries and inhibit the movers' attention to the two mentions of S. The authors named them for it: "${say('inhName')}". They attend mostly to S2, the second mention of the subject (average attention ${PAPER.inhAttn} over the four heads, the authors' measurement), and carry both which token repeated and where it first stood.</p>`,
       `<p>In the toy the same patch is one line. Patching inhA's path into the mover queries takes ${f2(inh.eff)} off the gap, more than any single mover, because it halves the penalty Q on all three movers at once (our arithmetic, our toy). Each step back finds heads that matter through other heads, not only the heads that write the answer.</p>`,
     ],
     callout: { kind: 'insight', text: 'Trace backwards: heads you found become the targets for the next sweep.' },
@@ -116,8 +116,8 @@ const steps = [
   {
     short: 'Duplicates', chapter: 'concept', title: 'Step three: who tells them a name repeated?',
     body: [
-      `<p>Same move once more: patch each head's path into the inhibitors' values at the second mention of the subject. The paper found four heads, in two groups. Two attend from S2 back to S1, the first mention, and are the <b>duplicate token heads</b>. Two attend to the token just after S1, the pattern of <b>induction heads</b> (lesson 9.16), which work with <b>previous-token heads</b> that write each token's predecessor into the next position.</p>`,
-      `<p>The surprise: "${say('induction')}" Naming a head by its first-known job did not tell the authors what it did here. Their own caveat is that they did not check the duplicate token and induction heads in every way they wanted.</p>`,
+      `<p>Same move once more: patch each head's path into the inhibitors' values at the second mention of the subject. The paper found four heads, in two groups. Two attend from S2 back to S1, the first mention, and are the <b>duplicate token heads</b>. Two attend to the token just after S1, the pattern of <b>induction heads</b> (lesson 9.16), which work with <b>previous-token heads</b>: the paper describes these as copying information about S to the token after S1.</p>`,
+      `<p>The surprise: "${say('induction')}" Naming a head by its first-known job did not tell the authors what it did here. The authors add that they did not investigate how this mechanism is implemented.</p>`,
       `<p>Our toy has duplicate finders only, with no induction or previous-token heads. Patching dupA's path takes ${f2(dup.eff)} off the gap, the same as patching an inhibitor, because it halves the signal the inhibitors pass on (our arithmetic).</p>`,
     ],
     callout: { kind: 'warn', text: 'A head\'s known job elsewhere is a lead, not a label: check what it does in this circuit.' },
@@ -150,7 +150,7 @@ const steps = [
     body: [
       `<p>A circuit is a claim, so the paper tests it with three checks: "${say('criteria')}" Write F for the mean gap, M for the whole model and C for the circuit run alone (everything outside it knocked out).</p>`,
       `<p><b>Faithful</b> means ${raw(FORMULA.faith)} is small. For the paper's circuit that gap is ${PAPER.faithGap}, ${PAPER.faithPct}% of ${PAPER.ldiff}, so the circuit keeps ${PAPER.faithKeep}% of the model's gap. In the toy, the full circuit's gap is ${f2(s.faith.C.gap)} (${pct(s.faith.C.pct)}). The naive circuit of duplicate finders, inhibitors and movers is ${f2(s.faith.N.gap)} (${pct(s.faith.N.pct)}): close to faithful, with the negative mover and the backups missing.</p>`,
-      `<p><b>Complete</b> means the circuit and the model still agree after you knock out the same set K from both: ${raw(FORMULA.compl)} is small. Take K to be the movers. The whole toy keeps a gap of ${f2(s.compl.withoutK.M)} (the backups); the naive circuit falls to nothing, a gap of ${f2(s.compl.N)}. The full circuit's gap is ${f2(s.compl.C)}. The naive one was faithful and not complete. The paper found the same kind of failure with a search: "${say('incomplete')}"</p>`,
+      `<p><b>Complete</b> means the circuit and the model still agree after you knock out the same set K from both: ${raw(FORMULA.compl)} is small. Take K to be the movers. The whole toy keeps a gap of ${f2(s.compl.withoutK.M)} (the backups); the naive circuit with the movers removed writes nothing, so the two differ by ${f2(s.compl.N)}. The full circuit's gap is ${f2(s.compl.C)}. The naive one was faithful and not complete. The paper found the same kind of failure with its third way of choosing K, a greedy search that added one node at a time: "${say('incomplete')}"</p>`,
     ],
     callout: { kind: 'insight', text: 'Faithful asks "does it match?"; complete asks "does it still match when you break the same parts in both?"' },
     changes: [['+', 'faithfulness: match the model'], ['+', 'completeness: match under knockouts']], metrics: chips('circuit vs model', 'knock out the same K', `naive gap ${f2(s.compl.N)}`),

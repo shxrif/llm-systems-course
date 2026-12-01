@@ -1,7 +1,6 @@
 // Lesson 10.2, "Datasets at scale": the single source of truth for every fact and number.
 // Facts: saved files under sources/t10-datasets-at-scale/ (README.txt there says how each was saved).
 // tests/check-t10-datasets-at-scale.mjs finds every quote below, word for word, in its saved file.
-import { createHash } from 'node:crypto';
 import { fmtInt } from '../chunking/math.js';
 
 export { fmtInt };
@@ -66,7 +65,25 @@ export function resumeRun(b) {
 }
 
 // ---- versioning: one hash per shard file, one id for the list ----------------------------------------------------------------
-const sha = (s) => createHash('sha256').update(s).digest('hex');
+// SHA-256 in plain JavaScript (the page runs in a browser, where node:crypto does not exist); the Python cell uses hashlib.
+const K = Array.from({ length: 64 }, (_, i) => { let n = 2, c = 0; for (; c <= i; n++) { let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; } if (p) { if (c === i) break; c++; } } return Math.floor((Math.cbrt(n) % 1) * 2 ** 32) >>> 0; });
+function sha(str) {
+  const bytes = new TextEncoder().encode(str), l = bytes.length, n = (((l + 9 + 63) >> 6) << 6), m = new Uint8Array(n);
+  m.set(bytes); m[l] = 0x80; const dv = new DataView(m.buffer); dv.setUint32(n - 4, (l * 8) >>> 0); dv.setUint32(n - 8, Math.floor(l * 8 / 2 ** 32));
+  const H = [2, 3, 5, 7, 11, 13, 17, 19].map((p) => Math.floor((Math.sqrt(p) % 1) * 2 ** 32) >>> 0), w = new Array(64);
+  const rr = (x, k) => (x >>> k) | (x << (32 - k));
+  for (let o = 0; o < n; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++) { const a = rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3), b = rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + a + w[i - 7] + b) >>> 0; }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0, t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; });
+  }
+  return H.map((v) => v.toString(16).padStart(8, '0')).join('');
+}
 const docText = (d) => `${d}:${(d * RNG.mul) % RNG.mod}`;
 const cut = (docs) => { const out = []; for (let i = 0; i < docs.length; i += TOY.perShard) out.push(docs.slice(i, i + TOY.perShard).join('\n')); return out; };
 const manifest = (files) => files.map((f) => sha(f));
@@ -148,8 +165,8 @@ export const Q = {
   interleave: ['the interleaved dataset has 32 = min(32, 48, 128) shards', DS + 'stream.md'],
   stateKeeps: ['keeps track of the current shard being read and the example index in the current shard', DS + 'stream.md'],
   resumeSkip: ['Then it reads the shard and skips examples until it reaches the exact example from the checkpoint.', DS + 'stream.md'],
+  tenShards: ['fills the buffer using up to `max_buffer_input_shards` shards at a time (default is 10), which greatly improves the quality of the shuffling.', DS + 'stream.md'],
   bufferLost: ['examples from shuffle buffers are lost when resuming and the buffers are refilled with new data.', DS + 'stream.md'],
-  oneShard: ['you should chunk it using', DS + 'stream.md'],
   hubFiles: ['Files per repo | <100k | merge data into fewer files', HB + 'storage-limits.md'],
   hubFolder: ['Entries per folder | <10k | use subdirectories in repo', HB + 'storage-limits.md'],
   hubSize: ['File size | <200GB | split data into chunked files', HB + 'storage-limits.md'],
@@ -212,7 +229,7 @@ export function quiz() {
     { q: 'A sorted corpus is read with only a shuffle buffer. What goes wrong, and what two things fix it?',
       a: `The buffer can only mix what it holds, so early output comes from the first source or two: in our toy, ${s.mix[1].distinct} of ${TOY.sources} sources in the first ${fmtInt(TOY.window)} examples with a buffer of ${fmtInt(TOY.buffer)}. Shuffling the shard order first and keeping many shards fixes it: ${s.mix[2].distinct} of ${TOY.sources}.` },
     { q: 'What does a data loader need to save so a run can resume, and what is still lost?',
-      a: `The shard being read and the position in it. With a shuffle buffer the examples held in memory at the crash are lost: ${fmtInt(s.buffered.lost)} of ${fmtInt(s.docs)} in our toy, with no buffer ${fmtInt(s.plain.lost)}.` },
+      a: `The shard being read and the position in it. With a shuffle buffer the examples held in memory at the crash are lost: ${fmtInt(s.buffered.lost)} of ${fmtInt(s.docs)} in our toy. With no buffer, ${fmtInt(s.plain.lost)} are lost.` },
     { q: `Why does ${fmtInt(s.nBig)} shards over ${READERS.many} readers matter?`,
       a: `${EXPR.split} does not divide evenly: ${s.many.nHi} readers get ${s.many.hi} shards and the rest get ${s.many.lo}. The extra shard is small, but readers that stop at different times make the others wait in synchronous training (our reading).` },
     { q: 'You re-cut a dataset into shards after adding one example at the front. What happens to the shard hashes, and what would have been better?',

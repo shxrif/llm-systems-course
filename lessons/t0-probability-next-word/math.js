@@ -130,7 +130,7 @@ export const WORK = {
   rows: [
     { want: 'Read what a model gives after a prompt.', do: 'Treat the output as one chance for every token in the vocabulary, taken after the last token of the prompt. Together they add up to one.', check: 'Sum the chances over the whole vocabulary: the total should be one, up to rounding.' },
     { want: 'Know why the same prompt can give different replies.', do: 'Remember that a token is drawn by its chance, so a token with a middle chance is picked sometimes and not always.', check: 'Draw many times with different random seeds and count how often each token comes up; the shares should follow the chances.' },
-    { want: 'Work out how likely a whole reply is.', do: 'Multiply the chance of each token given everything before it. Do not multiply chances that ignore the context.', check: 'Write the chances for each position in a column and multiply them; the answer should be far smaller than any single entry.' },
+    { want: 'Work out how likely a whole reply is.', do: 'Multiply the chance of each token given everything before it. Do not multiply chances that ignore the context.', check: 'Write the chances for each position in a column and multiply them; the answer can be no larger than the smallest entry.' },
     { want: 'Summarise a spread of outcomes in one number.', do: 'Use the expected value: multiply each outcome by its chance and add. It need not be a value that can happen.', check: 'Average many draws; with enough of them the average comes close to the expected value.' },
   ],
 };

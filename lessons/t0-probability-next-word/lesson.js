@@ -25,7 +25,7 @@ const steps = [
       `<p>This lesson builds three tools: <b>chance</b>, <b>conditional chance</b> (a chance that depends on what came before) and <b>expected value</b> (an average weighted by chances). Lesson 0.5 then turns a model's raw scores into these chances.</p>`,
       `<p>Our example is a toy that we made up and can count by hand: ${s.n} short sentences, listed in the picture. It is not model output and not a real text collection. No GPU or model was run for this lesson.</p>`,
     ],
-    callout: { kind: 'insight', text: 'A model never says "the next word is X". It says how likely each word is.' },
+    callout: { kind: 'insight', text: 'A model\'s output is not one word. It is a chance for every possible next word.' },
     changes: [['+', 'a chance for every possible next word']], metrics: chips('after the last word', 'counting, in our toy', 'a row of chances'),
     scene: () => textCard('Our toy: made-up sentences', CORPUS, 'the whole toy'),
   },
@@ -45,7 +45,7 @@ const steps = [
     body: [
       `<p>${FORMULA.cond}. The bar "|" reads as "given". The words before the gap are the <b>context</b>.</p>`,
       `<p>Count in our toy. After "${A}", "sat" follows ${of(s.a.rows[0].c, s.a.total)} times: ${pct(sat(s.a))}. After "${B}" it follows ${of(s.b.rows.find((r) => r.w === 'sat').c, s.b.total)} times: ${pct(sat(s.b))}. With no context it was ${pct(s.pSat)}. The same word has three different chances (our arithmetic).</p>`,
-      `<p>A real model reads the whole prompt as context. Holtzman and colleagues write the chance of a text with exactly this shape, each word given all the words before it (more in the chain step).</p>`,
+      `<p>A real model reads the whole prompt as context. Holtzman and colleagues write the chance of a text as a product of chances of each word given all the words before it (more in the chain step).</p>`,
     ],
     callout: { kind: 'insight', text: 'The context changes the chance. That is why a model must read the prompt before it guesses.' },
     changes: [['~', 'chance given the words so far']], metrics: chips('after the prompt', 'count, then divide', `${pct(sat(s.a))} vs ${pct(sat(s.b))}`),
@@ -55,8 +55,8 @@ const steps = [
     short: 'A row', chapter: 'concept', title: 'The model gives a whole row of chances',
     body: [
       `<p>After "${A}" our toy gives ${s.a.rows.map((r) => `"${r.w}" ${pct(r.p)}`).join(' and ')}. Every other word gets ${pct(s.none)}. Put together, the chances form one <b>row</b>, and the row adds up to one (here ${s.rowsum}).</p>`,
-      `<p>Sutskever and colleagues (a translation model, but the same shape) state their goal as: "${say('seqGoal')}" of an output sequence given an input sequence. Each next-word chance, they write, "${say('seqSoftmax')}" A language model such as Qwen3-8B does this over its vocabulary: its config.json lists ${fmtInt(QW.V)} entries, so one row has ${fmtInt(QW.V)} chances.</p>`,
-      `<p>A real model almost never gives an exact zero: softmax (lesson 0.5) gives every token a little chance. Our toy gives zeros only because we counted by hand.</p>`,
+      `<p>Sutskever and colleagues (a translation model, but the same shape) state their goal as: "${say('seqGoal')}" of an output sequence given an input sequence. Each next-word chance, they write, "${say('seqSoftmax')}" Qwen3-8B's config.json gives vocab_size ${fmtInt(QW.V)}. Our reading: one row of its output has one chance for each of those ${fmtInt(QW.V)} entries.</p>`,
+      `<p>Our reading: a real model gives almost no exact zeros, because softmax (lesson 0.5) gives every token a little chance. Our toy gives zeros only because we counted by hand.</p>`,
     ],
     callout: { kind: 'tip', text: 'One row = one chance per token in the vocabulary, adding up to one.' },
     changes: [['+', 'one chance per vocabulary entry']], metrics: chips('output of the model', `${fmtInt(QW.V)} entries`, 'adds up to one'),
@@ -67,7 +67,7 @@ const steps = [
     body: [
       `<p>The chance of a whole sentence is built from the next-word chances. The Holtzman paper calls it "${say('holtzmanChain')}": ${FORMULA.chain}</p>`,
       `<p>For "${SENT}" our toy gives ${s.chain.map((x) => `${of(x.c, x.total)}`).join(', then ')}. Multiplied: ${pct(s.product)}. Counting the sentence directly gives ${of(s.nHit, s.n)}: ${pct(s.direct)}. Both agree because each step counted the whole context (our arithmetic).</p>`,
-      `<p>Each factor is at most one, so the product is never bigger than any single factor. Longer sentences get smaller chances, even when every step is likely.</p>`,
+      `<p>Each factor is at most one, so the product is never bigger than its smallest factor. Each extra word multiplies in another factor, so a longer sentence never gets a larger chance, even when every step is likely.</p>`,
     ],
     callout: { kind: 'insight', text: 'Chance of a text = chance of word one × chance of word two given one × ...' },
     changes: [['+', 'chance of a sentence as a product']], metrics: chips('over the whole text', 'one multiply per word', `${pct(s.product)} for the text`),

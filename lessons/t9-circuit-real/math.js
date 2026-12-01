@@ -106,7 +106,7 @@ export const PAPER = {
   fm: 3.56, gap: 0.46, gapShare: 13, perf: 87, ioShare: 99.3,
   heads: 26, classes: 7, pairsPct: 1.1, layers: 12, headsPerLayer: 12,
   backupDrop: 5, backupHeads: 8, greedyMax: 3.09, greedyPct: 87, naiveFaith: 0.1, minFloor: 1,
-  adv: { ld: 1.23, sOver: 23.4 },
+  adv: { ld: 1.23, sOver: 23.4, ioProb: 0.36, stdLd: 3.55 },
 };
 
 export function story() {
@@ -171,12 +171,15 @@ export const Q = {
   naiveGreedy: ['when we applied the greedy heuristic to optimize for the incompleteness score, both circuits have similarly large incompleteness scores', WA],
   fails: ['fails to pass the most challenging tests', WA],
   advRow: ['Additional occurrence of IO (natural sentence) 1.23 0.36 23.4%', WA],
+  advExample: ['John and Mary went to the store. Mary had a good day. John gave a bottle of milk to', WA],
+  naiveDef: ['a naïve circuit that consists of the Name Mover Heads (but no Backup nor Negative Name Mover Heads)', WA],
   advLimit: ['we do not have a full understanding of the mechanisms at play in these adversarial examples', WA],
 };
 export const say = (k) => Q[k][0];
 
 export const SOURCES = {
   wang: { label: 'Wang, Variengien, Conmy, Shlegeris and Steinhardt, Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 small (arXiv 2211.00593, version 1)', url: 'https://arxiv.org/abs/2211.00593' },
+  hn: { label: 'Heimersheim and Nanda, How to use and interpret activation patching (arXiv 2404.15255, version 1, 23 Apr 2024)', url: 'https://arxiv.org/abs/2404.15255v1' },
 };
 
 export const WORK = {
@@ -192,6 +195,7 @@ export const WORK = {
 
 export const DEEPER = [
   { title: 'Wang et al., the IOI circuit (arXiv 2211.00593)', url: SOURCES.wang.url, why: 'The paper that defines the three criteria and applies them to a real circuit, with the knockout sets in its appendix.' },
+  { title: 'Heimersheim and Nanda, how to use and interpret activation patching (arXiv 2404.15255)', url: SOURCES.hn.url, why: 'A practical guide to the knockouts these tests rely on: which replacement value to use and how to read a small or a missing effect.' },
 ];
 
 export function quiz() {
@@ -204,7 +208,7 @@ export function quiz() {
     { q: 'Why does a completeness check need many knockout sets, and how did the paper pick them?',
       a: `The number of sets grows as ${FORMULA.subsets}: ${EXPR.subsets} for the paper's ${P.heads} heads. The paper used random sets, whole classes and a greedy search; the greedy search found a gap of ${p2(P.greedyMax)}. In our toy the empty set gives ${p2(c.empty)} and the worst set gives ${p2(c.exh.v)}.` },
     { q: `In our toy, why is the decoy dropped but the backups kept?`,
-      a: `The decoy changes the output by at most ${p2(s.decoy.best)} (${pct(s.decoy.share)} of the full model) after any knockout set, under the ${pct(TOY.cut, 0)} cut we borrowed from the paper's smallest reported score. Each backup changes it by ${p2(s.backupA.best)} once the movers are knocked out.` },
+      a: `The decoy changes the output by at most ${p2(s.decoy.best)} (${pct(s.decoy.share)} of the full model) after any knockout set, under the ${pct(TOY.cut, 0)} cut we borrowed from the paper's floor for its heads. Each backup changes it by ${p2(s.backupA.best)} once the movers are knocked out.` },
     { q: 'A circuit passes all three tests on your prompts. What can you write?',
       a: `That it passed these tests on these prompts, with the replacement value and the sets you tried. In our toy a shifted template drops the circuit from ${pct(t.faithDisc.share)} to ${pct(t.faithShift.share)} of the full model. The paper says its own circuit "${say('fails')}".` },
   ];

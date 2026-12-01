@@ -94,6 +94,7 @@ export const Q = {
   trackOnly: ['Overall the total effect seems to track the direct only somewhat.', LI],
   compensates: ['a downstream node compensates for that change, resulting in a net-zero change', LI],
   emerges: ['it only emerges at scale (and in particular is not present in a 7B-parameter model)', LI],
+  rareNote: ['the emergence with scale is likely because multiple-choice questions are rare in the training data, rather than the task being inherently challenging for neural networks to learn.', LI],
   lacks: ['This suggests that Chinchilla 7B lacks the ability to perform the required symbol manipulation, while still possessing some of the relevant knowledge.', LI],
   onlyBig: ['Only the 70B model is able to perform well in the standard setting.', LI],
   tableRow: ['Model Size Label Text 1B 25% 27% 7B 26% 32% 70B 68% 65%', LI],
@@ -159,6 +160,6 @@ export function quiz() {
     { q: `Forty-five nodes explain ${fmtInt(LIEB.sharePct)}% of the summed positive direct effect in Chinchilla 70B. Why is that not a finished circuit?`,
       a: 'Direct effect is not total effect: the paper found the total effect tracks the direct one only somewhat, and a node patched out can be made up for downstream. The 80% also counts only positive direct effects, on one task and one prompt set.' },
     { q: 'What do AtP* and the edge attribution paper tell you about using a cheap approximation to patching?',
-      a: 'It is fast and good at ranking, but it can give false negatives and agrees only weakly with real patching in a case the authors checked. Use it to build a shortlist, then confirm with real patching.' },
+      a: 'It is cheaper than patching every part, but it can give false negatives and agrees only weakly with real patching in a case the authors checked. Use it to build a shortlist, then confirm with real patching.' },
   ];
 }

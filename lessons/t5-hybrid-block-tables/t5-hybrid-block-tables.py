@@ -22,7 +22,7 @@ for g, (kind, _) in enumerate(groups):
         else: row.append(str(nid)); nid += 1
     print(f"group {g} ({kind}): {' '.join(row)}")
 for n in (16, 32, 112, 1024, 32768):
-    print(f"window {window}, {n} tokens: full group holds {fmt(blocks_for(n))} blocks, window group holds {held(n, window)}")
+    print(f"window {window}, {fmt(n)} tokens: full group holds {fmt(blocks_for(n))} blocks, window group holds {held(n, window)}")
 
 def memory(full, sw, w, per_tok_layer, n):
     size, groups = plan(full, sw)

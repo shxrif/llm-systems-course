@@ -128,6 +128,7 @@ export const EXPR = {
 
 // ---- quotes: [text, file under sources/] ----
 const D = 't9-sparse-autoencoders/';
+const AXB = D + 'arxiv-2501.17148.txt', GDM = D + 'af-4uXCAJNuPKtKBsi28.txt';
 const CUN = D + 'arxiv-2309.08600.txt', GAT = D + 'arxiv-2404.16014.txt', GAO = D + 'arxiv-2406.04093.txt', CHA = D + 'arxiv-2409.14507.txt';
 export const Q = {
   cunLearn: ['These autoencoders learn sets of sparsely activating features that are more interpretable and monosemantic than directions identified by alternative approaches, where interpretability is measured by automated methods.', CUN],
@@ -144,6 +145,12 @@ export const Q = {
   gaoNinety: ['in our ablations we find up to 90% dead latents', GAO],
   chaCoin: ['We coin this phenomenon feature absorption , and show that it is caused by optimizing for sparsity in SAEs whenever the underlying features form a hierarchy.', CHA],
   chaSplit: ['a feature represented in a single latent in a smaller SAE can split into two or more latents in a larger SAE.', CHA],
+  axDetect: ['For concept detection, representation-based methods such as difference-in-means, perform the best.', AXB],
+  axDiff: ['DiffMean uses the difference between averaged representations from two classes of inputs as a steering vector', AXB],
+  axProbe: ['The linear probe learns to classify tokens as concept-relevant by projecting representations onto a learned direction just as in DiffMean.', AXB],
+  gdmNeg: ['Sadly, our core results are negative: Dense linear probes perform nearly perfectly, including out of distribution.', GDM],
+  gdmHalf: ['Finetuning SAEs on specialised chat data helps, but only closes about half the gap to dense linear probes.', GDM],
+  gdmLoss: ['Linear probes trained only on the SAE reconstruction are also significantly worse than linear probes on the residual stream OOD, suggesting that SAEs are discarding information relevant to the target concept', GDM],
   chaRobust: ['we show that sparse decomposition and splitting of hierarchical features is not robust.', CHA],
 };
 export const say = (k) => Q[k][0];
@@ -153,6 +160,8 @@ export const SOURCES = {
   gated: { label: 'Rajamanoharan et al., Improving Dictionary Learning with Gated Sparse Autoencoders (arXiv 2404.16014, v2)', url: 'https://arxiv.org/abs/2404.16014' },
   gao: { label: 'Gao et al., Scaling and evaluating sparse autoencoders (arXiv 2406.04093, v1)', url: 'https://arxiv.org/abs/2406.04093' },
   chanin: { label: 'Chanin, Wilken-Smith, Dulka, Bhatnagar, Golechha and Bloom, A is for Absorption: Studying Feature Splitting and Absorption in Sparse Autoencoders (arXiv 2409.14507, v6)', url: 'https://arxiv.org/abs/2409.14507' },
+  axbench: { label: 'Wu et al., AxBench: Steering LLMs? Even Simple Baselines Outperform Sparse Autoencoders (arXiv 2501.17148)', url: 'https://arxiv.org/abs/2501.17148' },
+  gdm: { label: 'Smith, Rajamanoharan, Conmy, McDougall, Lieberum, Kramar, Shah and Nanda, Negative Results for SAEs On Downstream Tasks and Deprioritising SAE Research (Alignment Forum post, Google DeepMind mech interp team, progress update two)', url: 'https://www.alignmentforum.org/posts/4uXCAJNuPKtKBsi28/sae-progress-update-2-draft' },
 };
 
 export const WORK = {
@@ -162,7 +171,7 @@ export const WORK = {
     { want: 'See how much the dictionary loses.', do: 'Put the rebuilt activations back into the model and compare the loss or perplexity with the original run, not only the rebuild error.', check: 'Compare with a baseline such as zeroing the layer, so the gap has a scale.' },
     { want: 'Look for dead and crowded latents.', do: 'Count latents that never fire on a large sample, and list latents whose decoder directions are nearly the same.', check: 'A large dead share wastes the dictionary; a crowd of near copies may be one feature split in pieces.' },
     { want: 'Check the size of the activations.', do: 'Find a feature that is clearly on, and compare the dictionary\'s activation with the size the model really uses (for example by patching the true value back in).', check: 'A steady shortfall points to shrinkage from the penalty.' },
-    { want: 'Test a feature before you name it.', do: 'Read its top examples, then ablate or patch it and see if the behaviour you claim changes.', check: 'A label that came from examples alone is a guess about what the feature does.' },
+    { want: 'Test a feature before you name it.', do: 'Read its top examples, then ablate or patch it and see if the behaviour you claim changes.', check: 'A label that came from examples alone is a guess about what the feature does. Also try a linear probe or a difference-in-means direction on the same task; if it does as well, the dictionary added little.' },
   ],
 };
 

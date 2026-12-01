@@ -115,7 +115,7 @@ export function demoLines() {
 export const FORMULA = {
   lang: 'language reward = target-language words ÷ all words in the reasoning',
   total: 'reward = accuracy reward + language reward',
-  cover: 'chance a prompt gives at least one correct sample = 1 − (1 − q)^N',
+  cover: 'P(at least one correct) = 1 − (1 − q)^N',
   kept: 'expected kept samples = N × the sum of q over all prompts',
 };
 export const CMD = {

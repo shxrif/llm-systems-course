@@ -23,7 +23,7 @@ const steps = [
     short: 'Stages', chapter: 'problem', title: 'From a base model to a reasoning model',
     body: [
       `<p>A <b>base model</b> only continues text (lesson 8.1). A <b>reasoning model</b> first writes a long <b>chain of thought</b> (CoT, the steps it works through before it answers) and then gives the answer. How do you get from the first to the second?</p>`,
-      `<p>This lesson follows the one recipe that a public paper writes down in full: DeepSeek-R1, in version v1 of its paper. Every published number below is from that paper, measured by its authors; every "our arithmetic" is ours. The paper describes ${qt('fourStages')}, and says what they are: ${qt('twoTwo')}</p>`,
+      `<p>This lesson follows the one recipe that a public paper writes down in full: DeepSeek-R1, in version v1 of its paper. Every published number below is from that paper, measured by its authors; every "our arithmetic" is ours. The paper describes ${qt('fourStages')}, and says what they are: ${qt('twoTwo')}.</p>`,
       `<p>In order: a short supervised start, reinforcement learning on tasks with checkable answers, a large supervised round on filtered samples, then reinforcement learning on prompts of every kind. Before it comes an experiment with no supervised stage at all (R1-Zero), and after it comes a copy of the skill into small models (distillation, lesson 8.5). We cover this one recipe, not every lab's.</p>`,
     ],
     callout: { kind: 'insight', text: 'Two supervised stages and two reinforcement learning stages, in turn, then a copy into small models.' },
@@ -40,7 +40,7 @@ const steps = [
   {
     short: 'R1-Zero', chapter: 'concept', title: 'R1-Zero: reinforcement learning on the base model',
     body: [
-      `<p>The first experiment skips supervised data on purpose. The paper: ${qt('zeroGoal')}. The starting point and the method: ${qt('zeroBase')} GRPO is the group-based method of lesson 8.19.</p>`,
+      `<p>The first experiment skips supervised data on purpose. The paper: ${qt('zeroGoal')}. The starting point and the method: ${qt('zeroBase')}. GRPO is the group-based method of lesson 8.19.</p>`,
       `<p>The reward is two rules and no reward model: ${qt('ruleBased')}. One is an <b>accuracy reward</b> (a maths answer is compared with the truth, code is run on test cases). The other is a <b>format reward</b> that asks for the thinking inside tags. Why no trained judge: ${qt('noNeural')} (hacking is lesson 8.20). The prompt template is a single line of structure, ${code(CMD.think)}, and the paper says it kept it bare: ${qt('template')}.</p>`,
       `<p>The paper's result: AIME 2024 (a hard maths exam), average pass@1 over sampled answers, rose from ${f1(s.zero.before)} to ${f1(s.zero.after)} during training. Our arithmetic: ${EXPR.gain}. With a majority vote over ${s.zero.votes} samples per question it reached ${f1(s.zero.cons)}. In the paper's comparison table the o1-0912 model scores ${f1(s.zero.o1)} and o1-mini ${f1(s.zero.mini)} on the same pass@1 measure, so R1-Zero sits between them.</p>`,
     ],
@@ -73,9 +73,9 @@ const steps = [
   {
     short: 'Cold start', chapter: 'concept', title: 'Stage one: a supervised cold start',
     body: [
-      `<p><b>Supervised fine-tuning</b> (SFT) trains the model on written examples (lesson 8.3). R1 starts with a small round of it: ${qt('coldFew')} The reason the paper gives: ${qt('coldWhy')}.</p>`,
+      `<p><b>Supervised fine-tuning</b> (SFT) trains the model on written examples (lesson 8.3). R1 starts with a small round of it: ${qt('coldFew')}. The reason the paper gives: ${qt('coldWhy')}.</p>`,
       `<p>The paper lists four ways it collected such data: few-shot prompting with a long CoT as the example; prompting models for detailed answers with reflection and checking; keeping R1-Zero outputs that were readable; and cleaning the results by hand. It gives no exact count, only "thousands".</p>`,
-      `<p>The goal was readability: ${qt('readable')} Our reading: this stage is not there to add skill. It sets the style that the next reinforcement learning stage will then push further.</p>`,
+      `<p>The goal was readability: ${qt('readable')}. Our reading: this stage is not there to add skill. It sets the style that the next reinforcement learning stage will then push further.</p>`,
     ],
     callout: { kind: 'tip', text: 'A small set of long, readable examples sets the style before reinforcement learning starts.' },
     changes: [['+', 'thousands of long CoT examples'], ['+', 'a summary after the reasoning']], metrics: chips('cold start', 'thousands', 'no exact count given'),
@@ -90,8 +90,8 @@ const steps = [
   {
     short: 'Reasoning RL', chapter: 'concept', title: 'Stage two: reinforcement learning, plus a language reward',
     body: [
-      `<p>The second stage repeats R1-Zero's reinforcement learning, now from the cold-start model, on tasks with clear solutions: coding, maths, science, logic. A new problem showed up: CoT often mixed languages when prompts did. The paper's fix: ${qt('langReward')} It adds the two rewards: ${qt('langSum')}. And it admits a cost: ${qt('langCost')}, kept because readers preferred it.</p>`,
-      `<p>Our demo, with a scale we chose (the paper gives none): accuracy is one for right and zero for wrong, and the language reward is the share of target-language words, ${FORMULA.lang}. Four made-up traces of ten words each:</p>`,
+      `<p>The second stage repeats R1-Zero's reinforcement learning, now from the cold-start model, on tasks with clear solutions: coding, maths, science, logic. A new problem showed up: CoT often mixed languages when prompts did. The paper's fix: ${qt('langReward')}. It adds the two rewards: ${qt('langSum')}. And it admits a cost: ${qt('langCost')}, kept because, in the paper's words, the reward aligns with human preferences and makes the text more readable.</p>`,
+      `<p>Our demo, with a scale we chose (the paper gives none): accuracy is one for right and zero for wrong, and the language reward is the share of target-language words in the reasoning (${FORMULA.lang}). Four made-up traces of ten words each:</p>`,
       `<p>Our arithmetic: a right answer written with a lot of mixing, ${f2(s.worstRight)}, still beats a wrong answer in clean text, ${f2(s.bestWrong)}. With a direct sum on this scale the language term can at most tie them (a right answer with no target-language word at all would get ${f2(s.bestWrong)}). So the language reward breaks ties between right answers; it does not turn a wrong answer into a win.</p>`,
     ],
     callout: { kind: 'insight', text: 'A second reward fixes readability: summed with the accuracy reward, it only orders right answers.' },
@@ -104,7 +104,7 @@ const steps = [
     body: [
       `<p>When the second stage has converged, its checkpoint writes the data for the next round. This is <b>rejection sampling</b>: draw several answers for each prompt and keep only the ones that pass. The paper: ${qt('reject')} It also widens the prompts. Some answers have no simple rule, so a model judges them: ${qt('judge')}. Replies with mixed languages, long paragraphs or code blocks in the reasoning were filtered out.</p>`,
       `<p>The sizes (the paper's): about ${fmtInt(s.data.reasoning)} reasoning samples, plus about ${fmtInt(s.data.general)} samples on writing, factual questions, self-description and translation, taken from the DeepSeek-V3 supervised data (for some of them DeepSeek-V3 wrote a CoT first; simple questions like "hello" got none). Our arithmetic: ${EXPR.data}, and ${pct(s.data.reasoningShare)} of it is reasoning.</p>`,
-      `<p>One detail that is easy to miss: the training does not continue from the reinforcement learning checkpoint. The paper's introduction says it will ${qt('retrain')}, for ${s.data.epochs} epochs. Our reading: the RL checkpoint is a data factory here, and the new model starts again from the base.</p>`,
+      `<p>One detail that is easy to miss: the training does not continue from the reinforcement learning checkpoint. The paper's introduction says the new data is used to retrain the base model: ${qt('retrain')}. The paper fine-tunes for ${s.data.epochs} epochs. Our reading: the RL checkpoint is a data factory here, and the new model starts again from the base.</p>`,
     ],
     callout: { kind: 'tip', text: 'The reinforcement learning checkpoint writes the data; the supervised round starts again from the base model.' },
     changes: [['+', 'filtered reasoning samples'], ['+', 'general samples'], ['~', 'training restarts from the base model']], metrics: chips('supervised round', `${fmtInt(s.data.total)} samples`, 'restart from base'),
@@ -117,7 +117,7 @@ const steps = [
   {
     short: 'What it keeps', chapter: 'concept', title: 'What rejection sampling keeps, in a toy',
     body: [
-      `<p>The paper does not say how many samples it draws per prompt, so we built a toy to see what the filter does. Our setup: ${s.prompts} made-up prompts, ${s.perQ} at each pass rate from zero to one (the chance that one sample is correct). We draw N samples per prompt and keep the correct ones. Chance that a prompt gives at least one: ${FORMULA.cover}.</p>`,
+      `<p>The paper does not say how many samples it draws per prompt, so we built a toy to see what the filter does. Our setup: ${s.prompts} made-up prompts, ${s.perQ} at each pass rate from zero to one (the chance that one sample is correct). We draw N samples per prompt and keep the correct ones. The chance that a prompt gives at least one correct sample is ${FORMULA.cover}, where q is its pass rate.</p>`,
       `<p>Our arithmetic, with seeded random numbers beside it: at ${n1.n} sample per prompt, ${n1.cov.toFixed(1)} prompts give data; at ${n2.n}, ${n2.cov.toFixed(1)}; at ${n3.n}, ${n3.cov.toFixed(1)} (the simulation gave ${n3.simCovered}). More samples per prompt help less each time, because the ${s.never} prompts with a pass rate of zero never give anything, whatever N is.</p>`,
       `<p>Our reading of the toy: the kept set leans easy. The ${s.easyPrompts} easiest prompts, which pass at ${f2(s.easyFrom)} or more, give ${pct(s.easyShare)} of the kept samples. Prompts that the model solves rarely give a few samples, and unsolvable ones give none. So the size of the kept set says little about its mix. In the real recipe the mix depends on the prompts and on how many samples were drawn, which the paper does not report.</p>`,
     ],
@@ -129,7 +129,7 @@ const steps = [
   {
     short: 'All prompts', chapter: 'concept', title: 'Stage four: reinforcement learning on every kind of prompt',
     body: [
-      `<p>The last stage starts from the model of the supervised round: ${qt('afterSft')} The rewards differ by prompt type. For reasoning prompts the rules of stage two stay. For the rest: ${qt('general')}</p>`,
+      `<p>The last stage starts from the model of the supervised round: ${qt('afterSft')} The rewards differ by prompt type. For reasoning prompts the rule-based rewards of R1-Zero stay. For the rest: ${qt('general')}</p>`,
       `<p>Two rules about what the reward model sees: ${qt('helpful')}; ${qt('harmless')}. Our reading: judging only the summary for helpfulness keeps the reward away from the thinking text, so the thinking is not graded for style.</p>`,
       `<p>The paper's main comparison table compares the final model with DeepSeek-V3 and OpenAI-o1-1217. On AIME 2024, DeepSeek-R1 scores ${f1(t4aime.r1)} against ${f1(t4aime.v3)} for V3 and ${f1(t4aime.o1)} for o1-1217; on GPQA Diamond (hard science questions) ${f1(t4gpqa.r1)} against ${f1(t4gpqa.v3)} and ${f1(t4gpqa.o1)}; on MATH-500 ${f1(t4math.r1)} against ${f1(t4math.v3)} and ${f1(t4math.o1)}. Setup in the paper: pass@1 from several samples per question at temperature ${s.eval.temp} and top-p ${s.eval.topP}, with replies capped at ${fmtInt(s.eval.maxTokens)} tokens.</p>`,
     ],
@@ -141,7 +141,7 @@ const steps = [
   {
     short: 'Distill', chapter: 'concept', title: 'Distillation: copy the skill into small models',
     body: [
-      `<p>The finished R1 is the teacher. The paper fine-tunes smaller open models on the same ${fmtInt(s.data.total)} samples (lesson 8.5 covers distillation in general). The ${s.nBases} base models: ${BASES.map(code).join(', ')}. And it keeps the method plain: ${qt('noRl')}</p>`,
+      `<p>The finished R1 is the teacher. The paper fine-tunes smaller open models on the same ${fmtInt(s.data.total)} samples (lesson 8.5 covers distillation in general). The ${s.nBases} base models: ${BASES.map(code).join(', ')}. And it keeps the method plain: ${qt('noRl')}.</p>`,
       `<p>The paper's table of distilled models, AIME 2024 pass@1: ${s.dist.map((d) => `${d.label} ${f1(d.aime)}`).join(', ')}. For comparison the table gives GPT-4o-0513 ${f1(s.gpt4o.aime)}. The paper adds that RL on top of the distilled models helps further, and leaves it out: ${qt('rlLater')}.</p>`,
       `<p>Our reading: the Qwen rows rise with size, and the Llama rows follow the same direction, but the two families start from different base models, so we compare sizes inside a family only.</p>`,
     ],
@@ -153,7 +153,7 @@ const steps = [
     short: 'Distill or RL', chapter: 'concept', title: 'Distill, or run reinforcement learning at your size?',
     body: [
       `<p>The paper asks it directly. It runs large-scale reinforcement learning on the ${base32} base model with maths, code and science data for more than ${fmtInt(s.t6.steps)} steps. That model, DeepSeek-R1-Zero-Qwen-32B, scores ${f1(s.t6.rl.aime)} on AIME 2024. The distilled model of the same size scores ${f1(s.t6.distill.aime)}. Our arithmetic: ${EXPR.gap}. A third model in the table, QwQ-32B-Preview, scores ${f1(s.t6.qwq.aime)}.</p>`,
-      `<p>The paper's two conclusions: ${qt('vsRl')}. And: ${qt('beyond')}</p>`,
+      `<p>The paper's two conclusions: ${qt('vsRl')}. And: ${qt('beyond')}.</p>`,
       `<p>Our reading, with care: the table holds one run of each route. The teacher was itself made by reinforcement learning on a much larger base, so the table does not test whether reinforcement learning works on small models in general. The paper gives no compute figure for either run, so "enormous" is its word and we have no number to put beside it.</p>`,
     ],
     callout: { kind: 'tip', text: 'With a strong teacher available, try distillation first; the table suggests it can beat RL at the same size. It is one data point.' },
