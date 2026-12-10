@@ -204,7 +204,7 @@ export const lesson = {
   title: 'Bad replicas and draining',
   summary: `How a fleet notices a bad copy, stops sending to it, lets running answers finish and retries only what is safe, with vLLM ${VERSION}'s abort-or-drain setting and the probe and drain times worked out.`,
   minutes: 18, // reading time: my estimate, the one number not computed
-  level: 'Advanced', nextLesson: '5.45 Autoscaling and cold start', nextHref: '#/5.45/1',
+  level: 'Advanced', nextLesson: '5.44a The gateway: fallbacks, rate limits, a semantic cache', nextHref: '#/5.44a/1',
   metrics: [{ key: 'where', label: 'Where' }, { key: 'cost', label: 'Costs' }, { key: 'result', label: 'Gives' }],
   legend: [],
   goals: [

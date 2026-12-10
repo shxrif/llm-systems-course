@@ -233,7 +233,7 @@ export const lesson = {
   title: 'A quantized model on a laptop',
   summary: `How the file size sets the speed on a ${MAC.name}, what GGUF, llama.cpp and MLX are, one measured row and a prediction for Qwen3-8B, and the commands to test it on your own Mac.`,
   minutes: 20, // reading time: my estimate, the one number not computed
-  level: 'Advanced', nextLesson: '5.38 Tensor parallel for serving', nextHref: '#/5.38/1',
+  level: 'Advanced', nextLesson: '5.37a A model in the browser and on a phone', nextHref: '#/5.37a/1',
   metrics: [{ key: 'floor', label: 'Floor' }, { key: 'file', label: 'File' }, { key: 'result', label: 'Gives' }],
   legend: [],
   goals: [

@@ -244,4 +244,6 @@ export const REG = {
   "7.8a": {"dir":"t7-reading-paper-claim","title":"Reading a paper and checking its claim"},
   "8.20a": {"dir":"t8-grpo-successors","title":"GRPO's successors"},
   "9.12a": {"dir":"t9-crosscoders-diffing","title":"Crosscoders and model diffing"},
+  "5.37a": {"dir":"t5-browser-phone","title":"A model in the browser and on a phone"},
+  "5.44a": {"dir":"t5-gateway","title":"The gateway: fallbacks, rate limits, a semantic cache"},
 };
