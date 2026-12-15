@@ -378,6 +378,8 @@ code { font-family: var(--font); background: var(--rule); padding: 0 4px; border
 .loop { margin: 10px 0 0; padding-left: 18px; }
 .deeper-list { margin: 0; padding-left: 18px; }
 .deeper-list li { margin-bottom: 8px; }
+#builds ol { margin: 0; padding-left: 18px; }
+#builds ol li { margin-bottom: 8px; }
 @media (max-width: 640px) {
   .runbook thead { display: none; }
   .runbook tr { display: block; border-top: 1px solid var(--line, rgba(127,127,127,.25)); padding: 6px 0; }

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Build it yourself — LLM Systems, Step by Step</title>
+  <meta name="description" content="37 models rebuilt from scratch in PyTorch and trained by Yuvraj Singh (SmolHub), mapped to lessons in LLM Systems, Step by Step." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    try { const t = localStorage.getItem('fc:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    if (/[?&]still\b/.test(location.search)) document.documentElement.classList.add('still');
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>LLM Systems, <b>Step by Step</b></a>
+    <nav class="crumbs"><a href="index.html">Back to course</a></nav>
+    <button class="icon-btn" id="theme-btn" aria-label="Switch light or dark theme" title="Light / dark"></button>
+  </header>
+
+  <main class="lesson" style="max-width: 860px; margin: 24px auto; padding: 0 20px;">
+    <section class="lesson-head">
+      <h1>Build it yourself</h1>
+      <p class="lead">37 models rebuilt from scratch in PyTorch and trained by Yuvraj Singh (<a href="https://smolhub.com/smolhub/" target="_blank" rel="noopener">SmolHub</a>).</p>
+    </section>
+    <div id="builds-list"></div>
+  </main>
+
+  <script type="module">
+    import { CATEGORIES, PROJECTS, BY_LESSON } from './js/builds.js';
+    import { esc } from './js/iso.js';
+
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('theme-btn');
+    const isDark = () => root.dataset.theme === 'dark' ||
+      (!root.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const paintThemeBtn = () => { themeBtn.textContent = isDark() ? '☀' : '☾'; };
+    themeBtn.addEventListener('click', () => {
+      root.dataset.theme = isDark() ? 'light' : 'dark';
+      try { localStorage.setItem('fc:theme', root.dataset.theme); } catch (e) {}
+      paintThemeBtn();
+    });
+    paintThemeBtn();
+
+    const lessonsByProject = {};
+    for (const [lessonNum, ids] of Object.entries(BY_LESSON)) {
+      for (const id of ids) {
+        if (!lessonsByProject[id]) lessonsByProject[id] = [];
+        lessonsByProject[id].push(lessonNum);
+      }
+    }
+
+    const container = document.getElementById('builds-list');
+    container.innerHTML = CATEGORIES.map((cat) => {
+      const items = Object.entries(PROJECTS)
+        .filter(([, p]) => p.category === cat)
+        .map(([id, p]) => {
+          const lessons = lessonsByProject[id] || [];
+          const inCourse = lessons.length
+            ? ` In the course: ${lessons.map((n) => `<a href="index.html#/${esc(n)}/1">${esc(n)}</a>`).join(', ')}`
+            : '';
+          return `<li><a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.name)}</a>: ${esc(p.line)} <a href="${esc(p.code)}" target="_blank" rel="noopener">code</a>${inCourse}</li>`;
+        }).join('');
+      return `<section class="extra"><h2>${esc(cat)}</h2><ol class="deeper-list">${items}</ol></section>`;
+    }).join('');
+  </script>
+</body>
+</html>

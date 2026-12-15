@@ -2,6 +2,8 @@
 import { mountLesson, stepFromHash } from './player.js';
 import { renderTree, TRACKS } from './course.js';
 import { REG } from './registry.js';
+import { BY_LESSON, PROJECTS, SMOLHUB } from './builds.js';
+import { esc } from './iso.js';
 
 const numberInHash = () => (location.hash.match(/^#\/([\d.]+[a-z]?)\//) || [])[1];
 
@@ -31,5 +33,17 @@ renderTree(document.getElementById('tree'), Object.keys(REG), lesson.number);
 }
 const k = stepFromHash(lesson);
 mountLesson(lesson, { startStep: k == null ? 1 : k + 1 });
+{
+  const ids = BY_LESSON[lesson.number];
+  const el = document.getElementById('builds');
+  if (el && ids && ids.length) {
+    const items = ids.map((id) => {
+      const p = PROJECTS[id];
+      if (!p) return '';
+      return `<li><a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.name)}</a>: ${esc(p.line)} <a href="${esc(p.code)}" target="_blank" rel="noopener">code</a></li>`;
+    }).join('');
+    el.innerHTML = `<h2>Build it yourself</h2><p class="lead">Rebuilt from scratch and trained by Yuvraj Singh (<a href="${esc(SMOLHUB)}" target="_blank" rel="noopener">SmolHub</a>). Read his code after this lesson.</p><ol>${items}</ol>`;
+  }
+}
 // another lesson's link: load it fresh (each page holds one lesson)
 window.addEventListener('hashchange', () => { const n = numberInHash(); if (n && n !== lesson.number && REG[n]) location.reload(); });
