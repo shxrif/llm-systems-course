@@ -2,6 +2,7 @@
 // (tests/check-landscape.mjs fails if one is).
 import { story, quiz, ENGINES, ORDER, HW, SUPPORT, SERVER, SHARED, BLOCKS, ORIGIN, TGI, TRT_ARCH, LLAMA_BITS, QUOTES, SOURCES, CHECKED, fmtDate, runsOn } from './math.js';
 import { pill, labelScaleNow } from '../../js/iso.js';
+import { asCard } from '../../js/cards.js';
 import { WORK, DEEPER } from './math.js';
 import { workBox, deeperBox } from '../../js/extras.js';
 import { paint } from '../../js/player.js';
@@ -25,14 +26,14 @@ function textCard(title, lines, hero) {
   const W = 420, H = 44 + lines.length * 26 + 8;
   let inner = t2(14, 26, title, { size: 14, weight: 700 });
   lines.forEach(([txt, bold, cls], i) => { inner += t2(14, 56 + i * 26, txt, { size: 14, weight: bold ? 700 : 400, cls: cls || '' }); });
-  return place(W, H, inner, hero);
+  return asCard({ kind: 'text', title, lines, hero }, place(W, H, inner, hero));
 }
 function tableCard(title, cols, rows, hero) {
   const W = 420, H = 44 + (rows.length + 1) * 26 + 6;
   let inner = t2(14, 26, title, { size: 14, weight: 700 });
   cols.forEach(([label, x, anchor]) => { inner += t2(x, 56, label, { size: 14, weight: 700, anchor, cls: 'muted' }); });
   rows.forEach((r, i) => r.forEach((v, j) => { inner += t2(cols[j][1], 82 + i * 26, v, { size: 14, anchor: cols[j][2], weight: j === 0 ? 700 : 400 }); }));
-  return place(W, H, inner, hero);
+  return asCard({ kind: 'table', title, cols, rows, hero }, place(W, H, inner, hero));
 }
 // Engines × hardware: a dot where the engine's own docs list it, a ring for a plugin.
 const SHORT = { nvidia: 'NVIDIA', amd: 'AMD', intel: 'Intel', apple: 'Apple', cpu: 'CPU', tpu: 'TPU', npu: 'NPU' };

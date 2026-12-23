@@ -10,7 +10,7 @@ import { GRAY } from '../cuda-graphs/math.js';
 import { VERSIONS, SOURCES as S37 } from '../t3-pytorch-fast-kernel/math.js';
 
 export { fmtInt, M, G };
-export const CHECKED = '1 Dec 2026';
+export const CHECKED = '1 Dec 2026, additions 23 Dec 2026';
 export const RNG = { mul: 48271, mod: 2147483647 };       // Park-Miller, the same in the Python cell
 export const BW = H100.bwTBs * 1e12;                      // bytes per second, H100 SXM (NVIDIA page)
 export const BYTES = 2;                                   // BF16: two bytes per value
@@ -76,6 +76,12 @@ export function jittered(n) {
 export const WHATIF_US = [10, 20, 40];                    // fixed launch cost per kernel, microseconds: our what-ifs
 export const TOP_N = 3;
 
+// ---- the most one fix can buy (Amdahl's law) ------------------------------------------------------------------------------------------
+export const speedup = (share, gain) => 1 / (1 - share + share / gain);
+export const CAP = { mlpGain: 2, layer: { wall: 12, small: 8, mul: 4, mulGain: 2 } };   // the layer's times (ms) are made up
+export const AMDAHL_YEAR = 1967;
+export const CACHE = { l2MB: 50, testMB: 20 };            // H100 L2 (NVIDIA's Hopper article); the test tensor is our pick
+
 // ---- the story ----------------------------------------------------------------------------------------------------------------------
 export function story() {
   const ks = kernelList(), names = ks.map((k) => k.name), durs = ks.map((k) => k.us), n = ks.length;
@@ -97,8 +103,16 @@ export function story() {
   const jitLaunch = jittered(n), jitTrace = readTrace(schedule(durs, names, jitLaunch));
   const jitMean = jitLaunch.reduce((a, b) => a + b, 0) / n;
   const small = layerUs.filter((k) => k.us < mean).map((k) => k.name);
+  const fix = (key, list, gain) => {
+    const part = ks.filter((k) => list.includes(k.name)).reduce((a, k) => a + k.us, 0), share = part / matUs, now = matUs - part + part / gain;
+    return { key, part, share, now, saved: matUs - now, speed: speedup(share, gain) };
+  };
+  const cap = {
+    mlp: fix('mlp', ['gate_proj', 'up_proj', 'down_proj'], CAP.mlpGain), lm: fix('lm', ['lm_head'], Infinity), kv: fix('kv', ['k_proj', 'v_proj'], Infinity),
+    small: speedup(CAP.layer.small / CAP.layer.wall, Infinity), mul: speedup(CAP.layer.mul / CAP.layer.wall, CAP.layer.mulGain),
+  };
   return {
-    ks, n, layerUs, layerTotalUs, matBytes, matUs, mean, plain: plain.s, plainUs: plain.s * 1e6, plainMemBytes: plain.memoryS * BW,
+    cap, ks, n, layerUs, layerTotalUs, matBytes, matUs, mean, plain: plain.s, plainUs: plain.s * 1e6, plainMemBytes: plain.memoryS * BW,
     embBytes, kvBytes, embUs: us(embBytes), kvUs: us(kvBytes), calls: ks.reduce((o, k) => (o[k.name] = (o[k.name] || 0) + 1, o), {}), normParams, normBytes: normParams * BYTES, lm: ks[n - 1], layerParamsTotal: ks.slice(0, -1).reduce((a, k) => a + k.params, 0),
     mlpShare: group(['gate_proj', 'up_proj', 'down_proj']), lmShare: group(['lm_head']), attnProjShare: group(['q_proj', 'k_proj', 'v_proj', 'o_proj']),
     top, over, what, jit: { ...jitTrace, mean: jitMean, topN: jitTrace.top.slice(0, TOP_N) }, smallNames: small,
@@ -120,8 +134,9 @@ export const CMD = {
   table: 'prof.key_averages().table(sort_by="self_cuda_time_total", row_limit=-1)',
   sched: 'torch.profiler.schedule(wait=…, warmup=…, active=…)',
   laneCpu: 'cudaLaunchKernel',
+  smi: 'nvidia-smi', tensor: 'DCGM_FI_PROF_PIPE_TENSOR_ACTIVE', dram: 'DCGM_FI_PROF_DRAM_ACTIVE',
 };
-export const FORMULA = { floor: 'bytes read ÷ bandwidth', breakeven: 'GPU work ÷ number of kernels', share: 'busy time ÷ wall time' };
+export const FORMULA = { floor: 'bytes read ÷ bandwidth', breakeven: 'GPU work ÷ number of kernels', share: 'busy time ÷ wall time', amdahl: 'new time = untouched part + sped-up part ÷ gain', cap: '1 ÷ (1 − p)' };
 export const EXPR = {
   bw: `${H100.bwTBs} TB/s`,
   layer: `${LAYER.length} weight matrices per layer × ${DIMS.layers} layers + the output layer`,
@@ -130,6 +145,8 @@ export const EXPR = {
 // ---- quotes: [text, file under sources/] ----
 const D = 't3-reading-profiler-trace/', TCP = D + 'pytorch-v2.9.0-docs-source-torch.compiler_profiling_torch_compile.md', PP = D + 'pytorch-v2.9.0-torch-profiler-profiler.py';
 const QM = 't3-pytorch-fast-kernel/transformers-v4.57.0-modeling_qwen3.py', BLOG = 'graphs/nv-blog-cuda-graphs.txt';
+const CBP = 't3-gpu-runs-kernel/cuda-best-practices.txt', SMI = D + 'nvidia-smi-docs.txt', DCGM = D + 'dcgm-feature-overview.txt', NSC = D + 'nsight-compute-profiling-guide.txt';
+const VP = 'vllm-docs-v0.34.0/vllm-v0.34.0-docs-contributing-profiling.md', HOP = 't3-roofline/nvidia-hopper-in-depth.txt', ADAMW = 't1-adam-adamw/pytorch-2.9-optim-AdamW.txt';
 export const Q = {
   kernelLevel: ['torch.profiler is helpful for understanding the performance of your program at a kernel-level granularity', TCP],
   warmRun: ['Include a warm-up run to wait for compilation to complete (this will warm up systems like the CUDA caching allocator)', TCP],
@@ -163,6 +180,17 @@ export const Q = {
   oProj: ['self.o_proj = nn.Linear(', QM],
   mlpLine: ['down_proj = self.down_proj(self.act_fn(self.gate_proj(x)) * self.up_proj(x))', QM],
   lmHead: ['self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)', QM],
+  upperBound: ['the developer can determine the upper bound of performance improvement from acceleration of the identified portions of the application', CBP],
+  timerSync: ['it is necessary to synchronize the CPU thread with the GPU by calling cudaDeviceSynchronize() immediately before starting and stopping the CPU timer', CBP],
+  smiGpu: ['Percent of time over the past sample period during which one or more kernels was executing on the GPU.', SMI],
+  tensorActive: ['The fraction of cycles the tensor (HMMA / IMMA) pipe was active.', DCGM],
+  dramActive: ['The fraction of cycles where data was sent to or received from device memory.', DCGM],
+  dramPeak: ['in practice a peak of ~0.8 (80%) is the maximum achievable', DCGM],
+  roofline: ['The region in which the achieved value falls, determines the current limiting factor of kernel performance.', NSC],
+  vllmFew: ['Only send a few requests through vLLM when profiling, as the traces can get quite large.', VP],
+  vllmFlush: ['for about 100 requests worth of data for a llama 70b, it takes about 10 minutes to flush out on a H100', VP],
+  l2: ['A 50 MB L2 cache in H100', HOP],
+  fusedFast: ['with fused being theoretically fastest with both vertical and horizontal fusion', ADAMW],
 };
 export const say = (k) => Q[k][0];
 
@@ -172,6 +200,14 @@ export const SOURCES = {
   torchProfiler: { label: `PyTorch ${VERSIONS.torch}, torch/profiler/profiler.py: the profile class, schedule and export_chrome_trace`, url: GH('pytorch', 'pytorch', VERSIONS.torch, 'torch/profiler/profiler.py') },
   nvBlog: { label: 'Alan Gray (NVIDIA, 2019), Getting Started with CUDA Graphs: per-kernel times on a Tesla V100', url: 'https://developer.nvidia.com/blog/cuda-graphs/' },
   hfQwen3: S37.hfQwen3,
+  cudaGuide: { label: 'NVIDIA CUDA C++ Best Practices Guide: Amdahl\'s law, and timing kernels with CPU timers', url: 'https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html' },
+  amdahl: { label: 'Gene Amdahl, Validity of the single processor approach to achieving large scale computing capabilities (AFIPS, 1967; we checked only its record, not its text)', url: 'https://doi.org/10.1145/1465482.1465560' },
+  nvidiaSmi: { label: 'NVIDIA nvidia-smi documentation: what GPU utilization measures', url: 'https://docs.nvidia.com/deploy/nvidia-smi/index.html' },
+  dcgm: { label: 'NVIDIA DCGM user guide, Feature Overview: profiling metrics', url: 'https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html' },
+  nsight: { label: 'NVIDIA Nsight Compute, Kernel Profiling Guide: roofline charts', url: 'https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html' },
+  vllmProfiling: { label: 'vLLM v0.34.0 docs: profiling vLLM (how large traces get)', url: GH('vllm-project', 'vllm', 'v0.34.0', 'docs/contributing/profiling.md') },
+  hopper: { label: 'NVIDIA Hopper Architecture In-Depth: the H100\'s L2 cache', url: 'https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/' },
+  adamw: { label: 'PyTorch 2.9 docs, torch.optim.AdamW: the fused option', url: 'https://docs.pytorch.org/docs/2.9/generated/torch.optim.AdamW.html' },
   h100: S31.h100,
   qwen3Config: S31.qwen3Config,
 };
@@ -184,6 +220,8 @@ export const WORK = {
     { want: 'Tell a slow kernel from an idle GPU.', do: 'In the trace, compare the GPU lane\'s busy time with the wall time of the step. Look at what the CPU lane is doing in each gap.', check: 'Gaps with a launch call just before the next kernel point at launch cost. A kernel that is long with no gaps points at the kernel itself.' },
     { want: 'Compare against a floor.', do: 'Work out the bytes each big kernel must read, divide by the datasheet bandwidth, and put that beside the kernel\'s measured time.', check: 'A kernel near its floor cannot be sped up much by tuning. A kernel far above it is worth a closer look.' },
     { want: 'Keep the probe from changing the answer.', do: 'Turn on shapes and stacks only when you need them, and profile steady-state steps, not the first compile.', check: 'Step time with the profiler on is close to step time with it off.' },
+    { want: 'Time one kernel fairly.', do: 'Test it at the batch, length and width you will really run. Wait for the GPU to finish before you start and before you stop the clock. Repeat with larger and larger inputs.', check: 'Time grows in step with the bytes. If it stays flat, you are timing the launch, not the kernel. If it is below the floor, the data is coming from a cache.' },
+    { want: 'Know what the optimizer costs in a training step.', do: 'Give the optimizer step its own line, next to forward, backward and data loading. If it is long, try `fused=True` in PyTorch\'s AdamW, which merges the update into fewer kernels.', check: 'The optimizer\'s share falls and the loss curve does not change.' },
   ],
 };
 

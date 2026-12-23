@@ -15,6 +15,7 @@ export const KS = [2, 4, 5, 8];             // stage counts for the split table
 export const TOKENS = 1000;                 // tokens in one batch crossing a boundary (our round number)
 export const LINK_GBPS = 100;               // GB/s: our round number for teaching, as in lesson 4.2, NOT a hardware figure
 export const MS = [1, 2, 4, 8, 16];         // micro-batch counts for the bubble table
+export const HEAVY = { k: 8, unit: 1, slow: 2 };   // the quiz (ours): eight stages, seven take one unit of time and one takes two
 
 // ---- the split: vLLM's get_pp_indices (v0.34.0) without the env-variable override, ported line for line ------------------
 export function partitions(numLayers, ppSize) {
@@ -61,7 +62,9 @@ export function story() {
   const tSend = batchBytes / (LINK_GBPS * 1e9);
   const tl = MS.map((m) => timeline(K, m));
   const demo = timeline(K, K);
+  const work = (HEAVY.k - 1) * HEAVY.unit + HEAVY.slow, mean = work / HEAVY.k;
   return {
+    heavy: { ...HEAVY, light: HEAVY.k - 1, work, mean, useful: mean / HEAVY.slow, speed: HEAVY.unit / HEAVY.slow },
     p, parts, stageBytes, splits, K, L: CFG.layers, layersPer: CFG.layers / K,
     gb: { total: SIZE / 1e9, layer: p.layer * BYTES / 1e9, embed: p.embed * BYTES / 1e9, head: (p.head + p.norm) * BYTES / 1e9, stages: stageBytes.map((b) => b / 1e9), batch: batchBytes / 1e6 },
     embedShare: p.embed / p.total, stageSpread: Math.max(...stageBytes) / Math.min(...stageBytes),
@@ -85,6 +88,7 @@ export const FORMULA = {
 };
 export const EXPR = {
   even: `${CFG.layers} ÷ ${K} = ${CFG.layers / K} layers each`,
+  heavyMean: `(${HEAVY.k - 1} × ${HEAVY.unit} + ${HEAVY.slow}) ÷ ${HEAVY.k} = ${((HEAVY.k - 1) * HEAVY.unit + HEAVY.slow) / HEAVY.k}`,
   token: `2 × ${CFG.hidden} × ${BYTES} = ${2 * CFG.hidden * BYTES} bytes`,
 };
 
@@ -148,7 +152,7 @@ export const DEEPER = [
 ];
 
 export function quiz() {
-  const s = story(), t = s.tl;
+  const s = story(), t = s.tl, h = s.heavy;
   return [
     { q: 'What is a pipeline stage?',
       a: `A group of consecutive layers placed on one GPU. GPipe: "${say('cells')}" In our example ${EXPR.even}, over ${K} GPUs.` },
@@ -160,5 +164,7 @@ export function quiz() {
       a: `${list(s.splits[2].parts)}: vLLM gives the leftover layer to a middle stage. The slowest stage has ${s.splits[2].max} layers against an even ${s.splits[2].ideal.toFixed(1)}, so at best ${pct(s.splits[2].eff)} of the time is useful (our arithmetic, equal layers).` },
     { q: `With ${K} stages, what share of time is idle for ${MS[0]} micro-batch, and for ${MS[MS.length - 1]}?`,
       a: `${pct(s.bubbleOne)} and ${pct(s.bubbleTop)}. ${FORMULA.bubble} (our arithmetic, checked by counting slots in the code).` },
+    { q: `A pipeline has ${h.k} stages. ${h.light} of them take ${h.unit} unit of time per batch and one takes ${h.slow}. In steady flow, how much of the time is useful at best, and what do you change?`,
+      a: `The slowest stage sets the pace: one batch leaves every ${h.slow} units. The average stage works ${EXPR.heavyMean} units, so at best ${h.mean} ÷ ${h.slow} = ${pct(h.useful)} of the time is useful. Batches leave at half the speed they would if every stage took ${h.unit} (our arithmetic). Cut by measured time, not by layer count: give the heavy stage fewer layers. In vLLM you can set the split by hand with the ${say('override')}.` },
   ];
 }

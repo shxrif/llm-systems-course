@@ -12,7 +12,7 @@ const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const raw = (x) => `<code>${esc(x)}</code>`;
 const chips = (what, number, gives) => ({ what: metric(what, 'the idea'), number: metric(number, 'the number'), gives: metric(gives, 'what you get') });
 const T3 = (a, b, c) => [[a, 14, 'start'], [b, 250, 'end'], [c, 406, 'end']];
-const r = s.d.rows, f = s.f, k = s.k;
+const r = s.d.rows, f = s.f, k = s.k, m8 = s.mx8, rh = s.rht;
 const row = (x) => [x.name, f3(x.err), pct(x.zero, 0)];
 const ERR_COLS = T3('scheme', 'error', 'zeroed');
 
@@ -93,6 +93,19 @@ const steps = [
     scene: () => tableCard('FP4 on the toy: how the scale is shared', ERR_COLS, [row(r.f4tensor), row(r.f4mx), row(r.f4nv)], `two-level: ${f3(r.f4nv.err)}`, 2),
   },
   {
+    short: 'MXFP8', chapter: 'concept', title: 'The same blocks in eight bits: MXFP8',
+    body: [
+      `<p><b>MXFP8</b> puts E4M3 values in MX blocks: one power-of-two scale per ${DEMO.mx} values, ${raw(EXPR.mx8Bits)} = ${m8.bits} bits each (our arithmetic). NVIDIA's MXFP8 paper gives two rules for matching BF16. One: "${say('m8All')}".</p>`,
+      `<p>Two: round the scale up. With X the scale and V a value, "${say('m8Up')}". The open MX standard suggests rounding down, the paper says.</p>`,
+      `<p>Say a block's largest value is ${m8.amax}: ${m8.amax} ÷ ${m8.top} = ${f3(m8.ratio)}. Rounded up, the scale is ${m8.up.scale}: ${m8.up.div} is stored as ${m8.up.stored} and comes back as ${m8.up.back}, off by ${m8.up.off}. Rounded down, it is ${m8.down.scale}: ${m8.down.div} is clipped to ${m8.down.stored}, off by ${m8.down.off}. Error on our toy: ${f3(m8.toyUp)} up, ${f3(m8.toyDown)} down.</p>`,
+      `<p>The paper's test: "${say('m8Run')}". Perplexity (how badly a model predicts unseen text) differed from the BF16 run's by less than ${m8.gapPct}%. The run imitated MXFP8 on older Hopper cards, so it shows accuracy, not speed (our reading).</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Round a power-of-two scale up: a slightly coarser block is better than a clipped largest value.' },
+    changes: [['+', `one power-of-two scale per ${DEMO.mx} E4M3 values`]], metrics: chips('MXFP8 on the toy', `${f3(m8.toyUp)} error`, `rounded down ${f3(m8.toyDown)}`),
+    scene: () => tableCard(`MXFP8: a block whose largest value is ${m8.amax}`, [['scale', 14, 'start'], ['stored', 170, 'end'], ['back', 290, 'end'], ['off by', 406, 'end']],
+      [['up', m8.up], ['down', m8.down]].map(([n, x]) => [`${n}, ${x.scale}`, String(x.stored), String(x.back), String(x.off)]), 'round the scale up', 0),
+  },
+  {
     short: 'In the kernel', chapter: 'concept', title: 'Where the scale is applied in the kernel',
     body: [
       `<p>A matrix multiply adds up products along an inner dimension, called K. For the Qwen3-8B layers that read the hidden state, K is ${fmtInt(k.hidden)} (the hidden size in its config). A <b>tensor scale</b> does not depend on where you are along K, so the kernel can multiply by it once, on the finished result (our reading). The FP8 paper says: "${say('f8Out')}". The result leaves the multiply in a wider format, and the scale goes on afterwards.</p>`,
@@ -153,6 +166,21 @@ const steps = [
     ], 'nearest lost the sum'),
   },
   {
+    short: 'Rotating outliers', chapter: 'concept', title: 'Spread one huge value out before the multiply',
+    body: [
+      `<p>The NVFP4 recipe protects the weight gradient in a second way, against outliers. Before the Wgrad multiply, both inputs are multiplied by a random <b>Hadamard matrix</b> of size ${raw(EXPR.rht)}: plus and minus ones, times a constant, with some signs flipped at random.</p>`,
+      `<p>That is a rotation (lesson 5.30 shows the idea). It shares one large value among all the entries. Both inputs get the same rotation, so it cancels when they are multiplied; only the rounding in between sees the spread-out values.</p>`,
+      `<p>Our example: one value of ${rh.big} among ${rh.zeros} zeros becomes ${rh.size} values of size ${rh.after}. The block's largest value falls from ${rh.big} to ${rh.after}, so its scale can be finer.</p>`,
+      `<p>The paper reports that "${say('nvRhtBig')}". It leaves the other two multiplies alone: "${say('nvRht')}". In a small test, "${say('nvRhtSmall')}" (RHT is its short name for random Hadamard transform). Its guess at the cause: the rotation adds rounding error of its own, which offsets the gain.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'A rotation shares an outlier among its neighbours, and it cancels in the product.' },
+    changes: [['+', 'rotated inputs for the weight gradient']], metrics: chips('largest in a block', `${rh.big} to ${rh.after}`, 'a finer scale'),
+    scene: () => barsCard(`Largest of ${rh.size} values (our example)`, [
+      { label: 'before', v: rh.big, text: String(rh.big), color: COL.changed },
+      { label: 'rotated', v: rh.after, text: String(rh.after), color: COL.hit },
+    ], 'the outlier is shared out'),
+  },
+  {
     short: 'What stays high', chapter: 'concept', title: 'What stays in higher precision, and the bytes',
     body: [
       `<p>Neither recipe quantizes everything. DeepSeek-V3: "${say('dsKeep')}". The NVFP4 paper: "${say('nvDiverge')}", and it recommends: "${say('nvKeep')}" in higher precision. In its main run it also kept the first two blocks in BF16 (the paper says so).</p>`,
@@ -189,7 +217,7 @@ export const lesson = {
   id: 't3-fp8-fp4-training', number: '3.11', track: 'Track 3: One GPU', section: 'Lessons',
   title: 'FP8 and FP4 training',
   summary: `Why FP8 and FP4 need scales, why one scale per tensor fails when a few values are huge, how tile and block scales fix it, and how the kernels apply them, checked against the DeepSeek-V3 and NVFP4 papers and tried on a seeded toy.`,
-  minutes: 16, // reading time: my estimate, the one number not computed
+  minutes: 18, // reading time: my estimate, the one number not computed
   level: 'Advanced', nextLesson: '4.1 GPU links', nextHref: '#/4.1/1',
   metrics: [{ key: 'what', label: 'Idea' }, { key: 'number', label: 'Number' }, { key: 'gives', label: 'Gives' }],
   legend: [],
@@ -197,7 +225,7 @@ export const lesson = {
     { text: 'Read the value window of E4M3, E5M2 and E2M1', step: 2 },
     { text: 'Say why one scale per tensor fails with outliers', step: 4 },
     { text: 'Tell tile, MX and NVFP4 scales apart', step: 6 },
-    { text: 'Explain how a kernel applies a block scale', step: 7 },
+    { text: 'Explain how a kernel applies a block scale', step: 8 },
   ],
   steps,
   extras: {

@@ -90,6 +90,18 @@ for name, fm, fn, G in ROWS:
         if q[i] == 0 and a[i] != 0: z += 1
     print(f"{name}: error {math.sqrt(num / den):.3f}, flushed to zero {z / len(ordinary):.3f}")
 
+# MXFP8: E4M3 values with one power-of-two scale per 32, rounded up (NVIDIA's MXFP8 paper) or down
+def mxfp8_error(rounding):
+    def f(c):
+        s = 2.0 ** rounding(math.log2(amax(c) / 448)); return [round_to(GRID['e4m3'], v / s) * s for v in c]
+    q = by_group(a, mx, f)
+    return math.sqrt(sum((a[i] - q[i]) ** 2 for i in ordinary) / sum(a[i] ** 2 for i in ordinary))
+print(f"MXFP8, one power-of-two scale per {mx}: error {mxfp8_error(math.ceil):.3f} with the scale rounded up, {mxfp8_error(math.floor):.3f} rounded down")
+big = 500
+for name, rounding in (('up', math.ceil), ('down', math.floor)):
+    s = 2 ** rounding(math.log2(big / 448)); stored = round_to(GRID['e4m3'], big / s)
+    print(f"block largest {big}, scale rounded {name} to {s:g}: stored {stored:g}, comes back as {stored * s:g}, off by {abs(stored * s - big):g}")
+
 # stochastic rounding: a value of 0.1 between the FP4 values 0 and 0.5, added up 1,000 times
 x = 5; value, lo, hi, N = 0.1, 0.0, 0.5, 1000
 near = nearest([lo, hi], value); near_sum = stoch = 0.0; p = (value - lo) / (hi - lo)

@@ -1,141 +1,169 @@
-// The step player: renders one lesson (metric strip, stage, stepper, step text, goals) and
-// moves between steps. Lessons are plain objects; see lessons/kv-cache/lesson.js.
+// The lesson page: shows one step at a time (picture, notes, words) and moves between steps.
+// Lessons are plain objects; see lessons/kv-cache/lesson.js.
 import { defs, grid, esc, setLabelScale } from './iso.js';
+import { cardOf, cardHtml } from './cards.js';
+import { REG } from './registry.js';
+import { copyText } from './extras.js';
 
 const $ = (id) => document.getElementById(id);
-const SIGNS = { '+': ['p', '+'], '-': ['m', '−'], '~': ['t', '~'] };
+const SIGNS = { '+': '+', '-': '−', '~': '~' };
+const CALLOUTS = { tip: 'Good to know', warn: 'Watch out', insight: 'Key idea', next: 'Next' };
 
 export function mountLesson(lesson, { startStep = 1 } = {}) {
-  let i = Math.min(Math.max(startStep, 1), lesson.steps.length) - 1;
-  let lastMetrics = {};
+  const steps = lesson.steps;
+  let i = Math.min(Math.max(startStep, 1), steps.length) - 1;
 
-  // static parts
-  $('lesson-head').innerHTML = `
-    <div class="where">${esc(lesson.track)} / ${esc(lesson.section)} / Lesson ${esc(lesson.number)}</div>
-    <h1>${esc(lesson.title)}</h1>
-    <p class="summary">${lesson.summary}</p>
-    <div class="pills"><span class="pill a">${lesson.minutes} min</span><span class="pill b">${esc(lesson.level)}</span><span class="pill c">${lesson.steps.length} steps</span></div>`;
-  $('crumbs').textContent = `${lesson.track} › ${lesson.section} › ${lesson.number} ${lesson.title}`;
   document.title = `${lesson.title} · LLM Systems, Step by Step`;
-  $('legend').innerHTML = lesson.legend.map((l) => `<span><i style="background:${l.color}"></i>${esc(l.label)}</span>`).join('');
-  $('stepper').innerHTML = lesson.steps.map((s, k) =>
-    `<li><button type="button" data-k="${k}" title="${esc(s.title)}"><span class="ball">${k + 1}</span><span class="lab">${esc(s.short)}</span></button></li>`).join('');
-  $('stepper').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(+b.dataset.k); });
-  const isB = document.documentElement.classList.contains('b');
-  if (isB && $('b-seg')) {
-    $('b-seg').innerHTML = lesson.steps.map((s, k) =>
-      `<button type="button" class="b-seg-btn" data-k="${k}" aria-label="Step ${k + 1}: ${esc(s.short)}" title="${esc(s.title)}"></button>`).join('');
-    $('b-seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(+b.dataset.k); });
-  }
-  $('replay-btn').addEventListener('click', () => drawStage(true));
+  $('lesson-head').innerHTML = `
+    <p class="meta">Lesson ${esc(lesson.number)} · ${esc(lesson.level)} · about ${lesson.minutes} minutes</p>
+    <h1>${esc(lesson.title)}</h1>
+    <p class="summary">${lesson.summary}</p>`;
+  $('blocks').innerHTML = steps.map((s, k) =>
+    `<button type="button" data-k="${k}" aria-label="Step ${k + 1}: ${esc(s.title)}" title="${k + 1}. ${esc(s.title)}"></button>`).join('');
+  $('blocks').onclick = (e) => { const b = e.target.closest('button'); if (b) go(+b.dataset.k); };
+  $('replay-btn').onclick = () => drawPicture(true);
+  $('back-btn').onclick = () => go(i - 1);
+  $('next-btn').onclick = () => (i + 1 < steps.length ? go(i + 1) : (location.hash = lesson.nextHref || '#/'));
+  $('code-btn').onclick = () => { const box = $('code').closest('details'); box.open = true; box.scrollIntoView(); };
   document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return; // leave browser shortcuts alone
-    if (e.target.closest('input, select, textarea, summary')) return;
+    if (e.target.closest('input, select, textarea, summary, dialog')) return;
     if (e.key === 'ArrowRight') go(i + 1);
     else if (e.key === 'ArrowLeft') go(i - 1);
-    else if (e.key === 'r' || e.key === 'R') drawStage(true);
+    else if (e.key === 'r' || e.key === 'R') drawPicture(true);
   });
   window.addEventListener('hashchange', () => {
     const k = stepFromHash(lesson);
-    if (k != null && k !== i) { i = k; render(); }
+    if (k != null && k !== i) { i = k; render(); window.scrollTo(0, 0); }
   });
-  let resizeTimer;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => drawStage(), 200); });
+  // draw again when the width changes; a phone also reports a resize each time its address bar slides away
+  let timer, width = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    clearTimeout(timer);
+    timer = setTimeout(() => drawPicture(), 200);
+  });
+
   for (const [id, fn] of Object.entries(lesson.extras || {})) if ($(id)) fn($(id));
+  // a try-it picture measures the space it has, and a closed box has none: let it measure again when the box opens
+  $('tryit').closest('details').ontoggle = () => window.dispatchEvent(new Event('resize'));
+  const tryTitle = $('tryit').querySelector('h2');
+  if (tryTitle) $('tryit-hint').textContent = tryTitle.textContent.replace(/^Try it: /, '').replace(/^./, (c) => c.toUpperCase());
+
+  // the whole lesson as text, written by tools/make-text.mjs
+  const textFile = `text/${lesson.number}.md`;
+  $('lesson-text').href = textFile;
+  $('copy-lesson').onclick = async () => {
+    const text = fetch(textFile).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); });
+    $('copy-said').textContent = (await copyText(text)) ? 'Copied the whole lesson.' : 'Copying is blocked here. Open the plain text and copy it from there.';
+  };
 
   function go(k) {
-    if (k < 0 || k >= lesson.steps.length || k === i) return;
-    const refocus = document.activeElement && ['back-btn', 'next-btn'].includes(document.activeElement.id) ? document.activeElement.id : null;
+    if (k < 0 || k >= steps.length || k === i) return;
     i = k;
     history.replaceState(null, '', `#/${lesson.number}/${i + 1}`);
     render();
-    if (document.documentElement.classList.contains('b')) window.scrollTo({ top: 0 });
-    if (refocus) { const b = $(refocus); (b && !b.disabled ? b : $('step-title')).focus(); }
+    window.scrollTo(0, 0);
   }
 
-  function drawStage(replay = false) {
-    const s = lesson.steps[i];
-    const svg = $('stage');
-    paint(svg, s.scene, { withDefs: true });
-    svg.setAttribute('aria-label', `Diagram for step ${i + 1}: ${s.title}`);
-    if (replay && svg.setCurrentTime) svg.setCurrentTime(0);
+  function drawPicture(replay = false) {
+    const s = steps[i], svg = $('stage');
+    const drawn = paint(svg, s.scene, { withDefs: true, ratio: 'box' });
+    svg.setAttribute('aria-label', `Picture for step ${i + 1}: ${s.title}`);
+    $('replay-btn').hidden = !/<animate|animation-delay/.test(drawn); // only pictures that move
+    if (replay && drawn && svg.setCurrentTime) svg.setCurrentTime(0);
+    // the colour key: only the colours this picture uses
+    const used = lesson.legend.filter((l) => drawn.includes(l.color) || (l.color === 'var(--c-kv)' && drawn.includes('reserved')));
+    $('legend').innerHTML = used.map((l) => `<span><i style="background:${l.color}"></i>${esc(l.label)}</span>`).join('');
+    $('legend').hidden = !used.length;
   }
 
   function render() {
-    const s = lesson.steps[i];
-    // metrics: a short value, and an optional small second line
-    $('metrics').innerHTML = lesson.metrics.map((m) => {
-      const cur = s.metrics[m.key] || { v: '—' };
-      const shown = cur.v + (cur.sub || '');
-      const changed = lastMetrics[m.key] !== undefined && lastMetrics[m.key] !== shown;
-      const tone = cur.tone ? ` ${cur.tone}` : cur.v !== '—' ? ' set' : '';
-      return `<div class="metric${tone}${changed ? ' flash' : ''}"><div class="k">${esc(m.label)}</div><div class="v">${esc(cur.v)}</div>` +
-        `${cur.sub ? `<div class="s">${esc(cur.sub)}</div>` : ''}</div>`;
-    }).join('');
-    lastMetrics = Object.fromEntries(lesson.metrics.map((m) => { const c = s.metrics[m.key] || { v: '—' }; return [m.key, c.v + (c.sub || '')]; }));
+    const s = steps[i], last = i === steps.length - 1, changes = i ? s.changes || [] : [];
+    $('lesson-head').classList.toggle('sr-only', i > 0); // the title and summary open the lesson, then make room
+    drawPicture();
 
-    drawStage();
+    $('notes').innerHTML =
+      (s.callout ? `<section class="callout ${s.callout.kind}"><h3>${CALLOUTS[s.callout.kind] || esc(s.callout.kind)}</h3><p>${linkLessons(s.callout.text)}</p></section>` : '') +
+      (changes.length ? `<section class="changes"><h3>What changed</h3><ul>${changes.map(([sign, t]) => `<li><span>${SIGNS[sign]}</span>${t}</li>`).join('')}</ul></section>` : '') +
+      (i === 0 ? `<section class="goals"><h3>In this lesson</h3><ul>${lesson.goals.map((g) => `<li>${esc(g.text)}</li>`).join('')}</ul></section>` : '');
+    $('step-title').textContent = s.title;
+    $('step').innerHTML = linkLessons(s.body.join('\n'));
+    $('notes').insertAdjacentHTML('beforeend', numbersList(s));
 
-    // stepper
-    [...$('stepper').querySelectorAll('button')].forEach((b, k) => {
-      b.parentElement.className = k < i ? 'done' : k === i ? 'now' : '';
+    [...$('blocks').children].forEach((b, k) => {
+      b.className = k < i ? 'done' : '';
       if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     });
-    $('step-count').textContent = `Step ${i + 1} of ${lesson.steps.length}`;
-    if (isB && $('b-seg')) {
-      [...$('b-seg').querySelectorAll('button')].forEach((b, k) => {
-        b.className = `b-seg-btn${k < i ? ' done' : k === i ? ' on' : ''}`;
-        if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-      });
-    }
-    if (isB && $('b-step-count')) $('b-step-count').textContent = `Step ${i + 1} of ${lesson.steps.length}`;
-    $('sr-step').textContent = `Step ${i + 1} of ${lesson.steps.length}: ${s.title}`;
-
-    // step text
-    const nextTitle = i + 1 < lesson.steps.length ? lesson.steps[i + 1].short : (lesson.nextLesson || 'Done');
-    $('step-card').innerHTML = `
-      ${isB ? `<div class="b-kicker">Step ${i + 1} · ${esc(s.short)}</div>` : `<div class="step-top"><span>STEP ${i + 1} / ${lesson.steps.length}</span><span class="badge ${s.chapter}">${s.chapter}</span></div>`}
-      <h2 id="step-title" tabindex="-1">${esc(s.title)}</h2>
-      ${s.body.join('\n')}
-      ${s.callout ? `<div class="callout ${s.callout.kind}"><span class="ck">${calloutName(s.callout.kind)}</span>${s.callout.text}</div>` : ''}
-      ${s.changes && s.changes.length ? `<div class="changes"><span class="ck">What changed</span><ul>${s.changes.map(([sg, t]) =>
-        `<li><span class="sign ${SIGNS[sg][0]}">${SIGNS[sg][1]}</span><span>${t}</span></li>`).join('')}</ul></div>` : ''}
-      <div class="nav">
-        <button class="nav-btn" id="back-btn" ${i === 0 ? 'disabled' : ''}>← Back</button>
-        <button class="nav-btn next" id="next-btn" ${i + 1 >= lesson.steps.length && !lesson.nextHref ? 'disabled' : ''}>Next: ${esc(nextTitle)} →</button>
-      </div>
-      <div class="keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>R</kbd> replay</div>`;
-    $('back-btn').onclick = () => go(i - 1);
-    $('next-btn').onclick = () => (i + 1 < lesson.steps.length ? go(i + 1) : (location.hash = lesson.nextHref));
-
-    // goals
-    $('goals').innerHTML = `<h3>You'll learn</h3><ul>${lesson.goals.map((g) =>
-      `<li class="${i + 1 >= g.step ? 'done' : ''}"><span class="box"></span><span>${esc(g.text)}</span></li>`).join('')}</ul>`;
+    $('step-count').textContent = `Step ${i + 1} of ${steps.length}`;
+    $('sr-step').textContent = `Step ${i + 1} of ${steps.length}: ${s.title}`;
+    $('back-btn').disabled = i === 0;
+    $('next-btn').textContent = last ? (lesson.nextHref ? `Next lesson: ${lesson.nextLesson}` : 'Back to all lessons') : `Next: ${steps[i + 1].short} →`;
+    if (last) for (const id of ['code', 'quiz']) $(id).closest('details').open = true; // time to practise
+    try { localStorage.setItem('fc:last', `${lesson.number}/${i + 1}`); } catch (e) { /* private window */ }
   }
 
-  history.replaceState(null, '', `#/${lesson.number}/${i + 1}`); // a bad or missing hash shows step 1, so say so
+  // The numbers a lesson keeps track of (its metrics), when neither the picture nor the words of this step show them.
+  function numbersList(s) {
+    const seen = document.querySelector('.picture').textContent + ['step-title', 'step', 'notes'].map((id) => $(id).textContent).join(' ');
+    const left = lesson.metrics.map((m) => ({ label: m.label, v: '', sub: '', ...s.metrics[m.key] }))
+      .filter(({ v }) => (String(v).match(/\d(?:[\d.,]*\d)?/g) || []).some((x) => !seen.includes(x)));
+    if (!left.length) return '';
+    const says = ({ label, sub }) => sub && !/^(what|how|where|which|the)\b/i.test(sub) && sub.toLowerCase() !== label.toLowerCase();
+    return `<section class="numbers"><h3>Numbers at this step</h3><dl>${left.map((x) =>
+      `<div><dt>${esc(x.label)}${says(x) ? `<small>${esc(x.sub)}</small>` : ''}</dt><dd>${esc(x.v)}</dd></div>`).join('')}</dl></section>`;
+  }
+
+  // "lesson 5.12" in the words becomes a link to that lesson
+  function linkLessons(html) {
+    return html.replace(/\blessons? \d+\.\d+[a-z]?(?:(?:, and|, or|,| and| to| or| through) \d+\.\d+[a-z]?)*/gi, (words) =>
+      words.replace(/\d+\.\d+[a-z]?/g, (n) => (REG[n] && n !== lesson.number ? `<a href="#/${n}/1">${n}</a>` : n)));
+  }
+
+  history.replaceState(null, '', `#/${lesson.number}/${i + 1}`); // a bad or missing step shows step 1, so say so
   render();
-  return { go: (n) => go(n - 1) };
 }
 
-// Draw a scene into an svg. Labels are sized so they read at about MIN_LABEL_PX on screen, the
-// view zooms onto the drawing, and animations hold still for readers who asked for less motion.
-const MIN_LABEL_PX = 11, LABEL_UNITS = 14, W0 = 900;
-export function paint(svg, scene, { withDefs = false } = {}) {
-  const px = svg.getBoundingClientRect().width || W0;
+// Draw a scene. A scene that is one plain table, list or bar chart becomes HTML beside the svg (js/cards.js); anything
+// else is drawn in the svg. Labels are sized so they read at 11 to 12 px or more on screen, the view zooms onto the
+// drawing, and animations hold still for readers who asked for less motion. Returns the svg markup, or '' for HTML.
+const LABEL_UNITS = 14, W0 = 900;
+export function paint(svg, scene, { withDefs = false, ratio } = {}) {
+  const card = cardOf(scene()), fig = htmlTwin(svg);
+  svg.style.display = card ? 'none' : '';
+  fig.hidden = !card;
+  fig.innerHTML = card ? cardHtml(card) : '';
+  if (card) { svg.innerHTML = ''; return ''; }
+
+  const box = svg.getBoundingClientRect(), px = box.width || W0;
+  const H = ratio === 'box' && box.height ? (W0 * box.height) / px : undefined;
   let vbW = W0, scale = 0;
   for (let pass = 0; pass < 2; pass++) { // a second pass if the zoom changed how big labels end up
-    const want = Math.min(2.2, Math.max(1, (MIN_LABEL_PX / LABEL_UNITS) * (vbW / px)));
+    const want = Math.min(2.2, Math.max(1, ((px > 500 ? 12 : 11) / LABEL_UNITS) * (vbW / px)));
     if (Math.abs(want - scale) < 0.05) break;
     scale = want;
     setLabelScale(scale);
     svg.innerHTML = `${withDefs ? defs() : ''}${grid()}<g class="scene">${scene()}</g>`;
-    vbW = fitToContent(svg);
+    vbW = fitToContent(svg, W0, H);
   }
   setLabelScale(1);
-  if (!svg.pauseAnimations) return;
-  const quiet = document.documentElement.classList.contains('still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (quiet) { svg.pauseAnimations(); svg.setCurrentTime(0); } else svg.unpauseAnimations();
+  if (svg.pauseAnimations) {
+    const quiet = document.documentElement.classList.contains('still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (quiet) { svg.pauseAnimations(); svg.setCurrentTime(0); } else svg.unpauseAnimations();
+  }
+  return svg.innerHTML;
+}
+
+// The HTML place for a picture that is a card, kept right after its svg.
+function htmlTwin(svg) {
+  let el = svg.nextElementSibling;
+  if (!el || !el.classList.contains('fig')) {
+    el = document.createElement('div');
+    el.className = 'fig';
+    svg.after(el);
+  }
+  return el;
 }
 
 // Zoom the stage onto what the scene draws, keeping the 900:560 shape so the page doesn't jump
@@ -166,8 +194,4 @@ export function stepFromHash(lesson) {
   if (!m || m[1] !== lesson.number) return null;
   const k = +m[2] - 1;
   return k >= 0 && k < lesson.steps.length ? k : null;
-}
-
-function calloutName(kind) {
-  return { tip: 'Good to know', warn: 'Watch out', insight: 'Key idea', next: 'Next' }[kind] || kind;
 }

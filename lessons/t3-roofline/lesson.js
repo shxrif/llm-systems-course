@@ -1,7 +1,7 @@
 // Lesson 3.5: the roofline. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t3-roofline.mjs fails if one is).
 import {
-  story, quiz, say, EXPR, FORMULA, CMD, DIMS, NVT, DEMO, FUSE_OPS, H100, SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMs, fmtUs, times, pct, f1, f2, tf,
+  story, quiz, say, EXPR, FORMULA, CMD, DIMS, NVT, DEMO, FUSE_OPS, H100, PLAIN, TRAIN_TOKENS, INVENTED, SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMs, fmtUs, times, pct, f1, f2, tf,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -90,6 +90,7 @@ const steps = [
       `<p>Apply the same split to a whole step of Qwen3-8B. Each token needs about two FLOPs per weight (lesson 5.12), and the step reads all the weights once. Our arithmetic with lesson 5.12's step-floor model, weights only: the floor stays at ${fmtMs(s.steps[0].s)} while the tokens in the step grow, until the maths overtakes the read at ${fmtInt(s.crossT)} tokens.</p>`,
       `<p>That is why a step with many chats costs little more than a step with one: ${fmtInt(s.steps[1].T)} tokens still floor at ${fmtMs(s.steps[1].s)}, so each token costs ${fmtMs(s.steps[1].perTokenS, 3)}, against ${fmtMs(s.steps[0].perTokenS)} for the lone token. Past the ridge, time grows with the tokens and the cost per token stays flat.</p>`,
       `<p>The matrix crossover (${fmtInt(s.crossUp)}) and the whole-model one (${fmtInt(s.crossT)}) differ because the first also counts the bytes of the input and output rows, and the second counts weights only. Add the KV cache and the step floor at one chat becomes ${fmtMs(s.plain)} (lesson 5.12's number, for the story's chat length). All floors by our model.</p>`,
+      `<p>Training sits on the other side. A training step that carries ${fmtInt(TRAIN_TOKENS)} tokens on one GPU is about ${times(s.trainOver)} past the crossover, so its matrix work is compute-bound: by this floor, a bigger batch per GPU no longer makes a token cheaper. The small elementwise operations of the next step, and the optimizer's update of every weight, stay memory-bound (our reading of the same arithmetic).</p>`,
     ],
     callout: { kind: 'insight', text: 'Below the ridge, extra tokens in a step are almost free. That is the whole case for batching.' },
     changes: [['+', `flat floor until ${fmtInt(s.crossT)} tokens`]], metrics: chips(`${fmtInt(s.crossT)} tokens`, 'tokens in my step', `${fmtMs(s.steps[0].s)} floor`),
@@ -102,6 +103,7 @@ const steps = [
       `<p>Between the big matrices sit small operations: adding the residual, scaling, an activation, a normalisation. Take a residual add: one FLOP, and three values moved (two read, one written), two bytes each. Our arithmetic: ${f2(s.resI)} FLOPs per byte, about ${fmtInt(Math.round(s.resBelow))} times under the ridge.</p>`,
       `<p>Batching does not help here: every element is read and written for its own FLOP, so the intensity stays the same at any batch. NVIDIA's table agrees in kind: "${say('relu')}" and "${esc(say('layerNorm'))}" (V100, FP16). FlashAttention's authors list the same family: "${say('faMem')}"</p>`,
       `<p>The fix is to move fewer bytes. FlashAttention's authors put it this way (HBM is the GPU's main memory): "${say('fusion')}" Our arithmetic: a chain of ${FUSE_OPS} elementwise operations that each read and write the tensor makes ${s.fusePassesUnfused} passes over it; fused, it makes ${s.fusePassesFused}. For an operation limited by memory, passes are time.</p>`,
+      `<p>One correction. The ridge of ${f1(s.ridge)} is for tensor cores. NVIDIA says: "${say('tcMma')}". An add does not use them. Its roof is at most the page's plain FP32 rate, ${tf(PLAIN.fp32)} (lesson 3.1), and at that rate the ridge is ${EXPR.ridgePlain} = ${fmtInt(s.plainRidge)} FLOPs per byte. The add is still about ${fmtInt(s.resBelowPlain)} times under it. The verdict stands: memory-bound.</p>`,
     ],
     callout: { kind: 'tip', text: 'For a memory-bound operation, count passes over the data. Fusing removes passes.' },
     changes: [['~', `${s.fusePassesUnfused} passes become ${s.fusePassesFused}`]], metrics: chips(`${f2(s.resI)} FLOPs/byte`, 'passes over data', 'fuse to cut them'),
@@ -143,6 +145,36 @@ const steps = [
     ], 'fewer bytes first', 1),
   },
   {
+    short: 'Third limit', chapter: 'concept', title: 'The third answer: waiting for neither',
+    body: [
+      `<p>Memory or maths is not the whole list. Horace He's guide to fast PyTorch code splits a GPU's time in three: compute, memory bandwidth and <b>overhead</b>. "${say('heOverhead')}" His examples are time in the Python interpreter, time in the PyTorch framework, and time spent launching kernels (a kernel is one program sent to the GPU).</p>`,
+      `<p>So a step can sit far above both floors while the GPU has nothing to run, because the CPU is still preparing the next kernel. The roofline cannot show this: it counts only FLOPs and bytes.</p>`,
+      `<p>His test is to "${say('heTest')}" The reason: maths and memory time grow with the data, and overhead mostly does not. His example: "${say('heDouble')}".</p>`,
+    ],
+    callout: { kind: 'insight', text: 'Three limits: maths, memory, and a GPU that waits for its next instruction.' },
+    changes: [['+', 'a third limit: overhead']], metrics: chips('overhead', 'does time grow?', 'a third answer'),
+    scene: () => tableCard('What the time goes to', [['limit', 14, 'start'], ['the GPU waits for', 406, 'end']], [
+      ['compute', 'its own maths'],
+      ['memory', 'bytes to arrive'],
+      ['overhead', 'the next kernel'],
+    ], 'a third answer', 2),
+  },
+  {
+    short: 'Floor first', chapter: 'concept', title: 'Compare with the floor before you blame overhead',
+    body: [
+      `<p>The doubling test has a trap, and this lesson's own numbers show it. From ${fmtInt(s.steps[0].T)} to ${fmtInt(s.steps[1].T)} tokens the weight-read floor of a decode step stays at ${fmtMs(s.steps[0].s)}. The time is flat, and the cause is memory, not overhead. Horace He allows for this in a footnote: "${say('heNote')}". His example there is a small batch through a big matrix, which is our case too.</p>`,
+      `<p>So compare with the floor first. An example with invented times: a one-chat step measured at ${INVENTED.near} ms is close to its ${fmtMs(s.steps[0].s)} floor, so it is memory-bound. A step measured at ${INVENTED.far} ms, and still ${INVENTED.far} ms with ${INVENTED.chats} chats, is far above both floors. Look for launch cost first; a profiler trace shows it as gaps between kernels (lesson 3.8). If the time is far above both floors but does grow with the data, look elsewhere, for example at bytes read more than once (next step).</p>`,
+      `<p>For overhead the change is different again: use fewer and bigger kernels, or record the kernels once and replay them as a graph (lesson 5.21). Fewer bytes or a faster format would not touch it.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Near a floor: that floor is the limit. Far above both, and flat: look at the CPU side first.' },
+    changes: [['~', 'floor first, then the doubling test']], metrics: chips('measured vs floor', 'near or far above?', 'which of three'),
+    scene: () => tableCard('Which limit, and what to change', [['your step is', 14, 'start'], ['limit', 235, 'end'], ['change', 406, 'end']], [
+      ['near the read floor', 'memory', 'fewer bytes'],
+      ['near the maths floor', 'compute', 'fewer FLOPs'],
+      ['far above, flat', 'overhead', 'fewer launches'],
+    ], 'floor first', 2),
+  },
+  {
     short: 'Where it misleads', chapter: 'concept', title: 'Where the roofline misleads, and a toy server',
     body: [
       `<p>The roofline gives a floor, not a forecast. NVIDIA's guide gives three cautions about the rule. First: "${say('latency')}" Second: "${say('reread')}" Third: "${say('firstOrder')}" So we never write "will run at", only "cannot run faster than".</p>`,
@@ -180,7 +212,7 @@ export const lesson = {
   id: 't3-roofline', number: '3.5', track: 'Track 3: One GPU', section: 'Lessons',
   title: 'The roofline',
   summary: `How to tell whether an operation waits for memory or for maths, using the H100 SXM page and Qwen3-8B's own shapes, and what that tells you to change.`,
-  minutes: 15, // reading time: my estimate, the one number not computed
+  minutes: 17, // reading time: my estimate, the one number not computed
   level: 'Intermediate', nextLesson: '3.5a How a GPU runs a kernel: threads, warps and shared memory', nextHref: '#/3.5a/1',
   metrics: [{ key: 'a', label: 'What' }, { key: 'b', label: 'Check' }, { key: 'c', label: 'Gives' }],
   legend: [],

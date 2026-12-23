@@ -17,6 +17,10 @@ def crossover(k, n):
     return b
 print(f"up-projection becomes compute-bound at {crossover(hidden, inter)} tokens; key projection ({hidden} x {kv_heads * head_dim}) at {crossover(hidden, kv_heads * head_dim)}")
 
+plain = 67e12                                     # the page's plain FP32 rate: an add does not use the tensor cores
+add = 1 / (3 * 2)                                 # residual add: one FLOP, three values of two bytes
+print(f"residual add: {add:.2f} FLOPs per byte; ridge at the plain FP32 rate {plain / bw:.1f}, {plain / bw / add:.0f} times above it")
+
 weight_bytes, vocab = 16381470720, 151936         # safetensors index; config.json vocab_size
 layer_params = weight_bytes // 2 - 2 * vocab * hidden                   # the embeddings are a lookup and the output layer is not run per token
 def step(t, wbytes=weight_bytes, peak=dense):     # tokens in one step, weights only
@@ -27,6 +31,7 @@ def cross_tokens(wbytes=weight_bytes, peak=dense):
     return t
 t1 = step(1)
 print(f"whole model: floor {max(t1) * 1000:.2f} ms at 1 token, compute-bound from {cross_tokens()} tokens")
+print(f"4,096 tokens in one step: maths {step(4096)[0] * 1000:.1f} ms against a {step(4096)[1] * 1000:.2f} ms read")
 half = weight_bytes / 2                           # FP8 weights, one byte each (our simplification)
 print(f"FP8 weights, BF16 maths: floor {step(1, half)[1] * 1000:.2f} ms, compute-bound from {cross_tokens(half)} tokens; with FP8 maths: from {cross_tokens(half, 3958 / 2 * 1e12)} tokens")
 

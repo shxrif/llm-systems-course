@@ -57,7 +57,69 @@ export function mlpDemo({ h, i, tp, seed }) {
   const prePart = Array.from({ length: tp }, (_, g) => Array.from({ length: i }, (_, j) => dot(inp.slice(g * hp, (g + 1) * hp), col(j).slice(g * hp, (g + 1) * hp))));
   const wrongHid = Array.from({ length: i }, (_, j) => prePart.reduce((s, p) => s + relu(p[j]), 0));
   const wrongDiff = wrongHid.filter((v, j) => v !== hid[j]).length;
-  return { inp, y, partial, summed, same: summed.every((v, o) => v === y[o]), hid, wrongHid, wrongDiff, per };
+  return { inp, y, partial, summed, same: summed.every((v, o) => v === y[o]), hid, wrongHid, wrongDiff, per, W1, W2 };
+}
+
+// ---- the same tiny MLP, backward (ours): the loss is the sum of the outputs, so the gradient of every output is one ---------
+const mul = (A, B) => A.map((r) => B[0].map((_, j) => r.reduce((s, v, k) => s + v * B[k][j], 0)));
+const tr = (A) => A[0].map((_, j) => A.map((r) => r[j]));
+export function mlpBackward(D = DEMO) {
+  const { inp, W1, W2 } = mlpDemo(D), per = D.i / D.tp, dY = [Array(D.h).fill(1)];
+  const back = (cols) => {                                          // what one GPU does with the wide columns it holds
+    const w1 = W1.map((r) => cols.map((c) => r[c])), w2 = cols.map((c) => W2[c]);
+    const pre = mul([inp], w1), hid = pre.map((r) => r.map(relu));
+    const gW2 = mul(tr(hid), dY), dHid = mul(dY, tr(w2)), dPre = [dHid[0].map((v, j) => (pre[0][j] > 0 ? v : 0))];
+    return { gW1: mul(tr([inp]), dPre), gW2, dIn: mul(dPre, tr(w1))[0] };
+  };
+  const all = Array.from({ length: D.i }, (_, j) => j), full = back(all);
+  const parts = Array.from({ length: D.tp }, (_, g) => back(all.slice(g * per, (g + 1) * per)));
+  const gW1 = full.gW1.map((_, r) => parts.flatMap((x) => x.gW1[r])), gW2 = parts.flatMap((x) => x.gW2);
+  const inSum = full.dIn.map((_, o) => parts.reduce((s, x) => s + x.dIn[o], 0));
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  return { full, inParts: parts.map((x) => x.dIn), inFull: full.dIn, inSum, weightsSame: eq(gW1, full.gW1) && eq(gW2, full.gW2), inSame: inSum.every((v, o) => v === full.dIn[o]) };
+}
+
+// ---- a tiny attention (ours), split by heads: the same generator, whole numbers from minus one to one ------------------------
+export const ATT = { tokens: 2, heads: 4, headDim: 2, out: 4, tp: 2, seed: 4, tol: 1e-12 };
+export function attnDemo({ tokens, heads, headDim: d, out, tp, seed } = ATT) {
+  let x = seed;
+  const next = () => { x = (x * RNG.mul) % RNG.mod; return (x % 3) - 1; };
+  const mat = (r, c) => Array.from({ length: r }, () => Array.from({ length: c }, next));
+  const w = heads * d, X = mat(tokens, w), Wq = mat(w, w), Wk = mat(w, w), Wv = mat(w, w), Wo = mat(w, out);
+  const q = mul(X, Wq), k = mul(X, Wk), v = mul(X, Wv);
+  const run = (hs) => {                                             // one GPU: its own heads, then its own rows of the output matrix
+    const cat = X.map((_, t) => hs.flatMap((h) => {
+      const e = Array.from({ length: t + 1 }, (_, u) => Math.exp(dot(q[t].slice(h * d, h * d + d), k[u].slice(h * d, h * d + d)) / Math.sqrt(d)));
+      const z = e.reduce((a, b) => a + b, 0);
+      return Array.from({ length: d }, (_, j) => e.reduce((s, ev, u) => s + (ev / z) * v[u][h * d + j], 0));
+    }));
+    return mul(cat, hs.flatMap((h) => Wo.slice(h * d, h * d + d)));
+  };
+  const per = heads / tp, ids = Array.from({ length: heads }, (_, h) => h);
+  const gpuHeads = Array.from({ length: tp }, (_, g) => ids.slice(g * per, (g + 1) * per));
+  const full = run(ids), parts = gpuHeads.map(run);
+  const sum = full.map((r, t) => r.map((_, o) => parts.reduce((s, p) => s + p[t][o], 0)));
+  const diff = Math.max(...full.flatMap((r, t) => r.map((y, o) => Math.abs(y - sum[t][o]))));
+  return { width: w, gpuHeads, rowsEach: per * d, full, parts, sum, diff, same: diff < ATT.tol };
+}
+export const v2 = (a) => `[${a.map((x) => (Math.round(x * 100) / 100 + 0).toFixed(2)).join(', ')}]`;
+
+// ---- what one GPU of the group holds, in numbers per row or column --------------------------------------------------------------
+export const DS32 = { heads: 128, pad: 64 };          // DeepSeek-V3.2 heads and the padded count, both from the vLLM recipe quoted below
+export const TRAIN_BYTES = 2 + 2 + 12;                // BF16 weight and gradient, plus the twelve of mixed-precision Adam (lesson 3.3 derives it)
+export function shapes(tp = N) {
+  const p = split(tp), q = p.qPer * f.headDim, kv = p.kvPer * f.headDim;
+  const wideQ = f.heads * f.headDim, wideKv = f.kv * f.headDim, wide = wideQ + 2 * wideKv, band = wide / tp;
+  const overlap = (a, b, lo, hi) => Math.max(0, Math.min(b, hi) - Math.max(a, lo));
+  const bands = Array.from({ length: tp }, (_, g) => ({ g, q: overlap(g * band, (g + 1) * band, 0, wideQ), k: overlap(g * band, (g + 1) * band, wideQ, wideQ + wideKv), v: overlap(g * band, (g + 1) * band, wideQ + wideKv, wide) }));
+  return {
+    q, kv, wideQ, wideKv, wide, band, joined: q + 2 * kv, bands, onlyQ: bands.filter((b) => b.k + b.v === 0).length,
+    cols: Array.from({ length: tp }, (_, g) => ({ g, from: g * q, to: (g + 1) * q - 1, headFrom: g * p.qPer, headTo: (g + 1) * p.qPer - 1 })),
+  };
+}
+export function unequal(tp) {                          // whole heads over a size that does not divide them (ours)
+  const lo = Math.floor(f.heads / tp), more = f.heads % tp;
+  return { tp, lo, hi: lo + 1, more, less: tp - more, up: (lo + 1) * tp, down: lo * tp };
 }
 
 // ---- the arithmetic --------------------------------------------------------------------------------------------------------
@@ -80,6 +142,7 @@ export function story() {
     demo: mlpDemo(DEMO), demoGpu: DEMO.tp,
     tpNo: split(3), tp16: split(16), tp64: split(64),
     headsPerKv: f.heads / f.kv,
+    shapes: shapes(), att: attnDemo(), back: mlpBackward(), six: unequal(6), ds32: { ...DS32, each: DS32.heads / N }, trainBytes: TRAIN_BYTES,
     gb: { layers: layersBytes / 1e9, perGpu: layersBytes / N / 1e9 },
   };
 }
@@ -95,6 +158,7 @@ export const vec = (a) => `[${a.join(', ')}]`;
 export const FORMULA = {
   heads: 'heads per GPU = heads ÷ TP',
   kv: 'KV heads per GPU = KV heads ÷ TP (or one copy each when TP is larger)',
+  cols: `query columns i × ${(f.heads / N) * f.headDim} up to (i + 1) × ${(f.heads / N) * f.headDim} − 1`,
   ar: 'all-reduces per forward pass = 2 × layers',
   tensor: 'bytes per all-reduce = tokens × hidden size × 2',
   ring: 'bytes sent per GPU = 2 × (N − 1) ÷ N × tensor',
@@ -105,11 +169,15 @@ export const EXPR = {
   ar: `2 × ${f.layers} = ${2 * f.layers}`,
   ring: `2 × ${N - 1} ÷ ${N} = ${f3(factor(N))}`,
   no3: `${f.heads} ÷ 3 = ${(f.heads / 3).toFixed(2)}`,
+  qCols: `${f.heads / N} × ${f.headDim} = ${fmtInt((f.heads / N) * f.headDim)}`,
+  wide: `${fmtInt(f.heads * f.headDim)} + ${fmtInt(f.kv * f.headDim)} + ${fmtInt(f.kv * f.headDim)} = ${fmtInt((f.heads + 2 * f.kv) * f.headDim)}`,
+  joined: `${(f.heads / N) * f.headDim} + ${(f.kv / N) * f.headDim} + ${(f.kv / N) * f.headDim} = ${((f.heads + 2 * f.kv) / N) * f.headDim}`,
+  ds32: `${DS32.heads} ÷ ${N} = ${DS32.heads / N}`,
   kvRep: `${16} ÷ ${f.kv} = ${16 / f.kv}`,
 };
 
 // ---- quotes: [text, file under sources/] ----
-const MG = 'multigpu/', V = MG + 'vllm-v0.34.0-';
+const MG = 'multigpu/', V = MG + 'vllm-v0.34.0-', OWN = 't4-tensor-parallel-block/';
 export const Q = {
   mlp: ['we partition the first GEMM in this column parallel fashion and split the second GEMM along its rows so it takes the output of the GeLU layer directly without requiring any communication', MG + 'arxiv-1909.08053.txt'],
   single: ['requires only a single all-reduce operation in the forward pass ( g operator) and a single all-reduce in the backward pass ( f operator).', MG + 'arxiv-1909.08053.txt'],
@@ -130,6 +198,16 @@ export const Q = {
   gateUp: ['self.gate_up_proj = MergedColumnParallelLinear(', V + 'vllm-model_executor-models-qwen2.py'],
   downProj: ['self.down_proj = RowParallelLinear(', V + 'vllm-model_executor-models-qwen2.py'],
   rowAr: ['output = tensor_model_parallel_all_reduce(output_parallel)', V + 'vllm-model_executor-layers-linear.py'],
+  localHeads: ['self.num_heads = self.total_num_heads // tp_size', V + 'vllm-model_executor-models-qwen3.py'],
+  qNorm: ['self.q_norm = RMSNorm(self.head_dim, eps=rms_norm_eps)', V + 'vllm-model_executor-models-qwen3.py'],
+  headDimSplit: ['The layer is parallelized along the head dimension.', V + 'vllm-model_executor-layers-linear.py'],
+  fused: ['models where QKV layers are already fused on disk.', V + 'vllm-model_executor-layers-linear.py'],
+  fusedModel: ['microsoft/Phi-3-mini-4k-instruct', V + 'vllm-model_executor-layers-linear.py'],
+  ds32Avoid: ['avoid using `-tp=8` for DeepSeek-V3.2 with FlashMLA-Sparse.', OWN + 'vllm-recipes-bc97786-DeepSeek-V3_2.md'],
+  ds32Pad: ['TP=8 yields only 16 heads (128/8) per rank but is padded to 64 heads, incurring overhead and hurting performance.', OWN + 'vllm-recipes-bc97786-DeepSeek-V3_2.md'],
+  ds32Prefer: ['so each rank keeps 64/128 heads without padding', OWN + 'vllm-recipes-bc97786-DeepSeek-V3_2.md'],
+  ds32Code: ['FP8 decode kernel only supports h_q = 64 or 128, so we need to pad', OWN + 'vllm-v0.34.0-flashmla_sparse.py'],
+  headDim: ['"head_dim": 128,', 'Qwen_Qwen3-8B-config.json'],
   divide: ['Ensure that numerator is divisible by the denominator.', V + 'vllm-distributed-utils.py'],
   rsag: ['Executing ReduceScatter, followed by AllGather, is equivalent to the AllReduce operation.', MG + 'nccl-docs-collectives.txt'],
   heads: ['"num_attention_heads": 32,', 'Qwen_Qwen3-8B-config.json'],
@@ -148,6 +226,9 @@ export const SOURCES = {
   vllmLinear: { label: 'vLLM v0.34.0, vllm/model_executor/layers/linear.py (RowParallelLinear all-reduce)', url: 'https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/model_executor/layers/linear.py' },
   vllmUtils: { label: 'vLLM v0.34.0, vllm/distributed/utils.py (ensure_divisibility)', url: 'https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/utils.py' },
   vllmScaling: { label: 'vLLM v0.34.0 docs: parallelism and scaling', url: 'https://github.com/vllm-project/vllm/blob/v0.34.0/docs/serving/parallelism_scaling.md' },
+  vllmRecipe: { label: 'vLLM recipes: DeepSeek-V3.2 (commit bc97786, 3 Feb 2026; read 23 Dec 2026)', url: 'https://github.com/vllm-project/recipes/blob/bc977861d6de5f01b78593bc858d13a49023113b/DeepSeek/DeepSeek-V3_2.md' },
+  vllmSparse: { label: 'vLLM v0.34.0, vllm/v1/attention/backends/mla/flashmla_sparse.py (head padding); read 23 Dec 2026', url: 'https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/attention/backends/mla/flashmla_sparse.py' },
+  torchMem: { label: 'PyTorch 2.9 documentation, torch.cuda.memory.max_memory_allocated; read 23 Dec 2026', url: 'https://docs.pytorch.org/docs/2.9/generated/torch.cuda.memory.max_memory_allocated.html' },
   ncclColl: { label: 'NVIDIA NCCL user guide: collective operations', url: 'https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/collectives.html' },
   qwen3Config: SC.qwen3Config,
   qwen3Index: { label: 'Qwen3-8B model.safetensors.index.json (total_size)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/model.safetensors.index.json' },
@@ -159,6 +240,7 @@ export const WORK = {
     { want: 'Check that a group size is allowed for your model.', do: 'Read the model config, divide the number of attention heads, the number of key and value heads and the MLP width by the group size, and see which divide with no remainder.', check: 'The engine refuses a size that does not divide the head count; start it with a bad size once and read the error.' },
     { want: 'Count the sums per forward pass.', do: 'Multiply the number of layers by two: one sum after the attention output layer and one after the MLP output layer.', check: 'Profile one forward pass and count the all-reduce calls; the count should be about this many, plus the embedding; an engine may fuse or skip some.' },
     { want: 'Size each sum.', do: 'Take tokens in the step times the hidden size times the bytes per number, then apply the ring factor from the ring all-reduce lesson.', check: 'Compare with the message sizes in a profiler trace.' },
+    { want: 'Check that every layer was really cut.', do: 'In your own training or test script, print the allocated bytes on each GPU right after loading, then the peak after one step, at a group size of one, two and four. PyTorch has torch.cuda.memory_allocated and torch.cuda.max_memory_allocated for this.', check: 'The weight bytes should about halve each time, apart from small parts such as norms. The peak falls less, because the full hidden vectors stay whole on every GPU. Weight bytes that do not fall mean a layer was left whole.' },
     { want: 'Decide whether the links can carry it.', do: 'Check that the GPUs in the group share fast links; the vLLM docs advise pipeline parallelism instead where the node lacks NVLink.', check: 'Run the NCCL all-reduce test on your node first and compare with the sizes above.' },
   ],
 };

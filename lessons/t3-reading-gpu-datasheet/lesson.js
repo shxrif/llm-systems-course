@@ -1,7 +1,7 @@
 // Lesson 3.1: reading a GPU datasheet. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t3-reading-gpu-datasheet.mjs fails if one is).
 import {
-  story, quiz, say, EXPR, FORMULA, CMD, H100, BLOG, M, SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMs, fmtUs, tf, times, pct, f1,
+  story, quiz, say, EXPR, FORMULA, CMD, H100, BLOG, CARDS, M, SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMs, fmtUs, tf, times, pct, f1,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -12,6 +12,7 @@ const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const raw = (x) => `<code>${esc(x)}</code>`;
 const chips = (a, b, c) => ({ a: metric(a, 'what it is'), b: metric(b, 'what to check'), c: metric(c, 'what you get') });
 const GBs = (x) => fmtInt(x);
+const c4 = s.cards;
 
 const steps = [
   {
@@ -149,6 +150,18 @@ const steps = [
     ], 'prefer the page', 0),
   },
   {
+    short: 'Four cards', chapter: 'concept', title: 'Four NVIDIA cards, four balances',
+    body: [
+      `<p>Read four SXM cards the same way. The A100 page prints BF16 dense, then sparse: "${say('a100Bf16')}". The H200 page prints only the sparse ${fmtInt(c4.by.h200.bf16s)} and warns: "${say('h200Prelim')}" The B200 is printed per box of eight GPUs, so we divide: "${say('dgxMem')}" is ${c4.by.b200.memGB} GB and ${c4.by.b200.bwTBs} TB/s each (DGX B200 page). The HGX page prints BF16 for the box as a sparse rate: ${EXPR.boxBf16} = ${tf(c4.by.b200.dense)} dense (a petaFLOPS is a thousand teraFLOPS).</p>`,
+      `<p>The last two columns are our arithmetic: dense BF16 FLOPs per byte, and the time to read Qwen3-8B's weights once.</p>`,
+      `<p>The H200 has the H100's exact BF16 peak, with ${times(c4.h200.bw, 2)} the bandwidth and ${times(c4.h200.mem, 2)} the memory. So the floor for one chat drops. A long prompt read in one big step is limited by maths in our model, so its floor stays. The B200 raises both: ${times(c4.b200.bw, 2)} the bandwidth and ${times(c4.b200.maths, 2)} the maths, so its ratio, the balance between the two peaks, stays close to the H100's. It also has an FP4 row, which the H100 page lacks: ${c4.b200.fp4PF} petaFLOPS dense per GPU. These are floors; we ran no card.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'A newer card can raise only one of the two peaks. Check which one your job waits for.' },
+    changes: [['~', `weight read: ${fmtMs(c4.by.h100.readS)} on H100, ${fmtMs(c4.by.h200.readS)} on H200`]], metrics: chips('four datasheets', 'per GPU or per box?', 'ratio and read time'),
+    scene: () => tableCard('Per GPU, dense BF16 (read = our floor)', [['card', 14, 'start'], ['GB', 112, 'end'], ['TB/s', 182, 'end'], ['teraFLOPS', 274, 'end'], ['ratio', 328, 'end'], ['read ms', 406, 'end']],
+      c4.rows.map((r) => [r.name, String(r.memGB), r.bwTBs.toFixed(2), Number.isInteger(r.dense) ? fmtInt(r.dense) : f1(r.dense), r.ratio.toFixed(0), (r.readS * 1000).toFixed(2)]), 'H200: only memory moved', CARDS.findIndex((c) => c.name === 'H200')),
+  },
+  {
     short: 'Checklist', chapter: 'result', title: 'Reading a datasheet, in order',
     body: [
       `<p>Five checks. One: which column, SXM or NVL. Two: which rows carry the star; halve them for a dense model. Three: which memory is meant, HBM or one of the small ones on the chip. Four: is the table final or preliminary. Five: divide the two peaks to see which side your job is on.</p>`,
@@ -171,7 +184,7 @@ export const lesson = {
   id: 't3-reading-gpu-datasheet', number: '3.1', track: 'Track 3: One GPU', section: 'Lessons',
   title: 'Reading a GPU datasheet',
   summary: `What HBM, the on-chip caches, tensor cores and "with sparsity" mean on the H100 SXM page, and how to turn the page into a first speed limit for Qwen3-8B.`,
-  minutes: 14, // reading time: my estimate, the one number not computed
+  minutes: 15, // reading time: my estimate, the one number not computed
   level: 'Foundations', nextLesson: '3.1a Not only NVIDIA: AMD, Trainium, Groq and Cerebras at a glance (optional)', nextHref: '#/3.1a/1',
   metrics: [{ key: 'a', label: 'What' }, { key: 'b', label: 'Check' }, { key: 'c', label: 'Gives' }],
   legend: [],
@@ -185,7 +198,7 @@ export const lesson = {
   extras: {
     atwork: (el) => workBox(el, WORK),
     deeper: (el) => deeperBox(el, DEEPER),
-    code: (el) => codeCell(el, new URL('./t3-reading-gpu-datasheet.py', import.meta.url), 'The dense rate, the ratio of the two peaks, one read of the Qwen3-8B weights and the sparsity toy. Change the bandwidth or the pattern and run it again.'),
+    code: (el) => codeCell(el, new URL('./t3-reading-gpu-datasheet.py', import.meta.url), 'The dense rate, the ratio of the two peaks, one read of the Qwen3-8B weights, the sparsity toy and the four cards side by side. Change the bandwidth or the pattern and run it again.'),
     quiz: (el) => quizBox(el, quiz()),
     sources: (el) => sourcesBox(el, SOURCES, CHECKED, 'lessons/t3-reading-gpu-datasheet/math.js'),
   },

@@ -122,6 +122,7 @@ const steps = [
       `<p>Put the experts on two nodes, ${R2} GPUs: ${s.per2} experts each. About ${pct(s.ibShare, 0)} of a token's destination GPUs are now on the other node (our assumption: even routing), and that traffic goes over InfiniBand, not NVLink. Lesson 4.1: ${s.ibGBs} GB/s each way per GPU, ${times(s.wireRatio, 0)} below NVLink.</p>`,
       `<p>Our arithmetic, one copy per GPU: per call, ${fmtMB(s.ibB)} cross to the other node (${fmtUs(s.tIbLayer)}) and ${fmtMB(s.nvB)} go over NVLink (${fmtUs(s.tNvLayer)}). If both wires work at once, the slow one sets the time: ${fmtUs(s.tIbLayer)} against ${fmtUs(s.tLoLayer)} on one node, ${times(s.crossRatio)} longer.</p>`,
       `<p>DeepSeek's report, on their own GPU cluster (not H100): "${say('dsNvlink')}" Their answer: "${say('dsFourNodes')}" Their kernels send each token over InfiniBand once and forward it inside the node over NVLink. The DeepEP library offers "${say('deepep')}".</p>`,
+      `<p>Newer hardware offers another way out. NVIDIA's GB200 NVL72 is one rack with "${say('nvl72')}" (lesson 4.1). A group of ${R2} GPUs fits inside it, so nothing touches InfiniBand. The same bytes, ${fmtMB(s.rack.bytes)} per GPU per call, at ${s.rack.gbs} GB/s each way (its NVLink speed per GPU in lesson 4.1) take ${fmtUs(s.rack.t)} instead of ${fmtUs(s.tIbLayer)} (our arithmetic: bandwidth only, same even routing). Part of that gain is the newer link, ${times(s.rack.x, 0)} the H100's; at the H100's ${s.nvGBs} GB/s it would be ${fmtUs(s.rack.tH100)}. A group of more than ${s.rack.gpus} GPUs still has to leave the rack.</p>`,
     ],
     callout: { kind: 'insight', text: 'Crossing nodes puts the slow wire in charge; engines try to send each token across it only once.' },
     changes: [['~', `${fmtUs(s.tLoLayer)} → ${fmtUs(s.tIbLayer)} per call`]], metrics: chips('between nodes', `${fmtUs(s.tIbLayer)} per call`, `${times(s.crossRatio)} longer`),
@@ -129,6 +130,7 @@ const steps = [
       { label: 'one node', v: s.tLoLayer, text: fmtUs(s.tLoLayer), color: COL.mixed },
       { label: 'two: NVLink', v: s.tNvLayer, text: fmtUs(s.tNvLayer), color: COL.hit },
       { label: 'two: IB', v: s.tIbLayer, text: fmtUs(s.tIbLayer), color: COL.changed },
+      { label: 'one rack', v: s.rack.t, text: fmtUs(s.rack.t), color: COL.own },
     ], 'the slow wire decides'),
   },
   {

@@ -11,6 +11,10 @@ export const CHECKED = '1 Dec 2026';
 // S is the size of the WHOLE array, the way NCCL's tests count it: for AllGather the output, for ReduceScatter the input, for AlltoAll the buffer.
 export const factor = (n) => (n - 1) / n;           // bytes each GPU sends, as a multiple of S, for all three collectives
 export const steps = (n) => n - 1;                  // ring steps, or rounds of direct sends
+export const CARD = 80e9;                           // bytes on an H100 SXM card (NVIDIA's H100 page: 80GB)
+// The slow all-reduce: all-gather every GPU's FULL tensor, then add the copies. The gathered array is n tensors long.
+export const slowSends = (n) => factor(n) * n * SIZE;   // = (n - 1) x S
+export const slowHolds = (n) => n * SIZE;
 
 // ---- the demo (ours): 4 GPUs, 2 numbers per chunk, Park-Miller random numbers, the same in the Python cell -------------------
 export const DEMO = { n: 4, chunk: 2, seed: 7 };
@@ -68,6 +72,12 @@ export function story() {
     gb: { s: S / 1e9, shard: shard / 1e9, one: oneBytes / 1e9, ar: arBytes / 1e9, link: LINK_GBPS },
     rows: NS.map((n) => ({ n, f: factor(n), steps: steps(n), gb: (factor(n) * S) / 1e9 })),
     d, demoSent: d.ag.sent[0], demoLen: d.len, demoF: factor(DEMO.n), demoSteps: steps(DEMO.n),
+    slow: {
+      sends: slowSends(N), holds: slowHolds(N), ratio: slowSends(N) / arBytes, half: N / 2, chunk: shard,
+      two: { sends: slowSends(2), ar: 2 * factor(2) * S, holds: slowHolds(2) },
+      over: Math.floor(CARD / S) + 1, overHolds: slowHolds(Math.floor(CARD / S) + 1), card: CARD / 1e9,
+      sum: Array.from({ length: d.len }, (_, i) => d.rs.input.reduce((a, r) => a + r[i], 0)), demoHolds: d.n * d.len,
+    },
     limit: 1, gap: 1 - f, stepsX: steps(NS[NS.length - 1]) / steps(NS[2]),
   };
 }
@@ -81,15 +91,34 @@ export const FORMULA = {
   agSend: 'chunk g − s',
   rsSend: 'chunk g − 1 − s',
   aaTo: 'GPU (g + r) mod N',
+  slow: '(N − 1) × S',
+  slowRatio: 'N ÷ 2',
+  slowArray: 'N × S',
 };
 export const EXPR = {
   one: `${N - 1} ÷ ${N} = ${f3(factor(N))}`,
   shard: `${fmtGB(SIZE)} ÷ ${N} = ${fmtGB(SIZE / N)}`,
   size: `${fmtInt(SIZE)} bytes`,
+  slow: `${N - 1} × ${fmtGB(SIZE)} = ${fmtGB(slowSends(N))}`,
+  slowHold: `${N} × ${fmtGB(SIZE)} = ${fmtGB(slowHolds(N))}`,
+};
+// The two ways in PyTorch (names from torch/distributed at v2.15.0). The page shows this text; nothing here was run on a GPU.
+export const CODE = {
+  fix: `import torch.distributed as dist
+
+world_size = dist.get_world_size()
+
+# slow: every GPU stores a copy from every GPU, then adds
+copies = grad.new_empty(world_size, *grad.shape)
+dist.all_gather_single(copies, grad)   # all_gather_into_tensor in older versions
+total = copies.sum(dim=0)
+
+# the same sum, inside the tensor you already have
+dist.all_reduce(grad)`,
 };
 
 // ---- quotes: [text, file under sources/] ----
-const MG = 'multigpu/';
+const MG = 'multigpu/', PT = 't6-debugging-distributed-run/pytorch-v2.15.0-';
 export const Q = {
   ag: ['The AllGather operation gathers N values from k ranks into an output buffer of size k*N, and distributes that result to all ranks.', MG + 'nccl-docs-collectives.txt'],
   agOrder: ['The output is ordered by the rank index.', MG + 'nccl-docs-collectives.txt'],
@@ -108,6 +137,13 @@ export const Q = {
   helix: ['a single All-to-All over the query-head axis then exchanges these fragments', MG + 'arxiv-2507.07120.txt'],
   vllmGather: ['# All-gather across the partitions.', MG + 'vllm-v0.34.0-vllm-model_executor-layers-linear.py'],
   eight: ['The DGX H100/H200 systems are built on eight NVIDIA H100 Tensor Core GPUs', MG + 'nvidia-dgx-h100-user-guide-intro.txt'],
+  card: ['GPU Memory 80GB', MG + 'nvidia-h100-page.txt'],
+  ptGather: ['Gather tensors from all ranks and put them in a single output tensor.', PT + 'torch-distributed-distributed_c10d.py'],
+  ptGatherAlias: ['Alias of :func:`all_gather_single`, kept for backward compatibility.', PT + 'torch-distributed-distributed_c10d.py'],
+  ptScatter: ['Input tensor to be reduced and scattered. Its size should be output tensor size times the world size.', PT + 'torch-distributed-distributed_c10d.py'],
+  ptScatterAlias: ['Alias of :func:`reduce_scatter_single`, kept for backward compatibility.', PT + 'torch-distributed-distributed_c10d.py'],
+  ptReduce: ['Input and output of the collective. The function operates in-place.', PT + 'torch-distributed-distributed_c10d.py'],
+  ptGloo: ['| reduce_scatter | ✓ | ✓ |', PT + 'docs-source-distributed.md'],
   total: ['"total_size": 16381470720', 'Qwen_Qwen3-8B-safetensors-index.json'],
   dtype: ['"torch_dtype": "bfloat16"', 'Qwen_Qwen3-8B-config.json'],
 };
@@ -119,6 +155,9 @@ export const SOURCES = {
   helix: { label: 'Helix parallelism (arXiv 2507.07120)', url: 'https://arxiv.org/abs/2507.07120' },
   vllmLinear: { label: 'vLLM v0.34.0, vllm/model_executor/layers/linear.py', url: 'https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/model_executor/layers/linear.py' },
   dgx: { label: 'NVIDIA DGX H100/H200 user guide: introduction', url: 'https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html' },
+  h100: { label: 'NVIDIA H100 Tensor Core GPU page (memory per card)', url: 'https://www.nvidia.com/en-us/data-center/h100/' },
+  torchDist: { label: 'PyTorch v2.15.0, torch/distributed/distributed_c10d.py (all_gather_single, reduce_scatter_single, all_reduce)', url: 'https://github.com/pytorch/pytorch/blob/v2.15.0/torch/distributed/distributed_c10d.py' },
+  torchDocs: { label: 'PyTorch v2.15.0, docs/source/distributed.md (which backend supports which collective)', url: 'https://github.com/pytorch/pytorch/blob/v2.15.0/docs/source/distributed.md' },
   qwen3Index: { label: 'Qwen3-8B model.safetensors.index.json (total_size)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/model.safetensors.index.json' },
   qwen3Config: { label: 'Qwen3-8B config.json', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json' },
 };
@@ -130,6 +169,7 @@ export const WORK = {
     { want: 'Estimate the bytes each GPU must send.', do: 'Take the size of the whole array, multiply by GPUs minus one and divide by GPUs; this is the same for all three collectives.', check: 'Compare with the bus bandwidth column of the NCCL tests, which uses this factor to turn a time into a speed.' },
     { want: 'Estimate the best time.', do: 'Divide those bytes by the one-way speed one GPU has to the outside.', check: 'A measured time far above this bound means something other than bandwidth, such as start-up cost or a busy link, is in the way.' },
     { want: 'Check that a big step is really a pair.', do: 'Where code does an all-reduce, ask whether a reduce-scatter and an all-gather with work between them would give the same result.', check: 'The NCCL guide states that the two in a row equal an all-reduce.' },
+    { want: 'Call the two halves yourself, without a GPU.', do: 'Start a few CPU processes with PyTorch\'s gloo backend. Give each one a tensor of the same length, a multiple of the number of processes. Call reduce_scatter_single, whose input is the group size times its output, then all_gather_single on that output, whose output is the group size times its input. In older PyTorch the names are reduce_scatter_tensor and all_gather_into_tensor. If your gloo build lacks the first, do an all-reduce and keep your own slice.', check: 'On a copy of the starting tensor, call all_reduce once. With whole numbers the two results are equal, number for number.' },
   ],
 };
 

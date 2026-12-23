@@ -7,7 +7,7 @@ import { QW, GPU, fmtInt, gb } from '../t3-bytes-training/math.js';
 export { fmtInt, gb, QW, GPU };
 export const CHECKED = '1 Dec 2026';
 const D = 't3-fp8-fp4-training/';
-const DS = D + 'arxiv-2412.19437.txt', NV = D + 'arxiv-2509.25149.txt', F8 = 'quant/arxiv-2209.05433.txt', MXP = 'quant/arxiv-2310.10537.txt';
+const DS = D + 'arxiv-2412.19437.txt', NV = D + 'arxiv-2509.25149.txt', M8 = D + 'arxiv-2506.08027.txt', F8 = 'quant/arxiv-2209.05433.txt', MXP = 'quant/arxiv-2310.10537.txt';
 const FPQ = 'quant/hf-transformers-quantization-fp_quant.md', UP = 't1-batches-noise-accumulatio/ultrascale-playbook.txt', HP = 't3-bytes-training/nvidia-h100.txt';
 
 // ---- quotes: [text, path under sources/] ---------------------------------------------------------------------------------
@@ -57,6 +57,16 @@ export const Q = {
   nvBetter: ['NVFP4 pretraining converges to a better loss than MXFP4', NV],
   nvSetup: ['We consider an 8-billion parameter (8B) model based on the hybrid Mamba-Transformer architecture. The model is trained on 1 trillion tokens', NV],
   mxBlocks: ['MX formats include 8-bit (MXFP8), 6-bit (MXFP6), and 4-bit (MXFP4) floating-point types.', NV],
+  nvRht: ['we restrict Hadamard transforms to Wgrad inputs', NV],
+  nvRhtNo: ['Hadamard transforms show no measurable benefit for Fprop and Dgrad at smaller scales', NV],
+  nvRhtBig: ['transforming Wgrad inputs improves training for the 12B model', NV],
+  nvRhtSmall: ['applying RHT to Wgrad inputs improves validation loss for the 1.2B model, while transforming Fprop or Dgrad inputs degrades model quality', NV],
+  m8All: ['MXFP8-E4M3 datatype should be used for all tensor types, including activation gradients', M8],
+  m8Up: ['rounding up X ensures that after scaling no V/X value exceeds the maximum magnitude representable in the destination format', M8],
+  m8Down: ['effectively rounds down the scale factor', M8],
+  m8Run: ['we pretrain an 8B parameter model on 15T tokens', M8],
+  m8Gap: ['There is less than 0.50% difference between MXFP8 and BF16 validation perplexity values throughout the pre-training run', M8],
+  m8Sim: ['MX operations were simulated by converting BF16 inputs to MXFP8 and back to BF16 prior to GEMM operations', M8],
   fpqUse: ['Use it for FP4 inference on Blackwell GPUs, or emulate FP4 quantization on other GPUs to evaluate accuracy or run quantization-aware training (QAT).', FPQ],
   fpqEmu: ['FP-Quant then emulates FP4 quantization with Triton kernels. It reproduces the accuracy of the quantized model but doesn\'t speed it up.', FPQ],
   fpqMaster: ['to keep the high-precision weights so they can be updated', FPQ],
@@ -68,6 +78,7 @@ export const SOURCES = {
   fp8: { label: 'Micikevicius et al., FP8 Formats for Deep Learning (NVIDIA, Arm, Intel; arXiv 2209.05433)', url: 'https://arxiv.org/abs/2209.05433' },
   ds: { label: 'DeepSeek-AI, DeepSeek-V3 Technical Report (arXiv 2412.19437), section 3.3 FP8 Training', url: 'https://arxiv.org/abs/2412.19437' },
   nv: { label: 'NVIDIA, Pretraining Large Language Models with NVFP4 (arXiv 2509.25149, version 2)', url: 'https://arxiv.org/abs/2509.25149' },
+  mxfp8: { label: 'Mishra et al. (NVIDIA), Recipes for Pre-training LLMs with MXFP8 (arXiv 2506.08027, version 2; read 23 Dec 2026)', url: 'https://arxiv.org/abs/2506.08027' },
   mx: { label: 'Rouhani et al., Microscaling Data Formats for Deep Learning (arXiv 2310.10537)', url: 'https://arxiv.org/abs/2310.10537' },
   fpq: { label: 'Hugging Face Transformers documentation, FP-Quant', url: 'https://huggingface.co/docs/transformers/quantization/fp_quant' },
   ultrascale: { label: 'Hugging Face, The Ultra-Scale Playbook (FP8 pretraining section)', url: 'https://huggingface.co/spaces/nanotron/ultrascale-playbook' },
@@ -171,6 +182,34 @@ export function demo() {
   return { rows, n: a.length, ordinary: ord.length, amax: amaxOf(a), bigMin: Math.min(...big), bigMax: Math.max(...big), sigma: DEMO.sigma };
 }
 
+// ---- MXFP8: E4M3 values, one power-of-two scale per 32, the scale rounded up (the MXFP8 paper, algorithm 1) or down ------------------
+export const MX8 = { amax: 500, gapPct: '0.50' };        // the largest value of our example block; the paper's perplexity gap to BF16, in percent
+export function mx8() {
+  const g = GRID.e4m3, top = gmax(g), ratio = MX8.amax / top;
+  const one = (scale) => { const div = MX8.amax / scale, stored = roundTo(g, div), back = stored * scale; return { scale, div, stored, back, off: Math.abs(back - MX8.amax) }; };
+  const { a, out } = data();
+  const toy = (round) => {
+    const xq = byGroup(a, DEMO.mx, (b) => { const s = 2 ** round(Math.log2(amaxOf(b) / top)); return b.map((v) => roundTo(g, v / s) * s); });
+    let num = 0, den = 0;
+    a.forEach((v, i) => { if (!out.has(i)) { num += (v - xq[i]) ** 2; den += v * v; } });
+    return Math.sqrt(num / den);
+  };
+  return { amax: MX8.amax, gapPct: MX8.gapPct, top, ratio, up: one(2 ** Math.ceil(Math.log2(ratio))), down: one(2 ** Math.floor(Math.log2(ratio))), toyUp: toy(Math.ceil), toyDown: toy(Math.floor), bits: BITS.fp8 + BITS.scale8 / DEMO.mx };
+}
+
+// ---- the Hadamard rotation: a matrix of plus and minus ones, divided by the square root of its size ---------------------------------
+export const RHT = { size: 16, big: 8 };                 // the paper's matrix size; one value of 8 among zeros is our example
+export function hadamard(n) {
+  let h = [[1]];
+  while (h.length < n) h = [...h.map((r) => [...r, ...r]), ...h.map((r) => [...r, ...r.map((v) => -v)])];
+  return h.map((r) => r.map((v) => v / Math.sqrt(n)));
+}
+export const rotate = (x, h) => h[0].map((_, j) => x.reduce((t, v, i) => t + v * h[i][j], 0));
+export function rht() {
+  const x = Array.from({ length: RHT.size }, (_, i) => (i === 0 ? RHT.big : 0)), y = rotate(x, hadamard(RHT.size));
+  return { size: RHT.size, big: RHT.big, zeros: RHT.size - 1, after: amaxOf(y), smallest: Math.min(...y.map(Math.abs)) };
+}
+
 // ---- stochastic rounding: a value of 0.1 between the FP4 values 0 and 0.5, added up 1,000 times --------------------------------------
 export const SR = { seed: 5, value: 0.1, lo: 0, hi: 0.5, n: 1000 };
 export function sr() {
@@ -210,6 +249,7 @@ export function story() {
     stepRatio: f.e4m3.min / DEMO.sigma, scale4: d.amax / gmax(GRID.e2m1), scaled4: DEMO.sigma / (d.amax / gmax(GRID.e2m1)),
     outTiles: new Set([...data().out].map((i) => Math.floor(i / DEMO.tile))).size, tiles: (DEMO.rows * DEMO.cols) / DEMO.tile,
     nvBitsOver: bits.nv - bits.mx,
+    mx8: mx8(), rht: rht(),
   };
 }
 
@@ -220,6 +260,9 @@ export function lines() {
   for (const x of FMT) { const i = s.f[x.key]; out.push(`${x.name}: ${i.count} positive values, largest ${i.max}, largest over smallest = ${i.ratio}`); }
   out.push(`toy: ${s.d.n} made-up values, ${DEMO.outliers} outliers; the other ${s.d.ordinary} are measured`);
   for (const r of ROWS) { const x = s.d.rows[r.key]; out.push(`${r.name}: error ${fmt(x.err)}, flushed to zero ${fmt(x.zero)}`); }
+  const m = s.mx8;
+  out.push(`MXFP8, one power-of-two scale per ${DEMO.mx}: error ${fmt(m.toyUp)} with the scale rounded up, ${fmt(m.toyDown)} rounded down`);
+  for (const [name, x] of [['up', m.up], ['down', m.down]]) out.push(`block largest ${m.amax}, scale rounded ${name} to ${x.scale}: stored ${x.stored}, comes back as ${x.back}, off by ${x.off}`);
   out.push(`stochastic rounding: ${SR.n} copies of ${SR.value}: exact ${fmt(s.sr.exact, 1)}, nearest ${fmt(s.sr.nearestSum, 1)}, stochastic ${fmt(s.sr.stoch, 1)}`);
   out.push(`scale multiplies per output value, K = ${CFG.hidden}: ${s.k.one} per tensor, ${s.k.tileH} per ${DEMO.tile}, ${s.k.nvH} per ${DEMO.nv}`);
   out.push(`bits per value: BF16 ${s.bits.bf16}, FP8 ${s.bits.fp8}, power-of-two FP4 ${s.bits.mx}, two-level FP4 ${s.bits.nv}`);
@@ -246,7 +289,7 @@ export const EXPR = {
   tile: `1×${DEMO.tile}`, block: `${DEMO.tile}×${DEMO.tile}`, back: `${DEMO.tile}×1`,
   nvBlock: `1×${DEMO.nv}`, nv2d: `${DEMO.nv}×${DEMO.nv}`,
   e4: `1.75 × 2^8`, fp4: GRID.e2m1.slice(1).join(', '),
-  mxBits: `4 + 8 ÷ ${DEMO.mx}`, nvBits: `4 + 8 ÷ ${DEMO.nv}`,
+  mxBits: `4 + 8 ÷ ${DEMO.mx}`, mx8Bits: `8 + 8 ÷ ${DEMO.mx}`, rht: `${RHT.size}×${RHT.size}`, nvBits: `4 + 8 ÷ ${DEMO.nv}`,
 };
 export const CMD = { pseudo: 'pseudoquantization=True', master: 'store_master_weights=True', fwd: 'forward_dtype' };
 

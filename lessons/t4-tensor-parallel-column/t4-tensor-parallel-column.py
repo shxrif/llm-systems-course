@@ -35,6 +35,9 @@ print(f"column split: {tp} pieces of {t * oc} numbers, side by side equal Y: {si
 row = [mm([r[i * hc:(i + 1) * hc] for r in X], A[i * hc:(i + 1) * hc]) for i in range(tp)]
 total = add(row[0], row[1])
 print(f"row split: {tp} partials of {t * o} numbers, added equal Y: {total == Y}")
+padded = [r[:hc] + [0] * (h - hc) for r in X]     # GPU 0's input slice, filled with zeros to the full width
+alone = mm(padded, A)                              # runs without an error, but it is only GPU 0's partial
+print(f"zero-filled slice, no sum: equals GPU 0's partial: {alone == row[0]}; {sum(1 for r in range(t) for c in range(o) if alone[r][c] != Y[r][c])} of {t * o} places are not Y")
 act = relu(Y)
 col_act = [sum((relu(p)[r] for p in col), []) for r in range(t)]
 row_act = add(relu(row[0]), relu(row[1]))

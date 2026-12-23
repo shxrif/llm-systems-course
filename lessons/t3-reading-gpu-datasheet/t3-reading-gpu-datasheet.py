@@ -26,3 +26,8 @@ for g in range(0, 16, 4):
     pruned += [vals[g + k] if k in keep else 0 for k in range(4)]
 share = sum(abs(v) for v in pruned) / sum(abs(v) for v in vals)
 print(f"2:4 toy: kept 8 of 16 values, {share * 100:.0f}% of the total size; first group {', '.join(map(str, vals[:4]))} -> {', '.join(map(str, pruned[:4]))}")
+
+# Four cards, per GPU: memory GB, bandwidth TB/s, sparse BF16 teraFLOPS. NVIDIA prints the B200 per box of eight, so divide.
+for name, mem, tbs, sparse in [("A100", 80, 2.039, 624), ("H100", 80, 3.35, 1979), ("H200", 141, 4.8, 1979), ("B200", 1440 / 8, 64 / 8, 36000 / 8)]:
+    d = sparse / sparsity_factor
+    print(f"{name}: {mem:.0f} GB, {d:,.1f} teraFLOPS dense, {d / tbs:.0f} FLOPs per byte, weights read in {weights / (tbs * 1e12) * 1000:.2f} ms")

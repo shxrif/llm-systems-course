@@ -1,7 +1,7 @@
 // Lesson 3.2: bytes for inference. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t3-bytes-inference.mjs fails if one is).
 import {
-  story, quiz, say, BYTES, UNIT, SCALE_BLOCK, EXPR, FORMULA, CMD, FILES, TOY, SETUPS, CHAT_TOKENS, M, G, LL65, LL70, SOURCES, CHECKED, WORK, DEEPER,
+  story, quiz, say, BYTES, UNIT, SCALE_BLOCK, EXPR, FORMULA, CMD, FILES, OSS, TOY, SETUPS, CHAT_TOKENS, M, G, LL65, LL70, SOURCES, CHECKED, WORK, DEEPER,
   fmtInt, fmtGB, fmtMB, fmtKB, fmtMs, times, pct, f2, bitsTxt,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
@@ -11,6 +11,7 @@ const s = story();
 const metric = (v, sub) => ({ v, tone: '', sub });
 const raw = (x) => `<code>${String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
 const chips = (where, cost, result) => ({ where: metric(where, 'where it lives'), cost: metric(cost, 'what it costs'), result: metric(result, 'what you get') });
+const o = s.oss;
 const gb = (b) => fmtGB(b);
 const tok = (n) => `${fmtInt(n)} tokens`;
 
@@ -72,6 +73,22 @@ const steps = [
       { label: 'FP8 file', v: s.bytes.fp8, text: gb(s.bytes.fp8), color: COL.hit },
       { label: 'AWQ file', v: s.bytes.awq, text: gb(s.bytes.awq), color: COL.hit },
     ], 'real files, real bytes'),
+  },
+  {
+    short: 'In four bits', chapter: 'concept', title: `A model that ships in four bits: ${OSS.name}`,
+    body: [
+      `<p>OpenAI's ${OSS.name} has ${OSS.paperB} billion parameters (its model card). It is a mixture of experts: each layer holds ${OSS.experts} small feed-forward networks and uses a few per token (lesson 2.15). Of the experts the card says: "${say('ossBits')}". That is the MXFP4 rule from two steps back: ${EXPR.mxBits}.</p>`,
+      `<p>Rebuild the file from its config. Expert values: ${EXPR.ossExperts} = ${fmtInt(o.expert)}, ${pct(o.share)} of the model. At ${o.bits} bits they take ${gb(o.expertBytes)}. The other ${f2(o.rest / UNIT.gb)} billion values (mostly the vocabulary tables and attention), at two bytes, take ${gb(o.restBytes)}. Together: ${fmtInt(o.sum)} bytes, exactly the total in the published index, or ${f2(o.bitsAll)} bits per value.</p>`,
+      `<p>In BF16 it would take ${gb(o.bf16)}: ${o.cards} of our cards before any cache. The card says four bits "${say('ossFit')}". On our card that leaves ${gb(o.left)} for the cache and the engine's own memory. Only ${pct(o.restShare)} of its values keep two bytes, so the file stays near its rule; in Qwen's FP8 file the embedding and output layers alone are ${pct(s.ehShare)}. Our arithmetic; we did not run the model.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'A quantized file gets close to bits times values only when nearly every value is quantized.' },
+    changes: [['-', `${gb(o.bf16)} → ${gb(OSS.totalBytes)} as shipped`]], metrics: chips('weight files', gb(OSS.totalBytes), `${gb(o.left)} left over`),
+    scene: () => barsCard(`${OSS.name} on one H100`, [
+      { label: 'if all BF16', v: o.bf16, text: gb(o.bf16), color: COL.changed },
+      { label: 'one card', v: s.card, text: gb(s.card), color: COL.own },
+      { label: 'as shipped', v: OSS.totalBytes, text: gb(OSS.totalBytes), color: COL.hit },
+      { label: 'left over', v: o.left, text: gb(o.left), color: COL.hit },
+    ], 'four bits make it fit'),
   },
   {
     short: 'Each step', chapter: 'concept', title: 'Why weight bytes also set speed',
@@ -177,6 +194,7 @@ const steps = [
     body: [
       `<p>Weights: ${FORMULA.weights}, but add up the real files: embeddings and scales keep a quantized file above the arithmetic. For ${M.name}: ${gb(s.bytes.bf16)} in BF16, ${gb(s.bytes.fp8)} in the FP8 file, ${gb(s.bytes.awq)} in the AWQ file. They also set a floor on step time.</p>`,
       `<p>Cache: ${FORMULA.kv}. For ${M.name}: ${fmtInt(s.per.bf16)} bytes per token in BF16, ${fmtInt(s.per.fp8)} in FP8. It follows KV heads, not query heads, and it grows with every token served.</p>`,
+      `<p>That cache formula assumes every layer keeps every token. Some models mix layer kinds; then count each kind apart. A sliding-window layer looks back only a set number of tokens, so its cache stops growing there: vLLM's docs say to "${say('hybridSw')}". In ${OSS.name}, ${OSS.slidingLayers} of the ${OSS.layers} layers are of this kind, with a window of ${OSS.window} tokens (its config). A state layer keeps one summary of fixed size (lessons 2.14 and 5.8a).</p>`,
       `<p>Budget: ${FORMULA.budget}; then ${FORMULA.fit}, as a ceiling. Next: the same count for training, where gradients and optimizer state join the weights (lesson 3.3).</p>`,
     ],
     callout: { kind: 'tip', text: 'Read config.json and the file sizes, then do the two sums before you rent a GPU.' },
@@ -194,21 +212,21 @@ export const lesson = {
   id: 't3-bytes-inference', number: '3.2', track: 'Track 3: One GPU', section: 'Lessons',
   title: 'Bytes for inference',
   summary: `What the weights of ${M.name} cost in each file format, what its KV cache costs per token, and how many chats fit on one ${G.name}.`,
-  minutes: 14, // reading time: my estimate, the one number not computed
+  minutes: 15, // reading time: my estimate, the one number not computed
   level: 'Foundations', nextLesson: '3.3 Bytes for training', nextHref: '#/3.3/1',
   metrics: [{ key: 'where', label: 'Where' }, { key: 'cost', label: 'Costs' }, { key: 'result', label: 'Gives' }],
   legend: [],
   goals: [
     { text: 'Weight bytes: arithmetic and real files', step: 4 },
-    { text: 'Cache bytes per token, and why KV heads matter', step: 6 },
-    { text: 'The budget: how many chats fit', step: 9 },
-    { text: 'Which saving moves the ceiling most', step: 10 },
+    { text: 'Cache bytes per token, and why KV heads matter', step: 7 },
+    { text: 'The budget: how many chats fit', step: 10 },
+    { text: 'Which saving moves the ceiling most', step: 11 },
   ],
   steps,
   extras: {
     atwork: (el) => workBox(el, WORK),
     deeper: (el) => deeperBox(el, DEEPER),
-    code: (el) => codeCell(el, new URL('./t3-bytes-inference.py', import.meta.url), 'The three weight files, the cache bytes per token for Qwen3-8B and the toy of chats arriving. Change the layers, the KV heads or the byte counts and run it again.'),
+    code: (el) => codeCell(el, new URL('./t3-bytes-inference.py', import.meta.url), 'The three weight files, the four-bit gpt-oss file, the cache bytes per token for Qwen3-8B and the toy of chats arriving. Change the layers, the KV heads or the byte counts and run it again.'),
     quiz: (el) => quizBox(el, quiz()),
     sources: (el) => sourcesBox(el, SOURCES, CHECKED, 'lessons/t3-bytes-inference/math.js'),
   },

@@ -55,6 +55,8 @@ export function story() {
   const ibB = bytes(dis2 * ibShare), nvB = bytes(dis2 * nvShare);
   const tIbLayer = ibB / ib, tNvLayer = nvB / nv;
   const dsRow = DS.hidden * BF;
+  // the same 16 GPUs inside one NVL72 rack: every byte goes over fifth-generation NVLink (lesson 4.1)
+  const rackB = ibB + nvB, tRack = rackB / (RATE.nvlink5 * 1e9);
   return {
     E, k, H, L, layers: M.layers, per: E / R, per2: E / R2, weights, expAll, other, perGpuExp, perGpu, expShare: expAll / weights,
     gb: { weights: weights / 1e9, expAll: expAll / 1e9, other: other / 1e9, perGpuExp: perGpuExp / 1e9, perGpu: perGpu / 1e9, card: 80 },
@@ -62,6 +64,7 @@ export function story() {
     row, dis, hiCopies, loCopies, hi, lo, calls, stepHi, stepLo,
     tHiLayer: hi / nv, tLoLayer: lo / nv, tHiStep: stepHi / nv, tLoStep: stepLo / nv,
     nvGBs: RATE.nvlink, ibGBs: RATE.ib, wireRatio: RATE.nvlink / RATE.ib,
+    rack: { gpus: SPEC.nvl72, gbs: RATE.nvlink5, bytes: rackB, t: tRack, tH100: rackB / nv, faster: tIbLayer / tRack, x: RATE.nvlink5 / RATE.nvlink },
     dis2, ibShare, nvShare, ibB, nvB, tIbLayer, tNvLayer, tIbStep: tIbLayer * calls, tNvStep: tNvLayer * calls,
     crossRatio: tIbLayer / (lo / nv), crossRatioStep: (tIbLayer * calls) / (stepLo / nv),
     dsP: 32, dsD: 320, expertParams: s.expert, expertBytes: s.expert * BF,
@@ -118,6 +121,7 @@ export const Q = {
   dsRedundant: ['duplicates high-load experts and deploys them redundantly.', MO + 'arxiv-2412.19437.txt'],
   dsOverlap: ['overlapping the attention and MoE of one micro-batch with the dispatch and combine of another.', MO + 'arxiv-2412.19437.txt'],
   deepep: ['high-throughput and low-latency expert-parallel (EP) all-to-all GPU kernels for MoE dispatch and combine', MO + 'DeepEP-README-f6aa38f.md'],
+  nvl72: ['a 72-GPU NVIDIA NVLink™ domain', 't4-gpu-links/nvidia-gb200-nvl72.txt'],
   h100mem: ['GPU Memory 80GB', MG + 'nvidia-h100-page.txt'],
   qwenExperts: ['"num_experts": 128', MO + 'Qwen_Qwen3-30B-A3B-config.json'],
   qwenK: ['"num_experts_per_tok": 8', MO + 'Qwen_Qwen3-30B-A3B-config.json'],
@@ -133,6 +137,7 @@ export const SOURCES = {
   deepep: { label: 'DeepEP README (commit f6aa38f)', url: 'https://github.com/deepseek-ai/DeepEP/blob/f6aa38fe06cd4a0489e7730365d4e0114970a2f3/README.md' },
   qwenConfig: { label: 'Qwen3-30B-A3B config.json (revision ad44e77)', url: 'https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/ad44e777bcd18fa416d9da3bd8f70d33ebb85d39/config.json' },
   dsConfig: { label: 'DeepSeek-V3 config.json (revision e815299)', url: 'https://huggingface.co/deepseek-ai/DeepSeek-V3/blob/e815299b0bcbac849fa540c768ef21845365c9eb/config.json' },
+  gb200: { label: 'NVIDIA GB200 NVL72 page; read 23 Dec 2026', url: 'https://www.nvidia.com/en-us/data-center/gb200-nvl72/' },
   h100: { label: 'NVIDIA H100 Tensor Core GPU page', url: 'https://www.nvidia.com/en-us/data-center/h100/' },
 };
 

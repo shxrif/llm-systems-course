@@ -52,6 +52,7 @@ const steps = [
       `<p>Pick one GPU as the root. Every other GPU sends it the whole tensor; the root adds them and sends the result back to everyone. NCCL names the pieces: "${say('reduceBcast')}"</p>`,
       `<p>Count the bytes through the root: it receives ${N - 1} tensors and sends ${N - 1}. ${FORMULA.naive}: ${EXPR.naive} of ${fmtGB(s.S)} is ${fmtGB(s.naiveTotal)} (our arithmetic). The other GPUs each send one tensor and receive one. The root's link is the bottleneck, and its load grows with the number of GPUs.</p>`,
       `<p>Our model for time: the root receives everything, adds, then sends, and one GPU moves ${LINK_GBPS} GB/s in each direction (a round number we chose; lesson 4.1 gives real ones). That is ${fmtMs(s.tNaive, 0)}. If the root could receive and send at the same time, the time would halve to ${fmtMs(s.tNaiveOverlap, 0)}; the idea is the same.</p>`,
+      `<p>TensorFlow's standard way to train on many machines once had the same shape. The Horovod paper, whose authors moved away from it, describes it: some processes are workers and others are <b>parameter servers</b>. "${say('psWorkers')}" It names the same weak point: "${say('psOne')}" With several servers, it says, "${say('psMany')}"</p>`,
     ],
     callout: { kind: 'warn', text: 'One GPU does most of the sending, and the others wait for it.' },
     changes: [['-', `${fmtGB(s.naiveIn)} sent by the root`]], metrics: chips('the root GPU', fmtGB(s.naiveTotal), 'a bottleneck'),

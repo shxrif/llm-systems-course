@@ -56,3 +56,51 @@ hp = h // tp
 pre = [[dot(inp[g * hp:(g + 1) * hp], col(j)[g * hp:(g + 1) * hp]) for j in range(i)] for g in range(tp)]
 wrong = [sum(relu(p[j]) for p in pre) for j in range(i)]
 print(f"wrong split (relu before adding): {sum(1 for a, b in zip(wrong, hid) if a != b)} of {i} hidden values differ")
+
+
+# One wide query-key-value matrix: equal bands against a cut by head (columns of Q, K, V on each GPU).
+wq, wkv = heads * 128, kv * 128
+band = (wq + 2 * wkv) // n
+part = lambda g, lo, hi: max(0, min((g + 1) * band, hi) - max(g * band, lo))
+for g in range(n):
+    print(f"GPU {g}: equal band has {part(g, 0, wq)} Q, {part(g, wq, wq + wkv)} K, {part(g, wq + wkv, wq + 2 * wkv)} V; by head {wq // n}, {wkv // n}, {wkv // n}")
+
+# The same tiny MLP, backward. The loss is the sum of the outputs, so every output has gradient 1.
+mul = lambda A, B: [[dot(r, c) for c in zip(*B)] for r in A]
+flip = lambda A: [list(c) for c in zip(*A)]
+def back(cols):
+    w1, w2 = [[r[c] for c in cols] for r in W1], [W2[c] for c in cols]
+    before = mul([inp], w1)[0]
+    d_hid = mul([[1] * h], flip(w2))[0]
+    d_pre = [d if v > 0 else 0 for d, v in zip(d_hid, before)]
+    return mul(flip([inp]), [d_pre]), mul(flip([[relu(v) for v in before]]), [[1] * h]), mul([d_pre], flip(w1))[0]
+full, a, b = back(range(i)), back(range(per)), back(range(per, i))
+print(f"weight gradients put together equal the one-GPU ones: {[p + q for p, q in zip(a[0], b[0])] == full[0] and a[1] + b[1] == full[1]}")
+print(f"input gradient: {a[2]} + {b[2]} = {[p + q for p, q in zip(a[2], b[2])]}; one GPU: {full[2]}")
+
+# A tiny attention, split by heads: 2 tokens, 4 heads of 2 numbers, 2 GPUs, whole numbers from -1 to 1.
+import math
+x, nh, d = 4, 4, 2
+def mat(r, c):
+    return [[nxt3() for _ in range(c)] for _ in range(r)]
+def nxt3():
+    global x
+    x = x * 48271 % 2147483647
+    return x % 3 - 1
+X, Wq, Wk, Wv, Wo = mat(2, nh * d), mat(nh * d, nh * d), mat(nh * d, nh * d), mat(nh * d, nh * d), mat(nh * d, 4)
+Q, K, V = mul(X, Wq), mul(X, Wk), mul(X, Wv)
+def attention(hs):                              # one GPU: its own heads, then its own rows of the output matrix
+    cat = []
+    for t in range(2):
+        row = []
+        for hd in hs:
+            s = slice(hd * d, hd * d + d)
+            e = [math.exp(dot(Q[t][s], K[u][s]) / math.sqrt(d)) for u in range(t + 1)]
+            row += [sum(ev / sum(e) * V[u][hd * d + j] for u, ev in enumerate(e)) for j in range(d)]
+        cat.append(row)
+    return mul(cat, [Wo[hd * d + j] for hd in hs for j in range(d)])
+show = lambda v: "[" + ", ".join(f"{round(q, 2) + 0:.2f}" for q in v) + "]"
+one, g0, g1 = attention([0, 1, 2, 3]), attention([0, 1]), attention([2, 3])
+for t in range(2):
+    print(f"attention, token {t + 1}: GPU 0 {show(g0[t])} + GPU 1 {show(g1[t])}; one GPU {show(one[t])}")
+print(f"sums match within 1e-12: {all(abs(p + q - r) < 1e-12 for t in range(2) for p, q, r in zip(g0[t], g1[t], one[t]))}")

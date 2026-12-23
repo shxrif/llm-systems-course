@@ -24,6 +24,12 @@ export const SETUP = {
 export const PAPER = { gflopsStd: 66.6, gflopsFa: 75.2, gbStd: 40.3, gbFa: 4.4, msStd: 41.7, msFa: 7.3, seq: 1024, head: 64, heads: 16, batch: 64, speedupGpt2: 7.6, fewer: 9 };
 // What the online-softmax paper counts per vector element.
 export const ONLINE = { naive: 3, safe: 4, online: 3, safeTopk: 5, onlineTopk: 4, fusedTopk: 1 };
+// What the FlashAttention-4 paper lists per SM and per clock tick (its section on B200 throughput), its example tile, and its own headline results.
+export const FA4 = {
+  mmaHopper: 4096, mmaB200: 8192, exp: 16, smemBytes: 128,          // BF16 multiply operations; exponentials (same on both chips); shared-memory bytes read (same on both)
+  tile: 128, smemClocks: 768,                                       // queries = keys = head size = 128 (the paper's Table 1); its shared-memory read time for that tile on B200
+  tflops: 1613, util: 71, overCudnn: 1.3, overTriton: 2.7, cudnn: '9.13',
+};
 
 // ---- counting memory trips ------------------------------------------------------------------------------------------------------
 // Plain attention (the paper's Algorithm 0): write S, read S, write P, read P; plus Q, K, V read and O written.
@@ -34,6 +40,16 @@ export const tileCols = (d, mVals) => Math.ceil(mVals / (4 * d));
 export const passes = (N, d, mVals) => Math.ceil(N / tileCols(d, mVals));
 export const flashValues = (N, d, mVals) => 2 * N * d + passes(N, d, mVals) * (3 * N * d + 4 * N);
 export const attnFlops = (N, d) => 4 * N * N * d;        // two matrix multiplies, 2*N*N*d each (softmax and masking not counted)
+// One tile on two chips, in clock ticks of one SM (the paper's formulas: 4MNd / rate for the multiplies, MN / 16 for the exponentials).
+export function tileClocks() {
+  const t = FA4.tile, flops = 4 * t * t * t, scores = t * t;
+  return { flops, scores, mmaHopper: flops / FA4.mmaHopper, mmaB200: flops / FA4.mmaB200, exp: scores / FA4.exp };
+}
+// How fast one H100 reads its shared memory: the clock implied by the dense BF16 peak, times bytes per tick, times the SMs.
+export function sramSpeed() {
+  const hz = denseFlops() / (H100.sms * FA4.mmaHopper), perSm = hz * FA4.smemBytes, card = perSm * H100.sms;
+  return { ghz: hz / 1e9, perSmGB: perSm / 1e9, cardTB: card / 1e12, overHbm: card / (parseFloat(G.bandwidthTBs) * 1e12) };
+}
 
 // ---- seeded toys (Park-Miller) ---------------------------------------------------------------------------------------------------
 export const TOY = { n: 16, block: 4, seed: 7, spread: 19, shift: 9, rows: 8, head: 4, kblock: 2, seed2: 11, spread2: 9, shift2: 4, div2: 4, tol: 1e-12 };
@@ -104,6 +120,7 @@ export function story() {
     ridge: dense / bw,
     chain: { tensorMB: tensor / 1e6, unfusedPasses, fusedPasses, unfused: (unfusedPasses * tensor) / bw, fused: (fusedPasses * tensor) / bw, cut: unfusedPasses / fusedPasses },
     paper: { fewer: PAPER.gbStd / PAPER.gbFa, faster: PAPER.msStd / PAPER.msFa, moreFlops: PAPER.gflopsFa / PAPER.gflopsStd },
+    next: tileClocks(), sram: sramSpeed(),
     soft: softmaxToy(), tiled: tiledToy(),
   };
 }
@@ -128,12 +145,15 @@ export const FORMULA = {
 export const EXPR = {
   plain: `4·${fmtInt(SETUP.N)}·${fmtInt(SETUP.N)} + 4·${fmtInt(SETUP.N)}·${M.headDim}`,
   tile: `${fmtInt(SETUP.sramBytes / SETUP.valueBytes)} ÷ (4·${M.headDim})`,
+  clock: `${(denseFlops() / 1e12).toFixed(1)} teraFLOPS ÷ (${H100.sms} SMs × ${fmtInt(FA4.mmaHopper)})`,
+  tileFlops: `4·${FA4.tile}·${FA4.tile}·${FA4.tile}`,
+  tileExp: `${FA4.tile}·${FA4.tile} ÷ ${FA4.exp}`,
   chain: `${2 * SETUP.chain} passes × ${fmtInt(SETUP.N)} × ${fmtInt(INTER)} × ${SETUP.valueBytes} bytes ÷ ${G.bandwidthTBs} TB/s`,
 };
 
 // ---- quotes: [text, file under sources/] ----
 const D = 't3-fusion-flashattention/';
-const FA = D + 'arxiv-2205.14135.txt', OS = D + 'arxiv-1805.02867.txt', FD = D + 'flashdecoding.txt';
+const FA = D + 'arxiv-2205.14135.txt', OS = D + 'arxiv-1805.02867.txt', FD = D + 'flashdecoding.txt', F4 = D + 'arxiv-2603.05451v1.txt';
 const HOP = 't3-reading-gpu-datasheet/nvidia-hopper-in-depth.txt', CUDA = 't3-reading-gpu-datasheet/cuda-best-practices.txt';
 export const Q = {
   kernelTrip: ['Each kernel loads inputs from HBM to registers and SRAM, computes, then writes outputs to HBM.', FA],
@@ -162,6 +182,14 @@ export const Q = {
   smemOnChip: ['Because it is on-chip, shared memory has much higher bandwidth and lower latency than local and global memory', CUDA],
   decodeLimit: ['FlashAttention parallelizes across blocks of queries and batch size only, and does not manage to occupy the entire GPU during decoding', FD],
   decodeIdea: ['The main idea is to load the keys and values in parallel as fast as possible, then separately rescale and combine the results to maintain the right attention outputs.', FD],
+  fa4Smem: ['the read throughput is 128 bytes / clock / SM, the same as Hopper, as measured by microbenchmarking', F4],
+  fa4Mma: ['The BF16 MMA has a throughput of 8192 ops / clock / SM, doubled from 4096 ops / clock / SM of Hopper.', F4],
+  fa4Exp: ['can perform 16 ops / clock / SM, the same as Hopper', F4],
+  fa4Hopper: ['further adapted the algorithm for Hopper GPUs as FlashAttention-3', F4],
+  fa4Balanced: ['the resources are well-balanced, with shared memory (768 cycles) being slightly lower than both MMA compute and exponential unit (both 1024 cycles).', F4],
+  fa4Subset: ['we apply emulation to only a subset of the entries in each softmax row', F4],
+  fa4Skip: ['We also introduce conditional softmax rescaling that skips unnecessary rescaling operations.', F4],
+  fa4Cudnn: ['newer versions of cuDNN have incorporated many of the techniques described in this paper, yielding similar performance to FA4.', F4],
   vllm: ['Attention layer with FlashAttention.', 'kernels/vllm-v0.34.0-flash_attn.py'],
 };
 export const say = (k) => Q[k][0];
@@ -170,6 +198,7 @@ export const SOURCES = {
   flash: { label: 'Dao et al., FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (arXiv 2205.14135): the memory model, Algorithm 1, Figure 2', url: 'https://arxiv.org/abs/2205.14135' },
   online: { label: 'Milakov and Gimelshein (NVIDIA), Online normalizer calculation for softmax (arXiv 1805.02867): one pass for the maximum and the sum', url: 'https://arxiv.org/abs/1805.02867' },
   decoding: { label: 'Dao, Haziza, Massa, Sizov, Flash-Decoding for long-context inference (Stanford CRFM blog): why decoding needs another split', url: 'https://crfm.stanford.edu/2023/10/12/flashdecoding.html' },
+  flash4: { label: 'FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling (arXiv 2603.05451v1, read 23 Dec 2026): work per clock on Hopper and B200, the tile count, the B200 results', url: 'https://arxiv.org/abs/2603.05451' },
   hopper: S31.hopper,
   cuda: S31.cuda,
   vllm: { label: 'vLLM v0.34.0, vllm/v1/attention/backends/flash_attn.py: the FlashAttention backend', url: 'https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/attention/backends/flash_attn.py' },

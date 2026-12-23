@@ -38,6 +38,14 @@ for e in (1, e_tree, 0.5):
         print(f"tree at {e} of the ring's bandwidth: the ring beats the tree above {c / 1e6:.2f} MB")
 print(f"tree against two-level: equal at {(tree_n[0] - two_n[0]) * alpha / (two_n[1] - tree_n[1]) / 1e6:.2f} MB")
 
+# several rings side by side, one per network card of a node; a switch that adds; a plain single tree
+cards = 8
+print(f"one ring per card, {cards} cards: gradient {fmt(t(ring(n, cards * b_out), sizes['big']))}, one ring {fmt(t(ring_n, sizes['big']))}")
+print(f"one node, bytes part: GPUs add {factor(g) * sizes['big'] / 1e9:.2f} GB in {fmt(one[1] * sizes['big'])}, switch adds {sizes['big'] / 1e9:.2f} GB in {fmt(sizes['big'] / b_in)}")
+print(f"bus bandwidth 480 GB/s / {factor(g)} = {480 / factor(g):.0f} GB/s of tensor; a ring's most is {b_in / 1e9 / factor(g):.0f} GB/s")
+levels = 2 * math.log2(g)
+print(f"plain tree on {g} GPUs: {levels:.0f} x {fmt(sizes['big'] / b_in)} = {fmt(levels * (sizes['big'] / b_in + alpha))}, ring {fmt(t(one, sizes['big']))}")
+
 # seeded demo: 1000 sizes from 2^10 to 2^30 bytes, Park-Miller random numbers (the same as the page's)
 x, wins, total = 7, {"ring": 0, "tree": 0, "two-level": 0}, {"ring": 0.0, "tree": 0.0, "two-level": 0.0, "best": 0.0}
 for _ in range(1000):

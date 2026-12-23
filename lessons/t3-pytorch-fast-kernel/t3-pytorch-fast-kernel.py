@@ -37,3 +37,10 @@ print(f"random reads: {total / warps:.2f} pieces per warp on average ({warps:,} 
 size, block = 98432, 1024
 progs = -(-size // block)
 print(f"vector of {size:,} with blocks of {block:,}: {progs} programs, {progs * block - size} masked lanes")
+
+# 6. The same MLP with its three matrix multiplies at the dense BF16 peak, and the small work done three ways (floors, added one after another).
+mm = 2 * T * 4096 * inter / (1979e12 / 2)           # seconds for one multiply: 4,096 is Qwen3-8B's hidden size
+for name, passes in (('separate', 5), ('fused together', 3), ('inside the multiplies', 1)):
+    small = passes * T * inter * b / bw
+    print(f"{name}: {passes} passes, {small * 1e6:.1f} us; whole MLP {(3 * mm + small) * 1e6:.0f} us")
+print(f"one multiply {mm * 1e6:.0f} us; whole MLP {(3 * mm + 5 * T * inter * b / bw) / (3 * mm + T * inter * b / bw):.2f}x faster at best")

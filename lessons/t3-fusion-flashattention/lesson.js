@@ -1,7 +1,7 @@
 // Lesson 3.6: fusion and FlashAttention. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t3-fusion-flashattention.mjs fails if one is).
 import {
-  story, quiz, say, EXPR, FORMULA, CMD, SETUP, PAPER, ONLINE, TOY, INTER, H100, M, SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMs, fmtUs, times, f1, f4, mb, gb,
+  story, quiz, say, EXPR, FORMULA, CMD, SETUP, PAPER, FA4, ONLINE, TOY, INTER, H100, M, SOURCES, CHECKED, WORK, DEEPER, fmtInt, fmtMs, fmtUs, times, f1, f4, mb, gb,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -35,6 +35,7 @@ const steps = [
     body: [
       `<p>The FlashAttention paper describes how a GPU runs work: "${say('kernelTrip')}" So each operation, if it is its own kernel, starts and ends in HBM.</p>`,
       `<p>The paper adds why this matters: "${say('bottleneck')}" The reason is the gap between the two memories. The Hopper blog's table row reads "${say('smemTable')}" (A100, then two H100 columns): ${fmtInt(H100.smemKB)} KB per SM, tiny beside the card's ${fmtInt(H100.memGB)} GB of HBM. The CUDA guide says: "${say('smemOnChip')}"</p>`,
+      `<p>How big is the gap in speed? For shared memory, the FlashAttention-4 paper gives this figure: "${say('fa4Smem')}" (a clock is one tick of the chip). The clock implied by the dense peak is ${EXPR.clock} = ${s.sram.ghz.toFixed(2)} GHz: the same paper gives each SM, one of the chip's compute blocks, ${fmtInt(FA4.mmaHopper)} BF16 operations per clock. So one SM reads about ${fmtInt(Math.round(s.sram.perSmGB))} GB/s, and all ${fmtInt(H100.sms)} together about ${fmtInt(Math.round(s.sram.cardTB))} TB/s. That is about ${times(s.sram.overHbm, 0)} the HBM bandwidth (our arithmetic).</p>`,
       `<p>So the plan has two parts: do several steps while a tile of data sits on the chip, and never write a big middle result to HBM if the next step can use it right away.</p>`,
     ],
     callout: { kind: 'tip', text: 'Each kernel boundary is a write to HBM and a read back. Fewer boundaries, fewer trips.' },
@@ -152,6 +153,20 @@ const steps = [
     ], 'time follows bytes', 1),
   },
   {
+    short: 'Next chip', chapter: 'concept', title: 'On the next chip the bottleneck moves',
+    body: [
+      `<p>A kernel is tuned to one chip's balance. FlashAttention-3 was built for Hopper, the H100's generation. The B200 belongs to the next one, Blackwell. The FlashAttention-4 paper lists what one SM does per clock. Matrix multiply in BF16: ${fmtInt(FA4.mmaHopper)} operations on Hopper, ${fmtInt(FA4.mmaB200)} on B200. The unit for the softmax's exponentials: ${FA4.exp} on both.</p>`,
+      `<p>The paper's example tile: ${FA4.tile} queries, ${FA4.tile} keys, head size ${FA4.tile}. Its two multiplies need ${EXPR.tileFlops} FLOPs: ${fmtInt(s.next.mmaB200)} clocks on B200, ${fmtInt(s.next.mmaHopper)} on Hopper (our arithmetic). The exponentials need ${EXPR.tileExp} = ${fmtInt(s.next.exp)} clocks on both. A fast kernel overlaps the two (runs both at once). Our reading: on Hopper the softmax could hide behind a multiply twice as long. On B200 they are equal, so any gap in the overlap costs time.</p>`,
+      `<p>The paper's answers: compute some exponentials in software on the ordinary maths units, skip needless rescaling, use bigger tiles, and overlap more. Its authors measured up to ${FA4.util}% of peak (B200, BF16), and speeds up to ${times(FA4.overTriton)} a Triton kernel's (lesson 3.7) and ${times(FA4.overCudnn)} that of cuDNN ${FA4.cudnn}, NVIDIA's own kernel library. Newer cuDNN versions perform about the same, they add.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'When a new chip doubles one unit, count the work of every other unit again before you reuse the old kernel.' },
+    changes: [['~', `multiply: ${fmtInt(s.next.mmaHopper)} → ${fmtInt(s.next.mmaB200)} clocks`], ['+', `exponentials: still ${fmtInt(s.next.exp)}`]], metrics: chips('a new balance', 'every unit, per clock', 'the new bottleneck'),
+    scene: () => tableCard('One tile, clocks on one SM', [['work', 14, 'start'], ['Hopper', 290, 'end'], ['B200', 406, 'end']], [
+      ['matrix multiply', fmtInt(s.next.mmaHopper), fmtInt(s.next.mmaB200)],
+      ['exponentials', fmtInt(s.next.exp), fmtInt(s.next.exp)],
+    ], 'the softmax stops hiding', 1),
+  },
+  {
     short: 'Decoding', chapter: 'concept', title: 'Decoding is a different problem',
     body: [
       `<p>While a chat is generating, each step has one query token, so there is no big score matrix to avoid. The cost is reading the cached keys and values (lesson 3.2). The Flash-Decoding post says why prefill's kernel does not carry over: "${say('decodeLimit')}"</p>`,
@@ -189,7 +204,7 @@ export const lesson = {
   id: 't3-fusion-flashattention', number: '3.6', track: 'Track 3: One GPU', section: 'Lessons',
   title: 'Fusion and FlashAttention',
   summary: `How fusing steps and tiling attention cut the trips between HBM and the chip, shown with Qwen3-8B reading a ${fmtInt(s.N)}-token prompt on one H100 SXM, with two small checks that the answer does not change.`,
-  minutes: 15, // reading time: my estimate, the one number not computed
+  minutes: 16, // reading time: my estimate, the one number not computed
   level: 'Intermediate', nextLesson: '3.7 From PyTorch to a fast kernel', nextHref: '#/3.7/1',
   metrics: [{ key: 'a', label: 'What' }, { key: 'b', label: 'Check' }, { key: 'c', label: 'Gives' }],
   legend: [],
@@ -203,7 +218,7 @@ export const lesson = {
   extras: {
     atwork: (el) => workBox(el, WORK),
     deeper: (el) => deeperBox(el, DEEPER),
-    code: (el) => codeCell(el, new URL('./t3-fusion-flashattention.py', import.meta.url), 'Two seeded checks (online softmax and tiled attention against the plain versions) and the trip counts for Qwen3-8B. Change the prompt length or the head size and run it again.'),
+    code: (el) => codeCell(el, new URL('./t3-fusion-flashattention.py', import.meta.url), 'Two seeded checks (online softmax and tiled attention against the plain versions) and the trip counts for Qwen3-8B, then the clocks of one attention tile on Hopper and B200. Change the prompt length or the head size and run it again.'),
     quiz: (el) => quizBox(el, quiz()),
     sources: (el) => sourcesBox(el, SOURCES, CHECKED, 'lessons/t3-fusion-flashattention/math.js'),
   },

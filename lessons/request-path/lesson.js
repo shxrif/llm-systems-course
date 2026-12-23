@@ -2,6 +2,7 @@
 // (tests/check-request.mjs fails if one is).
 import { story, quiz, requestPlan, REQ, BLOCK, BUDGET, VERSION, ID_RANDOM, TRY, M, G, say, SOURCES, CHECKED, fmtInt, fmtMs, fmtMB } from './math.js';
 import { pill, labelScaleNow } from '../../js/iso.js';
+import { asCard } from '../../js/cards.js';
 import { WORK, DEEPER } from './math.js';
 import { workBox, deeperBox } from '../../js/extras.js';
 import { paint } from '../../js/player.js';
@@ -22,7 +23,7 @@ function textCard(title, lines, hero) {
   const W = 420, H = 44 + lines.length * 26 + 8;
   let inner = t2(14, 26, title, { size: 14, weight: 700 });
   lines.forEach(([txt, bold, cls], i) => { inner += t2(14, 56 + i * 26, txt, { size: 14, weight: bold ? 700 : 400, cls: cls || '' }); });
-  return place(W, H, inner, hero);
+  return asCard({ kind: 'text', title, lines, hero }, place(W, H, inner, hero));
 }
 // The three places a request visits; the one it is in now is filled.
 const BOXES = [['api', 'API server', 'HTTP, tokens'], ['core', 'engine core', 'scheduler, KV'], ['worker', 'worker (GPU)', 'model, sampler']];

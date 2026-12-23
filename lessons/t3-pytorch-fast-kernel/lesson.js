@@ -36,6 +36,7 @@ const steps = [
     body: [
       `<p>${CMD.compile} (or <code>torch.compile(model)</code>) wraps a function or a model. PyTorch's docs split the work in two. First, TorchDynamo: "${say('dynamo')}" Then TorchInductor, the default backend: "${say('inductor')}" and on NVIDIA GPUs "${say('tritonKey')}"</p>`,
       `<p>The Ultra-Scale Playbook says the same in one line: torch.compile "${say('usCompile')}" Triton is a language for writing GPU kernels in Python (next steps).</p>`,
+      `<p>The PyTorch quotes above are from ${VERSIONS.torch}. Newer versions can also use NVIDIA's own kernels for matrix multiplies. The ${VERSIONS.torchNew} release blog: "${say('nvgemm')}" CUTLASS is NVIDIA's kernel library, and CuTe DSL is its Python language (lesson 3.7a). This backend first came in ${VERSIONS.torchNvgemm}. Its kernels are "${say('nvgemmRival')}": PyTorch tries each kind and keeps the fastest (ATen is PyTorch's own library of operations). You turn it on yourself, with the setting <code>max_autotune_gemm_backends</code>, used in Inductor's <code>max_autotune</code> mode.</p>`,
       `<p>Compiling takes time. Hugging Face's docs warn: "${say('slowFirst')}" Later calls reuse the result. The PyTorch docstring says what is kept: "${say('cacheUse')}" Our reading: a service pays the compile once at start-up; a notebook pays it again after every restart.</p>`,
     ],
     callout: { kind: 'insight', text: 'torch.compile captures a graph, then writes Triton kernels for it.' },
@@ -78,6 +79,22 @@ const steps = [
     ], `${times(s.ratio)} fewer bytes`, 3),
   },
   {
+    short: 'In the matmul', chapter: 'concept', title: 'Fuse the small step into the matrix multiply',
+    body: [
+      `<p>Step four fused the two small operations with each other. A better partner is the matrix multiply beside them. The gate multiply must write its ${fmtMB(s.tensor)} result anyway. If SiLU runs inside that kernel, just before each value is stored, SiLU's own read and write disappear. Such work at the end of a multiply is called an <b>epilogue</b>.</p>`,
+      `<p>PyTorch's ${VERSIONS.torchNew} blog describes its earlier, unfused CUTLASS kernels: "${say('epiWithout')}" Now: "${say('epiTriton')}"</p>`,
+      `<p>Count the small work in one layer. Separate: ${s.epi.separate.passes} passes, ${fmtUs(s.epi.separate.smallS)}. Fused together: ${s.epi.together.passes} passes, ${fmtUs(s.epi.together.smallS)}. SiLU inside the gate multiply, the product inside the up multiply: ${s.epi.inside.passes} pass (up reads the SiLU result), ${fmtUs(s.epi.inside.smallS)}.</p>`,
+      `<p>The MLP's three multiplies are ${s.epi.gflops.toFixed(1)} GFLOPs each, ${fmtUs(s.epi.threeS, 0)} together at the dense peak. So the small work falls ${times(s.epi.smallCut, 0)}, but the whole MLP gets only ${times(s.epi.mlpCut)} faster. The part you did not touch limits the gain. (Floors by our model, without SiLU's few FLOPs.)</p>`,
+    ],
+    callout: { kind: 'insight', text: 'Small work next to a compute-bound multiply can be made almost free. The multiply itself still takes its time.' },
+    changes: [['-', `${s.epi.separate.passes} passes become ${s.epi.inside.passes}`]], metrics: chips('epilogue fusion', 'a fusing multiply', `MLP ${times(s.epi.mlpCut)} (floor)`),
+    scene: () => tableCard('One layer, one chunk (floors)', [['small work', 14, 'start'], ['passes', 210, 'end'], ['time', 300, 'end'], ['whole MLP', 406, 'end']], [
+      ['separate', String(s.epi.separate.passes), fmtUs(s.epi.separate.smallS), fmtUs(s.epi.separate.totalS, 0)],
+      ['fused together', String(s.epi.together.passes), fmtUs(s.epi.together.smallS), fmtUs(s.epi.together.totalS, 0)],
+      ['in the multiply', String(s.epi.inside.passes), fmtUs(s.epi.inside.smallS), fmtUs(s.epi.inside.totalS, 0)],
+    ], 'one extra pass left', 2),
+  },
+  {
     short: 'First kernel', chapter: 'concept', title: 'A first Triton kernel: vector add',
     body: [
       `<p>${CMD.jit} marks a Python function as a Triton kernel. The tutorial's first one adds two vectors. A Triton <b>program</b> is one running copy of the kernel; each copy handles one block of the data. The tutorial's launch comment (SPMD means many copies of one program, each on different data): "${say('spmd')}" The comment inside the kernel: "${say('program')}"</p>`,
@@ -98,7 +115,7 @@ const steps = [
     body: [
       `<p>The tutorial reports speed as gigabytes per second: ${code('gbps')} The three is the three passes over the data: read x, read y, write the sum. Our reading: adding is so cheap next to those trips that the kernel's time is the time to move the bytes.</p>`,
       `<p>That gives a floor for the tutorial's biggest benchmark size (${code('benchSizes')}, so the top size is ${fmtInt(VEC.benchTop)} FP32 values): ${fmtMB(s.vec.bytes, 0)} moved, which at the H100's ${EXPR.bw} cannot take less than ${fmtMs(s.vec.s)} (${FORMULA.traffic}, our arithmetic). Our reading: a Triton kernel and PyTorch's own add should both land near that floor.</p>`,
-      `<p>Our reading: this is why the first Triton kernel is not the goal. The goal is to remove trips that PyTorch makes between operations, as in the last two steps. A kernel that merely matches one operation gains nothing.</p>`,
+      `<p>Our reading: this is why the first Triton kernel is not the goal. The goal is to remove trips that PyTorch makes between operations, as in steps three, four and five. A kernel that merely matches one operation gains nothing.</p>`,
     ],
     callout: { kind: 'tip', text: 'For a bandwidth-bound kernel, divide bytes by bandwidth and compare that floor with your measurement.' },
     changes: [['+', 'a floor to compare against']], metrics: chips('vector add', `${fmtMB(s.vec.bytes, 0)} moved`, `${fmtMs(s.vec.s)} floor`),
@@ -195,21 +212,21 @@ export const lesson = {
   id: 't3-pytorch-fast-kernel', number: '3.7', track: 'Track 3: One GPU', section: 'Lessons',
   title: 'From PyTorch to a fast kernel',
   summary: `What torch.compile and a first Triton kernel buy, counted as trips to memory on Qwen3-8B's gated MLP, and why a warp's coalesced loads decide a kernel's speed.`,
-  minutes: 15, // reading time: my estimate, the one number not computed
+  minutes: 16, // reading time: my estimate, the one number not computed
   level: 'Intermediate', nextLesson: '3.7a Which kernel language? Triton, CuTe, ThunderKittens, TileLang, cuTile', nextHref: '#/3.7a/1',
   metrics: [{ key: 'a', label: 'What' }, { key: 'b', label: 'Costs' }, { key: 'c', label: 'Gives' }],
   legend: [],
   goals: [
     { text: 'Why fusing saves memory trips', step: 3 },
     { text: 'What torch.compile does', step: 2 },
-    { text: 'Read a first Triton kernel', step: 5 },
-    { text: 'Count the pieces one warp touches', step: 7 },
+    { text: 'Read a first Triton kernel', step: 6 },
+    { text: 'Count the pieces one warp touches', step: 8 },
   ],
   steps,
   extras: {
     atwork: (el) => workBox(el, WORK),
     deeper: (el) => deeperBox(el, DEEPER),
-    code: (el) => codeCell(el, new URL('./t3-pytorch-fast-kernel.py', import.meta.url), 'The Triton tutorial\'s softmax counts, our gated-MLP counts, the pieces one warp touches for strides, rows and columns, and the vector-add grid. Change the tokens, the width or the stride and run it again.'),
+    code: (el) => codeCell(el, new URL('./t3-pytorch-fast-kernel.py', import.meta.url), 'The Triton tutorial\'s softmax counts, our gated-MLP counts (with the small steps apart, together, and inside the multiplies), the pieces one warp touches for strides, rows and columns, and the vector-add grid. Change the tokens, the width or the stride and run it again.'),
     quiz: (el) => quizBox(el, quiz()),
     sources: (el) => sourcesBox(el, SOURCES, CHECKED, 'lessons/t3-pytorch-fast-kernel/math.js'),
   },

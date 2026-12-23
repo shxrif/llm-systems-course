@@ -15,6 +15,14 @@ attn = 12 * L * heads * hd * T                                        # PaLM: 12
 per_tok = 6 * mm + attn
 print(f"per token at {T:,} tokens of context: weights {6 * mm:,} + attention {attn:,} = {per_tok:,} FLOPs")
 print(f"attention costs as much as the weight matmuls at {round(6 * mm / (12 * L * heads * hd)):,} tokens of context")
+T2 = 2 * T                                                            # twice the length: only the attention part doubles
+per_tok2 = 6 * mm + 12 * L * heads * hd * T2
+print(f"at {T2:,} tokens of context: {per_tok2:,} FLOPs per token, {per_tok2 / per_tok - 1:.1%} more")
+
+# Mixtral 8x7B from its config.json: a token uses 2 of the 8 experts in each layer. 2 trillion training tokens is our assumption.
+def mixtral(experts): return 32 * (2 * 4096 * 4096 + 2 * 4096 * 1024 + experts * 3 * 4096 * 14336 + 4096 * 8 + 2 * 4096) + 2 * 32000 * 4096 + 4096
+stored, active = mixtral(8), mixtral(2)
+print(f"Mixtral 8x7B: {stored:,} parameters stored, {active:,} active; 6 x active x 2 trillion tokens = {6 * active * 2e12 / 1e21:.1f} thousand exaFLOPs, with the stored count {6 * stored * 2e12 / 1e21:.1f} ({stored / active:.2f}x)")
 
 peak = 1979 / 2 * 1e12                                                # H100 SXM BF16 dense: the page's sparse number halved
 tokens = 1e9

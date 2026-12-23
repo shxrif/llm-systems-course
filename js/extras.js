@@ -7,6 +7,25 @@ const COLAB = 'https://colab.research.google.com/github/shxrif/llm-systems-cours
 // Lessons that also ship a real PyTorch version of their code. Colab has PyTorch installed.
 const PYTORCH = { 'lessons/t0-tensors-pytorch/': 'real_pytorch', 'lessons/t2-train-tiny-gpt/': 'real_tiny_gpt' };
 
+// Copy text, or a promise of it (Safari only allows a copy that starts inside the click). Says whether it worked.
+export async function copyText(text) {
+  try {
+    const blob = Promise.resolve(text).then((t) => new Blob([t], { type: 'text/plain' }));
+    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+    return true;
+  } catch { // some browsers block the clipboard API but still allow the older copy command
+    try {
+      const box = document.createElement('textarea');
+      box.value = await text;
+      document.body.append(box);
+      box.select();
+      const ok = document.execCommand('copy');
+      box.remove();
+      return ok;
+    } catch { return false; }
+  }
+}
+
 // An editable Python cell that runs in the page. url: the lesson's .py file.
 export async function codeCell(el, url, lead) {
   const head = `<h2>Run it: the same maths in Python</h2>`;
@@ -26,19 +45,14 @@ export async function codeCell(el, url, lead) {
     <p class="lead">${esc(lead)}</p>
     <textarea class="codecell" id="py-src" spellcheck="false" rows="${src.split('\n').length}" aria-label="Python code, editable">${esc(src)}</textarea>
     <div class="code-bar"><button class="chip-btn" id="py-run">Run</button><button class="chip-btn" id="py-reset">Reset</button><button class="chip-btn" id="py-copy">Copy code</button><button class="chip-btn" id="py-save">Download .py</button><a class="chip-btn" id="py-colab" href="${COLAB}${esc(path.replace(/\.py$/, '.ipynb'))}" target="_blank" rel="noopener" title="Opens the lesson's original code">Open in Colab</a><span class="muted" id="py-status" aria-live="polite"></span></div>
-    <p class="code-hint">On your own computer: download it, then run <code>python3 ${esc(file)}</code>. It needs Python 3 and nothing else.${torch ? ` The same lesson in real PyTorch: <a href="${COLAB}${dir}${torch}.ipynb" target="_blank" rel="noopener">open ${torch}.py in Colab</a>.` : ''}</p>
-    <div class="code-out" id="py-out"></div>`;
+    <div class="code-out" id="py-out" aria-live="polite"></div>
+    <p class="code-hint">On your own computer: download it, then run <code>python3 ${esc(file)}</code>. It needs Python 3 and nothing else.${torch ? ` The same lesson in real PyTorch: <a href="${COLAB}${dir}${torch}.ipynb" target="_blank" rel="noopener">open ${torch}.py in Colab</a>.` : ''}</p>`;
   el.querySelector('#py-reset').onclick = () => { el.querySelector('#py-src').value = src; };
   // Copy and Download take what is in the box now, so the reader's own edits come along.
   el.querySelector('#py-copy').onclick = async () => {
     const box = el.querySelector('#py-src'), status = el.querySelector('#py-status');
-    try {
-      await navigator.clipboard.writeText(box.value);
-      status.textContent = 'Copied.';
-    } catch {
-      box.focus(); box.select(); // some browsers block the clipboard API but still allow the older copy command
-      status.textContent = document.execCommand('copy') ? 'Copied.' : 'The browser blocked copying. The code is selected: press Ctrl+C or Cmd+C.';
-    }
+    if (await copyText(box.value)) status.textContent = 'Copied.';
+    else { box.focus(); box.select(); status.textContent = 'The browser blocked copying. The code is selected: press Ctrl+C or Cmd+C.'; }
   };
   el.querySelector('#py-save').onclick = () => {
     const a = document.createElement('a');
@@ -54,7 +68,9 @@ export async function codeCell(el, url, lead) {
     runBtn.disabled = true;
     try {
       const out = await runPython(el.querySelector('#py-src').value, (m) => { status.textContent = m; });
-      el.querySelector('#py-out').textContent = out;
+      const box = el.querySelector('#py-out');
+      box.textContent = out;
+      box.scrollIntoView({ block: 'nearest' });
       status.textContent = '';
     } catch (e) {
       status.textContent = `Couldn't start Python here: ${e.message}. Press Run to try again.`;

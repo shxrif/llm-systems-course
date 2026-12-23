@@ -22,7 +22,7 @@ const steps = [
     short: 'The 503', chapter: 'problem', title: 'The cloud call fails. What can the app still do?',
     body: [
       `<p>The course's service is Qwen3-8B on one H100 with vLLM ${VERSION}. By our floor model (lesson 5.12) one token takes ${fmtMs(s.plain)}, so a reply of ${SIM.reply} tokens takes ${fmtInt(s.cloudGpu)} ms on the GPU. Add a ${SIM.rttMs} ms round trip over the network (our choice) and the user waits about ${fmtInt(s.cloud)} ms.</p>`,
-      `<p>Sometimes the call fails. The server answers with status 503 (service unavailable), or the phone has no signal. The last line of defence is a small model that already sits on the user's device: it answers worse and slower, but it answers. The device's reply time in the table below is a placeholder; the simulation step says why.</p>`,
+      `<p>Sometimes the call fails. The server answers with status 503 (service unavailable), or the phone has no signal. The last line of defence is a small model that already sits on the user's device: it answers worse and slower, but it answers. The device's reply time in the table above is a placeholder; the simulation step says why.</p>`,
       `<p>Three questions for this lesson. How does a model run inside a web page or on a phone? What limits it there (download, storage, memory, speed)? What does the app give up when it falls back? Everything below is a file size from a model hub, a statement from a vendor's page, or our arithmetic. We ran nothing in a browser or on a phone.</p>`,
     ],
     callout: { kind: 'insight', text: 'A fallback is a smaller model on the user\'s device, used only when the main path fails.' },

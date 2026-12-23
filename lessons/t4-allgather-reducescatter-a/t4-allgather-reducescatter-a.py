@@ -11,6 +11,9 @@ print(f"each GPU sends {f * size / 1e9:.2f} GB in AllGather, ReduceScatter and A
 print(f"at {link / 1e9:.0f} GB/s: {f * size / link * 1000:.1f} ms each, AllReduce {2 * f * size / link * 1000:.1f} ms")
 for k in (2, 4, 8, 16, 64, 1024):
     print(f"N={k}: {factor(k):.3f}x, {k - 1} steps")
+# The slow all-reduce: all-gather every GPU's full tensor, then add. The gathered array is k tensors long.
+for k in (2, 5, 8):
+    print(f"gather then add, N={k}: sends {factor(k) * k * size / 1e9:.2f} GB, holds {k * size / 1e9:.2f} GB; ring all-reduce sends {2 * factor(k) * size / 1e9:.2f} GB")
 
 # The three collectives on 4 GPUs, 2 numbers per chunk, Park-Miller random numbers (the same as the page's).
 g_n, chunk, x = 4, 2, 7
@@ -55,6 +58,8 @@ for s in range(g_n - 1):
 rs_final = [piece(rs[g], g) for g in range(g_n)]
 rs_want = [[sum(r[g * chunk + j] for r in rs_in) for j in range(chunk)] for g in range(g_n)]
 print(f"ReduceScatter: GPU {g_n - 1} starts with {rs_in[g_n - 1]} and ends with {rs_final[g_n - 1]}: {rs_final == rs_want}")
+slow = [sum(col) for col in zip(*rs_in)]      # every GPU holds all the arrays, then adds them
+print(f"gather then add: each GPU holds {g_n * length} numbers and gets {slow}: {slow == [v for r in rs_final for v in r]}")
 
 # AllToAll: GPU g sends its chunk j to GPU j and keeps chunk g.
 aa_in = [draw(length) for _ in range(g_n)]

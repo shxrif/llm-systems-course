@@ -1,15 +1,16 @@
 // Lesson 4.3: AllGather, ReduceScatter, all-to-all. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t4-allgather-reducescatter-a.mjs fails if one is).
 import {
-  story, quiz, say, EXPR, FORMULA, DEMO, N, LINK_GBPS, NS, SOURCES, CHECKED, WORK, DEEPER,
+  story, quiz, say, EXPR, FORMULA, DEMO, CODE, N, LINK_GBPS, NS, SOURCES, CHECKED, WORK, DEEPER,
   fmtInt, fmtGB, fmtMs, times, f3, vec,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
 
-const s = story(), d = s.d;
+const s = story(), d = s.d, w = s.slow;
 const metric = (v, sub) => ({ v, tone: '', sub });
 const raw = (x) => `<code>${String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code>`;
+const pre = (x) => `<pre><code>${String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
 const chips = (where, cost, result) => ({ where: metric(where, 'where it happens'), cost: metric(cost, 'what it costs'), result: metric(result, 'what you get') });
 const gpus = Array.from({ length: DEMO.n }, (_, g) => g);
 const NM1 = FORMULA.nm1;
@@ -105,6 +106,22 @@ const steps = [
     ], 'half of an all-reduce'),
   },
   {
+    short: 'The slow way', chapter: 'concept', title: 'Gather everything, then add: right answer, wrong price',
+    body: [
+      `<p>A tempting way to write an all-reduce: all-gather every GPU's <b>full</b> tensor (say, the gradient of lesson 4.2), then add the copies on each GPU. The sum is right, but the gathered array is now ${FORMULA.slowArray} long, so each GPU sends ${FORMULA.slow}: ${EXPR.slow}. The ring all-reduce sends ${fmtGB(s.arBytes)}. That is ${times(w.ratio, 0)} the bytes at ${N} GPUs, and ${FORMULA.slowRatio} times in general (our arithmetic).</p>`,
+      `<p>Memory is worse. Each GPU needs a buffer for all ${N} copies before it adds: ${EXPR.slowHold}, on top of its own tensor. NVIDIA lists ${fmtInt(w.card)} GB for an H100. The ring adds into the tensor it already has, one ${fmtGB(w.chunk)} chunk at a time.</p>`,
+      `<p>Two GPUs hide the mistake: both ways send ${fmtGB(w.two.sends)}, and two copies fit. Each added GPU adds one tensor to the buffer. At ${w.over} GPUs the buffer alone is ${fmtGB(w.overHolds)}, over the card. The fix is one call:</p>`,
+      pre(CODE.fix),
+      `<p>When you need the pieces, not the sum, the all-gather is right, and this memory is its price.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'If memory use jumps as you add GPUs, look for an all-gather followed by a sum.' },
+    changes: [['-', `a ${fmtGB(w.holds)} buffer per GPU`], ['+', `${fmtGB(s.arBytes)} sent with an all-reduce`]], metrics: chips('every GPU', `${fmtGB(w.sends)} sent`, `${times(w.ratio, 0)} the ring's bytes`),
+    scene: () => tableCard(`One sum on ${N} GPUs, two ways`, [['way', 14, 'start'], ['sent per GPU', 290, 'end'], ['room to add', 406, 'end']], [
+      ['gather, then add', fmtGB(w.sends), fmtGB(w.holds)],
+      ['ring all-reduce', fmtGB(s.arBytes), fmtGB(s.S)],
+    ], 'same sum, two prices', 0),
+  },
+  {
     short: 'All-to-all bytes', chapter: 'concept', title: 'All-to-all: the same bytes, a different pattern',
     body: [
       `<p>In an all-to-all each GPU keeps one chunk of its buffer and sends the other ${NM1}, one to each other GPU. That is ${NM1} chunks of S ÷ N: the same ${FORMULA.one}, ${fmtGB(s.oneBytes)} for our example. The code counts ${d.aa.sent[0]} numbers sent per GPU of ${d.len}, as in the other two.</p>`,
@@ -166,7 +183,7 @@ export const lesson = {
   id: 't4-allgather-reducescatter-a', number: '4.3', track: 'Track 4: Many GPUs', section: 'Lessons',
   title: 'AllGather, ReduceScatter, all-to-all',
   summary: 'What each of three collectives leaves on each GPU and how many bytes it moves, with the Qwen3-8B weights on one node as the example and a small run on four GPUs.',
-  minutes: 12, // reading time: my estimate, the one number not computed
+  minutes: 13, // reading time: my estimate, the one number not computed
   level: 'Intermediate', nextLesson: '4.4 Latency or bandwidth?', nextHref: '#/4.4/1',
   metrics: [{ key: 'where', label: 'Where' }, { key: 'cost', label: 'Costs' }, { key: 'result', label: 'Gives' }],
   legend: [],
@@ -174,7 +191,7 @@ export const lesson = {
     { text: 'What each collective leaves on each GPU', step: 4 },
     { text: 'Pieces held before and after', step: 5 },
     { text: 'Bytes each GPU sends', step: 7 },
-    { text: 'Best time and the scale limit', step: 9 },
+    { text: 'Best time and the scale limit', step: 10 },
   ],
   steps,
   extras: {

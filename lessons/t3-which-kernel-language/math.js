@@ -14,12 +14,12 @@ export const SMS = 132;                                    // H100 SXM5 streamin
 export const VERSIONS = { triton: 'v3.9.0', cutlass: 'v4.9.0dev', tilelang: 'v0.1.16', helion: 'v1.6.1', cutile: 'v1.8.1', vllm: 'v0.34.0' };
 export const LINES = { before: 1000, afterLo: 100, afterHi: 200 };   // Together AI's claim about ThunderKittens (a vendor number)
 
-// ---- Triton's matmul tutorial tiles (its autotune list) and two what-ifs of ours: the output tile BM x BN of one program ----------
+// ---- Triton's matmul tutorial tiles (all four are in its autotune list): the output tile BM x BN of one program ----------
 export const TILES = [
   { bm: 128, bn: 256, from: 'tutorial' },
   { bm: 128, bn: 128, from: 'tutorial' },
-  { bm: 128, bn: 64, from: 'ours' },
-  { bm: 128, bn: 32, from: 'ours' },
+  { bm: 128, bn: 64, from: 'tutorial' },
+  { bm: 128, bn: 32, from: 'tutorial' },
 ];
 export const PREFILL = 2048;                               // tokens in one prefill step of our example
 const cdiv = (a, b) => Math.ceil(a / b);
@@ -102,6 +102,7 @@ export const Q = {
   mmProgram: ['each program instance computes a :code:`[BLOCK_SIZE_M, BLOCK_SIZE_N]`', MM],
   mmCfgA: ["triton.Config({'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 256, 'BLOCK_SIZE_K': 64, 'GROUP_SIZE_M': 8}, num_stages=3,", MM],
   mmCfgB: ["triton.Config({'BLOCK_SIZE_M': 128, 'BLOCK_SIZE_N': 128, 'BLOCK_SIZE_K': 32, 'GROUP_SIZE_M': 8}, num_stages=4,", MM],
+  mmStride: ['X + i*stride_xi + j*stride_xj', MM],
   gluonLow: ['Gluon is a GPU programming language based on the same compiler stack as Triton. But unlike Triton, Gluon is a lower-level language that gives the user more control and responsibility when implementing kernels.', GL],
   gluonDefers: ['It defers to the compiler to manage tile layouts, memory allocation, data movement, and asynchronity.', GL],
   gluonBeaten: ['it can be beaten by hand-tuned low-level code. When this happens, there is little the user can do to significantly improve performance since all the details are hidden.', GL],
@@ -141,6 +142,7 @@ export const Q = {
   helGluon: ['| **Gluon** (`gluon`) | Experimental |', HL],
   ctWhat: ['cuTile Python is a programming language for NVIDIA GPUs.', CT],
   ctLoad: ['a_tile = ct.load(a, index=(block_id,), shape=(TILE_SIZE,))', CT],
+  ctDriver: ['requires NVIDIA Driver r580 or later to run.', CT],
   ctHopper: ['only supports Blackwell GPU and Ampere/Ada GPU. Hopper GPU will be supported in the coming versions.', CT],
 };
 export const say = (k) => Q[k][0];

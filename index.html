@@ -4,11 +4,26 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>LLM Systems, Step by Step</title>
-  <meta name="description" content="A free course on how large language models are trained and served, from a complete beginner start: 244 step-by-step lessons, every number computed and every fact sourced." />
+  <meta name="description" content="A free course on how large language models are trained and run, from a complete beginner start: 246 step-by-step lessons, every number computed and every fact sourced." />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="Every lesson as plain text" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <!-- files every lesson needs, fetched together instead of one after another -->
+  <link rel="modulepreload" href="js/shell.js" />
+  <link rel="modulepreload" href="js/registry.js" />
+  <link rel="modulepreload" href="js/course.js" />
+  <link rel="modulepreload" href="js/iso.js" />
+  <link rel="modulepreload" href="js/player.js" />
+  <link rel="modulepreload" href="js/cards.js" />
+  <link rel="modulepreload" href="js/extras.js" />
+  <link rel="modulepreload" href="js/pyrun.js" />
+  <link rel="modulepreload" href="js/builds.js" />
+  <link rel="modulepreload" href="lessons/prefix/lesson.js" />
+  <link rel="modulepreload" href="lessons/paged-attention/lesson.js" />
+  <link rel="modulepreload" href="lessons/kv-cache/lesson.js" />
   <script>
     // apply a saved theme before first paint so the page never flashes
     try { const t = localStorage.getItem('fc:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -16,49 +31,52 @@
   </script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#/0.0/1"><span class="brand-mark" aria-hidden="true"></span>LLM Systems, <b>Step by Step</b><span class="wip">working title</span></a>
-    <a class="chip-btn" href="builds.html">Build it yourself</a>
-    <nav class="crumbs" id="crumbs"></nav>
-    <button class="icon-btn" id="theme-btn" aria-label="Switch light or dark theme" title="Light / dark"></button>
-  </header>
+  <header class="topbar" id="topbar"><div class="bar-in"><a class="brand" href="./">LLM Systems, Step by Step</a></div></header>
+  <noscript><p class="page">This page needs JavaScript to draw its pictures and run its code. Every lesson is also a plain text file, with its code, answers and sources: <a href="llms.txt">the list of all lessons</a>. Lesson 5.8, for example, is <a href="text/5.8.md">text/5.8.md</a>.</p></noscript>
 
-  <div class="layout">
-    <aside class="tree" id="tree" aria-label="Course"></aside>
+  <p class="page slow" id="slow" hidden>This page is slow to load. <a href="">Load it again</a></p>
+  <!-- the start page (js/start.js) -->
+  <main class="page start" id="start" hidden></main>
 
-    <main class="lesson" id="lesson">
-      <section class="lesson-head" id="lesson-head"></section>
-      <section class="stage-card">
-        <div class="metrics" id="metrics" aria-live="polite"></div>
-        <div class="stage-wrap">
-          <svg class="stage" id="stage" viewBox="0 0 900 560" role="img" aria-label="Animated diagram for the current step"></svg>
-          <div class="stage-tools">
-            <button class="chip-btn" id="replay-btn" title="Replay the animation (R)">Replay</button>
-          </div>
-        </div>
-        <div class="legend" id="legend"></div>
-      </section>
-      <section class="stepper-card">
-        <div class="stepper-head"><span>In this lesson</span><span id="step-count"></span></div>
-        <ol class="stepper" id="stepper"></ol>
-      </section>
+  <!-- one lesson, one step at a time (js/player.js) -->
+  <nav class="blocks" id="blocks" aria-label="Steps in this lesson" hidden></nav>
+  <main class="page lesson" id="lesson" hidden>
+    <header class="lesson-head" id="lesson-head"></header>
 
-      <section class="extra" id="tryit"></section>
-      <section class="extra" id="atwork"></section>
-      <section class="extra" id="builds"></section>
-      <section class="extra" id="deeper"></section>
-      <section class="extra" id="code"></section>
-      <section class="extra" id="quiz"></section>
-      <section class="extra" id="sources"></section>
-    </main>
+    <div class="picture">
+      <svg class="stage" id="stage" viewBox="0 0 900 560" role="img" aria-label="Picture for the current step"></svg>
+      <button type="button" class="btn small" id="replay-btn" title="Play the movement again (R)" hidden>Replay</button>
+      <div class="legend" id="legend" hidden></div>
+    </div>
+    <aside class="notes" id="notes" aria-label="Notes for this step"></aside>
+    <h2 class="step-title" id="step-title"></h2>
+    <div class="step" id="step"></div>
 
-    <aside class="side" id="side">
-      <div class="sr-only" id="sr-step" aria-live="polite"></div>
-      <div class="step-card" id="step-card"></div>
-      <div class="goals-card" id="goals"></div>
-    </aside>
-  </div>
+    <!-- the same for every step of a lesson; closed until the reader opens them -->
+    <section class="folds" aria-label="More in this lesson">
+      <details class="fold"><summary><b>Try it</b><span id="tryit-hint">Change the numbers and watch what happens</span></summary><div class="extra" id="tryit"></div></details>
+      <details class="fold"><summary><b>Run it</b><span>The same maths in Python: change it here, copy it, or open it in Colab</span></summary><div class="extra" id="code"></div></details>
+      <details class="fold"><summary><b>Check yourself</b><span>Questions, with the answers hidden</span></summary><div class="extra" id="quiz"></div></details>
+      <details class="fold"><summary><b>Use it at work</b><span>What to do with this, and how to check it</span></summary><div class="extra" id="atwork"></div></details>
+      <details class="fold"><summary><b>Build it yourself</b><span>The real models, rebuilt from scratch</span></summary><div class="extra" id="builds"></div></details>
+      <details class="fold"><summary><b>Go deeper</b><span>The papers and docs behind this lesson</span></summary><div class="extra" id="deeper"></div></details>
+      <details class="fold"><summary><b>Sources</b><span>Where every number comes from</span></summary><div class="extra" id="sources"></div></details>
+      <p class="take"><button type="button" class="chip-btn" id="copy-lesson">Copy this lesson</button><a class="chip-btn" id="lesson-text">Open as plain text</a><span id="copy-said" aria-live="polite">Every step, the code, the answers and the sources, for your notes or an AI assistant.</span></p>
+    </section>
+    <div class="sr-only" id="sr-step" aria-live="polite"></div>
+  </main>
+  <footer class="dock" id="dock" hidden>
+    <div class="dock-in">
+      <button type="button" class="btn" id="back-btn">← Back</button>
+      <button type="button" class="btn primary" id="next-btn"></button>
+      <button type="button" class="btn quiet" id="code-btn">Run the code</button>
+    </div>
+  </footer>
 
+  <script>
+    // if nothing has appeared after eight seconds, say so instead of showing an empty page
+    setTimeout(() => { document.getElementById('slow').hidden = false; }, 8000);
+  </script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

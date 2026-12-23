@@ -1,5 +1,7 @@
 // The course outline from ~/frontier-lab-study/FRESH-COURSE-PLAN.md: every track in prerequisite order. Track 5 keeps its
 // hand-written short titles; the other tracks are generated from the plan's tables. Only built lessons get a link.
+import { esc } from './iso.js';
+
 export const TRACK5 = {
   title: 'Track 5 · Inference engineering',
   sections: [
@@ -31,15 +33,21 @@ export const TRACKS = [
 {"title": "Track 11 · Beyond text", "sections": [{"title": "Lessons", "lessons": [["11.1", "How an image becomes tokens"], ["11.2", "Diffusion and flow"], ["11.3", "Audio as tokens"], ["11.4", "Serving vision-language models"], ["11.5", "Scaling beyond text"]]}]}
 ];
 
-// built: the lessons that exist; current: the one on screen. Each track folds; the track of the current lesson is open.
+// "Track 5 · Inference engineering" -> ['5', 'Inference engineering']
+export const trackName = (t) => t.title.replace(/^Track /, '').split(' · ');
+
+// The lessons of one track, under their section titles when it has sections. built: the lessons that exist.
+export function lessonList(track, built, current) {
+  return track.sections.map((s) => (track.sections.length > 1 ? `<h4>${esc(s.title)}</h4>` : '') + `<ol class="lessons">${s.lessons.map(([n, title]) => {
+    const words = `<span class="n">${n}</span><span>${esc(title)}</span>`;
+    return `<li>${built.includes(n) ? `<a href="./#/${n}/1"${n === current ? ' aria-current="page"' : ''}>${words}</a>` : `<span class="planned" title="Planned">${words}</span>`}</li>`;
+  }).join('')}</ol>`).join('');
+}
+
+// The lesson menu: every track folds, and the track of the lesson on screen is open.
 export function renderTree(el, built, current) {
-  const total = TRACKS.reduce((a, t) => a + t.sections.reduce((b, s) => b + s.lessons.length, 0), 0);
-  el.innerHTML = `<p class="planned-note">${built.length} of ${total} lessons built.</p>` + TRACKS.map((t) => {
-    const nums = t.sections.flatMap((s) => s.lessons.map(([n]) => n));
-    const done = nums.filter((n) => built.includes(n)).length, open = nums.includes(current);
-    return `<details${open ? ' open' : ''}><summary><h2><span>${t.title}</span><span>${done}/${nums.length}</span></h2></summary>` + t.sections.map((s) =>
-      `<h3>${s.title}</h3><ol>${s.lessons.map(([n, title]) => built.includes(n)
-        ? `<li class="built${n === current ? ' live' : ''}"><a href="#/${n}/1"${n === current ? ' aria-current="page"' : ''}><span class="n">${n}</span>${title}</a></li>`
-        : `<li title="Planned"><span class="n">${n}</span>${title}</li>`).join('')}</ol>`).join('') + '</details>';
+  el.innerHTML = TRACKS.map((t) => {
+    const [num, name] = trackName(t), open = t.sections.some((s) => s.lessons.some(([n]) => n === current));
+    return `<details${open ? ' open' : ''}><summary><span class="n">${num}</span><span>${esc(name)}</span></summary>${lessonList(t, built, current)}</details>`;
   }).join('');
 }

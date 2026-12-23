@@ -5,6 +5,7 @@ import {
   THINK, STREAM, PREFIX, SWEEP, WATCH, LOOP, BUSY, HELD, METRICS, TRY, RUN_DATE, VLLM_VERSION, VLLM_PORT, LOG_DETAIL, FIT_MARGIN, SOURCES, CHECKED, kvMiB, fmtInt, fmtMiB, fmtMs, f1, pct, pctAuto,
 } from './math.js';
 import { pill, labelScaleNow } from '../../js/iso.js';
+import { asCard } from '../../js/cards.js';
 import { WORK, DEEPER } from './math.js';
 import { workBox, deeperBox } from '../../js/extras.js';
 import { paint } from '../../js/player.js';
@@ -39,14 +40,14 @@ function barsCard(title, items, hero, x1 = 330) {
     inner += t2(14, y + 18, x.label, { size: 14 });
     inner += `<rect class="bar" x="${x0}" y="${y + 4}" width="${w.toFixed(1)}" height="18" rx="3" fill="${x.color}"/>` + t2(x0 + w + 8, y + 18, x.text, { size: 14, weight: 700 });
   });
-  return place(W, H, inner, hero);
+  return asCard({ kind: 'bars', title, items, hero }, place(W, H, inner, hero));
 }
 function tableCard(title, cols, rows, hero) {
   const W = 420, H = 44 + (rows.length + 1) * 26 + 6;
   let inner = t2(14, 26, title, { size: 14, weight: 700 });
   cols.forEach(([label, x, anchor]) => { inner += t2(x, 56, label, { size: 14, weight: 700, anchor, cls: 'muted' }); });
   rows.forEach((r, i) => r.forEach((v, j) => { inner += t2(cols[j][1], 82 + i * 26, v, { size: 14, anchor: cols[j][2], weight: j === 0 ? 700 : 400 }); }));
-  return place(W, H, inner, hero);
+  return asCard({ kind: 'table', title, cols, rows, hero }, place(W, H, inner, hero));
 }
 // The streamed answer: one tick per piece of text, on a line from sending to [DONE].
 function streamCard(hero) {

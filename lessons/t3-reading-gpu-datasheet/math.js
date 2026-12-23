@@ -22,6 +22,29 @@ export const H100 = {
 // The Hopper blog's preliminary table (marked "subject to change"), in the same units.
 export const BLOG = { bf16Dense: 1000, fp64: 30, bwGBs: 3000 };
 
+// ---- four NVIDIA cards, from their own pages (step "Four cards"). The A100 page prints dense and sparse side by side; H100 and H200 print
+// the sparse figure; the B200 is printed per box of eight GPUs, so per-GPU values are our division. ----------------------------------------
+export const BOX = { gpus: 8, memGB: 1440, bwTBs: 64, bf16SparsePF: 36, fp4SparsePF: 144, fp4DensePF: 72 };
+export const PER_PETA = 1000;   // teraFLOPS in a petaFLOPS
+export const CARDS = [
+  { key: 'a100', name: 'A100', memGB: 80, bwTBs: 2.039, bf16s: 624, bf16DensePage: 312 },
+  { key: 'h100', name: 'H100', memGB: H100.memGB, bwTBs: H100.bwTBs, bf16s: H100.bf16s },
+  { key: 'h200', name: 'H200', memGB: 141, bwTBs: 4.8, bf16s: 1979 },
+  { key: 'b200', name: 'B200', memGB: BOX.memGB / BOX.gpus, bwTBs: BOX.bwTBs / BOX.gpus, bf16s: (BOX.bf16SparsePF * PER_PETA) / BOX.gpus },
+];
+export function fourCards() {
+  const rows = CARDS.map((c) => {
+    const dense = c.bf16s / H100.sparsityFactor;
+    return { ...c, dense, ratio: (dense * 1e12) / (c.bwTBs * 1e12), readS: M.weightBytes / (c.bwTBs * 1e12) };
+  });
+  const by = Object.fromEntries(rows.map((r) => [r.key, r])), over = (k, f) => by[k][f] / by.h100[f];
+  return {
+    rows, by,
+    h200: { bw: over('h200', 'bwTBs'), mem: over('h200', 'memGB') },
+    b200: { bw: over('b200', 'bwTBs'), maths: over('b200', 'dense'), fp4PF: BOX.fp4DensePF / BOX.gpus },
+  };
+}
+
 // ---- 2:4 sparsity toy: 16 whole numbers from Park-Miller; keep the two largest in size of every four, zero the rest -------------------
 export const RNG = { mul: 48271, mod: 2147483647 };   // Park-Miller, the same in the Python cell
 export const TOY = { n: 16, group: 4, keep: 2, seed: 7, spread: 19, shift: 9, pattern: '2:4' };
@@ -63,6 +86,7 @@ export function story() {
     blogOff: (BLOG.bf16Dense - denseBf16) / denseBf16,
     bwPage: Math.round(H100.bwTBs * 1000),
     toy: toy(),
+    cards: fourCards(),
   };
 }
 
@@ -83,12 +107,14 @@ export const EXPR = {
   dense: `${fmtInt(H100.bf16s)} ÷ ${H100.sparsityFactor} = ${(H100.bf16s / H100.sparsityFactor).toFixed(1)} teraFLOPS`,
   ridge: `${(H100.bf16s / H100.sparsityFactor).toFixed(1)} teraFLOPS ÷ ${H100.bwTBs} TB/s`,
   readW: `${fmtInt(M.weightBytes)} bytes ÷ ${H100.bwTBs} TB/s`,
+  boxBf16: `${BOX.bf16SparsePF} petaFLOPS ÷ ${BOX.gpus} ÷ ${H100.sparsityFactor}`,
   readAll: `${H100.memGB} GB ÷ ${H100.bwTBs} TB/s`,
 };
 
 // ---- quotes: [text, file under sources/] ----
 const D = 't3-reading-gpu-datasheet/';
 const PAGE = D + 'nvidia-h100-page.txt', HOP = D + 'nvidia-hopper-in-depth.txt', CUDA = D + 'cuda-best-practices.txt', SP = D + 'arxiv-2104.08378.txt';
+const H2 = D + 'nvidia-h200-page.txt', HGX = D + 'nvidia-hgx-page.txt', DGX = D + 'nvidia-dgx-b200-page.txt', A1 = 't3-mfu/a100.txt';
 export const Q = {
   bf16Row: ['BFLOAT16 Tensor Core* 1,979 teraFLOPS 1,671 teraFLOPS', PAGE],
   fp16Row: ['FP16 Tensor Core* 1,979 teraFLOPS 1,671 teraFLOPS', PAGE],
@@ -125,6 +151,14 @@ export const Q = {
   hundreds: ['there is a latency of hundreds of clock cycles to read data from global memory', CUDA],
   twoFour: ['every group of consecutive four values contains at least two zeros.', SP],
   twoX: ['Sparse Tensor Cores double math throughput for matrix-multiply operations when the first argument is a compressed 2:4 sparse matrix.', SP],
+  a100Bf16: ['312 TFLOPS | 624 TFLOPS*', A1],
+  a100Bw: ['GPU Memory Bandwidth 1,935 GB/s 2,039 GB/s', A1],
+  h200Prelim: ['Preliminary specifications. May be subject to change.', H2],
+  h200Bf16: ['BFLOAT16 Tensor Core² 1,979 TFLOPS 1,671 TFLOPS', H2],
+  h200Mem: ['GPU Memory 141GB 141GB GPU Memory Bandwidth 4.8TB/s 4.8TB/s', H2],
+  dgxMem: ['1,440 GB total, 64 TB/s HBM3e bandwidth', DGX],
+  hgxHalf: ['Specification in Sparse. Dense is ½ sparse spec shown.', HGX],
+  hgxBf16: ['FP16/BF16 Tensor Core2 36 PFLOPS 36 PFLOPS', HGX],
   retrain: ['an empirically-verified workflow that re-trains pruned weights to eliminate accuracy loss in many standard networks.', SP],
 };
 export const say = (k) => Q[k][0];
@@ -134,6 +168,10 @@ export const SOURCES = {
   hopper: { label: 'NVIDIA, NVIDIA Hopper Architecture In-Depth: SM, memory and L2 numbers, and the preliminary table', url: 'https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/' },
   sparse: { label: 'Mishra et al., Accelerating Sparse Deep Neural Networks (arXiv 2104.08378): the 2:4 pattern and Sparse Tensor Cores', url: 'https://arxiv.org/abs/2104.08378' },
   cuda: { label: 'NVIDIA, CUDA C++ Best Practices Guide (release 13.5): memory spaces, shared memory, L2 cache', url: 'https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html' },
+  a100: { label: 'NVIDIA A100 page: the Specifications table (A100 80GB SXM column), saved 1 Dec 2026', url: 'https://www.nvidia.com/en-us/data-center/a100/' },
+  h200: { label: 'NVIDIA H200 page: the Specifications table (H200 SXM column, marked preliminary), saved 23 Dec 2026', url: 'https://www.nvidia.com/en-us/data-center/h200/' },
+  dgxB200: { label: 'NVIDIA DGX B200 page: memory and bandwidth of the box of eight GPUs, saved 23 Dec 2026', url: 'https://www.nvidia.com/en-us/data-center/dgx-b200/' },
+  hgx: { label: 'NVIDIA HGX page: BF16 and FP4 rates of HGX B200, eight GPUs, saved 23 Dec 2026', url: 'https://www.nvidia.com/en-us/data-center/hgx/' },
   qwen3Config: SC.qwen3Config,
 };
 

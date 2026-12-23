@@ -30,12 +30,13 @@ export function demo({ seed, t, h, o, tp }) {
   const rowParts = Array.from({ length: tp }, (_, i) => matmul(cols(X, i * hc, (i + 1) * hc), A.slice(i * hc, (i + 1) * hc)));
   const rowSum = rowParts.reduce((a, b) => add(a, b));
   const rowAct = rowParts.map(relu).reduce((a, b) => add(a, b));
-  let wrong = 0, colWrong = 0;
+  let wrong = 0, colWrong = 0, alone = 0;
+  rowParts[0].forEach((r, i) => r.forEach((v, j) => { if (v !== Y[i][j]) alone++; }));   // one GPU's partial, never summed: places that are not Y
   colAct.forEach((r, i) => r.forEach((v, j) => { if (v !== act[i][j]) colWrong++; }));
   rowAct.forEach((r, i) => r.forEach((v, j) => { if (v !== act[i][j]) wrong++; }));
   return {
     X, A, Y, act, colParts, colSame: same(hcat(colParts), Y), colActSame: same(colAct, act),
-    rowParts, rowSame: same(rowSum, Y), rowAct, wrong, colWrong, cells: t * o,
+    rowParts, rowSame: same(rowSum, Y), rowAct, wrong, colWrong, alone, cells: t * o,
     colOut: t * oc, gatherGets: t * o - t * oc, rowPartial: t * o, rowSends: (2 * (tp - 1) * t * o) / tp,
   };
 }
@@ -146,5 +147,7 @@ export function quiz() {
       a: `${EXPR.reduce} (${FORMULA.reduce}; our arithmetic).` },
     { q: 'Why is a column layer followed by a row layer a good pair?',
       a: `The column layer leaves its output split by width, and the row layer wants its input split by width, so nothing is sent between them. Only the row layer's all-reduce remains: ${fmtMB(s.reduce)} per GPU, instead of ${fmtMB(s.gather)} to gather the wide output first (our arithmetic).` },
+    { q: 'You make the first matrix a column layer but leave the second one whole on every GPU. What happens, and what are the two repairs?',
+      a: `The second matrix expects ${fmtInt(INTER)} inputs per token and each GPU has a slice of ${fmtInt(s.sliceWidth)}, so the shapes do not fit and the multiply cannot run. Repair one: gather the slices first. The answer is right, but each GPU sends ${fmtMB(s.gather)} for a ${fmtInt(TOKENS)}-token batch and still stores all ${fmtMB(s.weights)} of the second matrix. Repair two: make the second matrix a row layer. It takes the slice as it is, stores ${fmtMB(s.perGpu)}, and only the final sum is left, ${fmtMB(s.reduce)} (our arithmetic). Do not keep the slice in its place, fill the rest of the width with zeros, and stop there. That runs without an error, but each GPU then holds only its own partial. In our demo GPU 0's partial alone differs from Y in ${d.alone} of ${d.cells} places.` },
   ];
 }

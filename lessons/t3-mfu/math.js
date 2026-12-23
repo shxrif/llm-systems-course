@@ -5,11 +5,13 @@
 import { fmtInt, SOURCES as SC } from '../chunking/math.js';
 import { H100 as DS, Q as Q31 } from '../t3-reading-gpu-datasheet/math.js';
 import { QW } from '../t3-bytes-training/math.js';
+import { bigStep } from '../specdec/math.js';
 
 export { fmtInt };
-export const CHECKED = '1 Dec 2026';
+export const CHECKED = '1 Dec 2026, additions 23 Dec 2026';
 const D = 't3-mfu/';
 const PL = 't1-stability-by-design/arxiv-2204.02311-palm.txt', UP = 't1-batches-noise-accumulatio/ultrascale-playbook.txt';
+const SMOLP = 't6-throughput-detective/smol-training-playbook.txt', DBP = 'multigpu/databricks-llm-inference-best-practices.txt';
 const L3 = D + 'llama3.txt', A100P = D + 'a100.txt';
 
 // ---- the model's shapes (Qwen3-8B config.json; the test reads the saved file) -----------------------------------------------------
@@ -79,6 +81,22 @@ export function log(F) {
   return { base, total: sum(t), all: mfu(t.length, sum(t)), afterWarm: mfu(rest.length, sum(rest)), median: mfu(1, median), saves: Math.floor(LOG.steps / LOG.saveEvery), medianS: median };
 }
 
+// ---- the ceiling: plain BF16 matrix multiplies on an H100, timed by the Smol Training Playbook (TFLOP/s) ------------------------------
+export const SMOL = { lo: 714, hi: 758, loPct: 0.72, hiPct: 0.77 };
+export function ceiling() {
+  const lo = (SMOL.lo * 1e12) / PEAK.h100, hi = (SMOL.hi * 1e12) / PEAK.h100;
+  return { lo, hi, usedMost: ASSUME.careful / lo, usedLeast: ASSUME.careful / hi };   // the careful MFU as a share of what a kernel reached
+}
+
+// ---- MBU, the memory's version, for one decoding chat ----------------------------------------------------------------------------------
+export const CHAT = { ctx: 850, ms: 8, dbTokens: 512 };                        // lesson 5.12's chat; the measured time per token is made up
+export function mbu() {
+  const bw = DS.bwTBs * 1e12, step = bigStep(1), bytes = step.memoryS * bw, secs = CHAT.ms / 1e3;   // weights plus cache, as in lesson 5.12's floor
+  const six = FWD * params().mm, attn = 4 * DIMS.layers * DIMS.heads * DIMS.headDim * CHAT.ctx, F = six + attn;   // forward only: a third of 6N + 12 L H Q T
+  const use = (t) => ({ mbu: bytes / t / bw, mfu: F / t / PEAK.h100 });
+  return { bytesGB: bytes / 1e9, weightsGB: QW.bytes / 1e9, cacheGB: (bytes - QW.bytes) / 1e9, tbs: bytes / secs / 1e12, bwTBs: DS.bwTBs, F, floorMs: step.s * 1e3, now: use(secs), best: use(step.s), room: secs / step.s };
+}
+
 // ---- same tokens per second, different counting rules (our arithmetic) -------------------------------------------------------------
 export function rules(p, f) {
   const m0 = ASSUME.careful, hw = (FWD + BWD + FWD) / (FWD + BWD);
@@ -94,7 +112,7 @@ export function rules(p, f) {
 export function story() {
   const p = params(), f = flops(p), r = replays(), l = log(f.total), tr = rules(p, f);
   return {
-    p, f, r, l, rules: tr, peak: PEAK.h100 / 1e12, peakSparse: DS.bf16s, a100Sparse: 624, a100: PEAK.a100 / 1e12,
+    p, f, r, l, ceil: ceiling(), mbu: mbu(), rules: tr, peak: PEAK.h100 / 1e12, peakSparse: DS.bf16s, a100Sparse: 624, a100: PEAK.a100 / 1e12,
     top: tokensPerSec(1, f.total),
     ladder: ASSUME.ladder.map((m) => ({ m, tokS: tokensPerSec(m, f.total), hours: gpuHours(m, f.total) })),
     hardware: (FWD + BWD + FWD) / (FWD + BWD), sixShare: f.six / f.total, embGap: sixN(p.all) / f.six, coreGap: sixN(p.core) / f.six,
@@ -114,6 +132,9 @@ export function lines() {
   for (const x of s.r.llama) out.push(`Llama 3 405B, ${fmtInt(x.gpus)} GPUs: ${x.tflops} TFLOP/s per GPU = ${(x.ours * 100).toFixed(1)}% of the dense peak (table prints ${(x.mfu * 100).toFixed(0)}%)`);
   out.push(`toy log, ${LOG.steps} steps, true MFU ${(ASSUME.careful * 100).toFixed(0)}%: all steps ${(s.l.all * 100).toFixed(1)}%, after ${LOG.warm} warm-up steps ${(s.l.afterWarm * 100).toFixed(1)}%, median step ${(s.l.median * 100).toFixed(1)}%`);
   for (const x of s.rules) out.push(`rule ${x.name}: ${(x.mfu * 100).toFixed(1)}%`);
+  const b = s.mbu;
+  out.push(`one chat of ${CHAT.ctx} tokens: ${b.bytesGB.toFixed(2)} GB and ${fmtInt(b.F)} FLOPs per new token`);
+  out.push(`at ${CHAT.ms} ms per token: MBU ${(b.now.mbu * 100).toFixed(1)}%, MFU ${(b.now.mfu * 100).toFixed(2)}%; at the ${b.floorMs.toFixed(2)} ms floor: MBU ${(b.best.mbu * 100).toFixed(0)}%, MFU ${(b.best.mfu * 100).toFixed(2)}%`);
   return out;
 }
 
@@ -147,6 +168,14 @@ export const Q = {
   l3Gpus: ['Llama 3 405B is trained on up to 16K H100 GPUs, each running at 700W TDP with 80GB HBM3', L3],
   l3Table: ['BF16 MFU 8,192 8 1 16 64 8,192 32 16M 430 43% 16,384 8 1 16 128 8,192 16 16M 400 41% 16,384 8 16 16 8 131,072 16 16M 380 38%', L3],
   l3Drop: ['The slight drop in MFU to 41% on 16K GPUs with DP=128 compared to 43% on 8K GPUs with DP=64 is due to the lower batch size per DP group needed to keep the global tokens per batch constant during training.', L3],
+  smolKernel: ['For BF16 operations, we consistently achieved 714–758 TFLOPs across different matrix shapes, representing approximately 72–77% of the H100’s theoretical 990 TFLOPs peak.', SMOLP],
+  smolLower: ['End-to-end training MFU will necessarily be lower due to more complex non-matmul operations, communication overhead, and other auxiliary computations.', SMOLP],
+  smolRuns: ['Meta achieved 38–41% when training Llama 3 405B, while DeepSeek-V3 reached ~20–30% on GPUs with tighter communication bottlenecks related to the MoE architecture. For SmolLM3, we achieved ~30% MFU', SMOLP],
+  smolDense: ['this led us to a dense model with 3B parameters', SMOLP],
+  mbuDef: ['MBU is defined as (achieved memory bandwidth) / (peak memory bandwidth) where achieved memory bandwidth is ((total model parameter size + KV cache size) / TPOT).', DBP],
+  mbuRead: ['At batch size 1, we can achieve a higher MBU of 60% on 2xH100-80GBs as compared to 55% on 4xA100-40GB GPUs', DBP],
+  mbuPrompts: ['Requests: sequences of 512 input tokens', DBP],
+  mbuWhen: ['at large batch sizes, the system becomes compute-bound and MFU becomes the more relevant measure', DBP],
 };
 export const say = (k) => Q[k][0];
 
@@ -154,6 +183,8 @@ export const SOURCES = {
   palm: { label: 'Chowdhery et al., PaLM: Scaling Language Modeling with Pathways (arXiv 2204.02311), Section 4.1, Table 3, Appendix B', url: 'https://arxiv.org/abs/2204.02311' },
   llama3: { label: 'Llama Team, The Llama 3 Herd of Models (arXiv 2407.21783), Section 3.3.2 and Table 4', url: 'https://arxiv.org/abs/2407.21783' },
   ultrascale: { label: 'Hugging Face, The Ultra-Scale Playbook (HFU and MFU, activation recomputation)', url: 'https://huggingface.co/spaces/nanotron/ultrascale-playbook' },
+  smol: { label: 'Hugging Face, The Smol Training Playbook (measured H100 matrix-multiply speed, MFU of three runs)', url: 'https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook' },
+  databricks: { label: 'Databricks, LLM Inference Performance Engineering: Best Practices (MBU)', url: 'https://www.databricks.com/blog/llm-inference-performance-engineering-best-practices' },
   h100: { label: 'NVIDIA H100 Tensor Core GPU page (H100 SXM column, footnote "with sparsity")', url: 'https://www.nvidia.com/en-us/data-center/h100/' },
   a100: { label: 'NVIDIA A100 Tensor Core GPU page (BF16 row)', url: 'https://www.nvidia.com/en-us/data-center/a100/' },
   qwen3Config: SC.qwen3Config,
@@ -174,6 +205,7 @@ export const FORMULA = {
   total: 'FLOPs per token = 6N + 12·L·H·Q·T',
   dense: 'dense = starred number ÷ 2',
   hw: 'hardware FLOPs = model FLOPs + recompute FLOPs',
+  mbu: 'MBU = bytes read per token ÷ time per token ÷ peak bandwidth',
   time: 'GPU-hours = tokens × FLOPs per token ÷ (peak × MFU) ÷ 3600',
 };
 export const EXPR = {

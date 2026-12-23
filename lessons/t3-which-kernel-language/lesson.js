@@ -53,7 +53,7 @@ const steps = [
     short: 'Tile count', chapter: 'concept', title: 'The tile you pick sets how many programs there are',
     body: [
       `<p>Take the gate projection of one Qwen3-8B layer: the output has ${fmtInt(QWEN.ffn)} columns, one row per token. ${FORMULA.programs}. A <b>streaming multiprocessor</b> (SM) is one of the GPU's compute blocks. NVIDIA says: "${say('sms')}"</p>`,
-      `<p>One token, a ${tile(TILES[1])} tile (one of the tiles in the autotune list of Triton's matmul tutorial): ${EXPR.programs} programs. That is fewer than ${SMS}, so at least ${s.rows[1].idle} SMs have nothing to run. A narrower tile gives more programs: ${s.rows[2].programs} at ${tile(TILES[2])} and ${s.rows[3].programs} at ${tile(TILES[3])} (our what-ifs). Two entries from that list, as the tutorial writes them:${code('mmCfgB')} and ${code('mmCfgA')}.</p>`,
+      `<p>One token, a ${tile(TILES[1])} tile (one of the tiles in the autotune list of Triton's matmul tutorial): ${EXPR.programs} programs. That is fewer than ${SMS}, so at least ${s.rows[1].idle} SMs have nothing to run. A narrower tile gives more programs: ${s.rows[2].programs} at ${tile(TILES[2])} and ${s.rows[3].programs} at ${tile(TILES[3])} (both are in that list too). Two entries from that list, as the tutorial writes them:${code('mmCfgB')} and ${code('mmCfgA')}.</p>`,
       `<p>With ${fmtInt(PREFILL)} tokens at once, ${EXPR.prefill} programs, about ${s.prefill.rounds} rounds on ${SMS} SMs, ${pct(s.prefill.fill)} of the slots used. Both are our arithmetic, counting one program per SM at a time; a real SM can hold several, but the idle count for one token does not depend on it. We have not timed anything. The point: tile size is a parameter every one of these languages asks you to choose or search for, and it can matter before any clever instruction does.</p>`,
     ],
     callout: { kind: 'tip', text: 'Count the programs against the SMs before you blame the language.' },
@@ -84,6 +84,7 @@ const steps = [
     body: [
       `<p>Triton's README states the aim: "${say('triAim')}" It lists support for NVIDIA and AMD cards: "${say('triHw')}" (${VERSIONS.triton}). You write Python, marked with ${raw(CMD.triton)}, and the compiler does the rest.</p>`,
       `<p>Why would anyone write a kernel when libraries exist? Triton's matmul tutorial gives the reason: "${say('mmLib')}" and names the need: "${say('mmFused')}" The tutorial's goal is a kernel with "${say('mmPar')}" That is the tutorial's claim; we ran nothing.</p>`,
+      `<p>Easier than CUDA does not mean no GPU knowledge. In that tutorial you still choose the tile, and you still work out where each value sits in memory. For a matrix X stored row by row, the address of row i, column j is ${code('mmStride')}. A <b>stride</b> is the distance in memory from one row, or one column, to the next. So you must know which index walks along memory (lesson 3.7).</p>`,
       `<p>Two practical points. vLLM ${VERSIONS.vllm} ships a Triton attention backend (the first step). And Triton's README links third-party puzzles, "${say('triPuzzles')}" That suits a reader without an NVIDIA GPU. Our reading: a memory-bound decode step wants fewer trips to memory (lesson 3.6), and fused kernels like that are what the tutorials teach. We did not measure it.</p>`,
     ],
     callout: { kind: 'tip', text: 'Start in Triton unless you can name what it hides from you and why you need it.' },
@@ -162,6 +163,7 @@ const steps = [
     body: [
       `<p>cuTile Python (${VERSIONS.cutile}): "${say('ctWhat')}" A kernel is a decorated Python function, marked ${raw(CMD.ctKernel)}, that loads tiles, adds them and stores them (the README's example is a vector add).</p>`,
       `<p>The line that matters for our card: its README says the compiler "${say('ctHopper')}" That is the README of ${VERSIONS.cutile}, read on ${CHECKED}. For an H100 it was not an option then. It may be by the time you read this: look at the README of the version you would install.</p>`,
+      `<p>Check the driver as well as the card. The driver is the NVIDIA software on the machine that runs GPU programs. The same README says cuTile's kernels are built on Tile IR, which "${say('ctDriver')}" On a shared or rented machine you may not be able to update it yourself (our reading), so look first: <code>nvidia-smi</code> prints the driver version.</p>`,
       `<p>All of these projects move quickly. The versions we read are pinned in the sources box. Treat each statement here as true of that version only.</p>`,
     ],
     callout: { kind: 'warn', text: 'Check your exact card in the README of the exact version before you plan on a language.' },

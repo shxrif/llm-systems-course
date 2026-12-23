@@ -26,6 +26,16 @@ print(f"on one H100 SXM with {card_gb} GB: the {zb}-byte recipe needs {zt / card
 print(f"largest model that fits: {card / zb / 1e9:.1f} billion parameters at {zb} bytes, {card / ab / 1e9:.1f} billion at {ab} bytes")
 print(f"ZeRO's GPT-2 example: {gpt_psi} billion parameters, weights {gpt_psi * bf16_b:.1f} GB, training state {gpt_psi * zb:.1f} GB")
 
+# The serving bill beside the training bill, then the first question after "out of memory": does the state fit?
+chats, tokens, kv_per_token = 32, 850, 2 * 36 * 8 * 128 * 2      # Qwen3-8B: key and value, layers, KV heads, head size, BF16 (lesson 3.2)
+cache = chats * tokens * kv_per_token
+print(f"serving {chats} chats of {tokens} tokens: weights {weight_bytes / 1e9:.1f} GB + cache {cache / 1e9:.1f} GB = {(weight_bytes + cache) / 1e9:.1f} GB; training state: {zt / 1e9:.1f} GB")
+def fits(state): return 'yes' if state < card else 'nothing left' if state == card else 'no'
+sizes = [(f"{b} billion", b * 1e9) for b in (1, 3, 5, 7)] + [('Qwen3-8B', params)]
+print(f"state against {card_gb} GB: " + '; '.join(f"{n} {p * zb / 1e9:.1f} GB, {fits(p * zb)}" for n, p in sizes))
+small = [bf16_b, bf16_b, fp32_b, 1, 1]                           # m and v in one byte each
+print(f"with one-byte m and v: {' + '.join(map(str, small))} = {sum(small)} bytes, Qwen3-8B {params * sum(small) / 1e9:.1f} GB")
+
 def f32(x): return struct.unpack('<f', struct.pack('<f', x))[0]
 def bf16(x):
     b = struct.unpack('<I', struct.pack('<f', x))[0]

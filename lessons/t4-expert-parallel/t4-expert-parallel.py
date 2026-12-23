@@ -22,6 +22,8 @@ ib, g2 = 50e9, 16                                    # InfiniBand bytes per seco
 dis2 = distinct(experts, g2, k)
 ib_b, nv_b = tokens * row * dis2 * (g2 - gpus) / g2, tokens * row * dis2 * (gpus - 1) / g2
 print(f"two nodes: IB part {ib_b / ib * 1e6:.1f} us, NVLink part {nv_b / nvlink * 1e6:.1f} us per call")
+rack = 900e9                                         # fifth-generation NVLink, bytes per second each way (lesson 4.1)
+print(f"same 16 GPUs in one NVL72 rack: {(ib_b + nv_b) / 1e6:.2f} MB, {(ib_b + nv_b) / rack * 1e6:.1f} us per call")
 
 # Routing demo: 4 GPUs, 8 experts (2 per GPU), 8 tokens per GPU, 2 experts per token. Park-Miller random numbers (the same as the page's).
 def route(skewed):

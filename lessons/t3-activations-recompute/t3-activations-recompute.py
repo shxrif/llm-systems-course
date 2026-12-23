@@ -73,3 +73,20 @@ print(f"toy chain of {n} layers: keep everything stores {p0} numbers, {c0} layer
 for k in ks:
     g, c, p = run(k)
     print(f"segments of {k}: peak {p} numbers, {c} layer forwards, same gradient: {str(g == g0).lower()}")
+
+w = params * 2                                   # weights in BF16; gradients the same, the two Adam states twice that
+act = L * layer(2048, 1)[2]
+print(f"one training step at s=2048 b=1, everything kept: step one ends forward at {(w + act) / 1e9:.1f} GB, its update at {4 * w / 1e9:.1f} GB ({5 * w / 1e9:.1f} GB with foreach); step two ends forward at {(3 * w + act) / 1e9:.1f} GB")
+side, batch, length = 16384, 32, 4096            # one big FP32 matrix: y = x W, four bytes per value
+x_bytes, w_bytes = batch * length * side * 4, side * side * 4
+fwd_bytes = 2 * x_bytes + w_bytes
+print(f"one {side} x {side} FP32 matrix: forward {fwd_bytes / 1e9:.1f} GB, backward {(fwd_bytes + x_bytes + w_bytes) / 1e9:.1f} GB, or {2 * fwd_bytes / 1e9:.1f} GB if x needs a gradient")
+base, _, _, keep = layer(4096, 1)
+for r in [0, 9, 18, 27, 36]:                     # scores already dropped; r layers keep only their input
+    print(f"recompute {r} of {L} layers: keep {((L - r) * base + r * keep) / 1e9:.2f} GB, {r / L / (1 + back) * 100:.1f}% more work")
+weights_layer = 2 * h * h + 2 * h * 8 * 128 + 3 * h * 12288             # Q and output, K and V, gated MLP
+flops = 2 * 4096 * weights_layer + 4 * 4096 * 4096 * h                 # the matrices, then the two attention products
+print(f"one layer: copy {base / 1e9:.2f} GB over PCIe {base / 64e9 * 1000:.1f} ms each way; redo {flops / 1e9:,.0f} GFLOPs {flops / (1979e12 / 2) * 1000:.1f} ms")
+for name, billions, layers, width in [("7B", 7, 32, 4096), ("70B", 70, 80, 8192), ("GPT-3", 175, 96, 12288)]:
+    one, state = 34 * 2048 * width * layers, billions * 1e9 * 16
+    print(f"{name}: one sequence {one / 1e9:.1f} GB of activations, state {state / 1e9:,.0f} GB, activations are larger from {int(-(-state // one))} sequences")

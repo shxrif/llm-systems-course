@@ -86,7 +86,7 @@ export function flow(iso, points, { color = 'var(--c-user)', dur = 2.4, count = 
 export function defs() {
   return `<defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="var(--line)"/></marker>
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
     <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect width="7" height="7" fill="var(--c-work)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--line)" stroke-width="1.2" opacity="0.45"/></pattern>
   </defs>`;

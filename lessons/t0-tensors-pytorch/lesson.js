@@ -137,7 +137,7 @@ const steps = [
     short: 'Slips', chapter: 'concept', title: 'Where code goes quietly wrong',
     body: [
       `<p>Three slips follow from what you just saw; later lessons show them in detail (lesson 1.3). First, forgetting to zero: gradients add up, so every step uses old slopes as well as new ones. Second, a tensor that was never marked requires_grad is not recorded, so no slope reaches it. Third, in-place edits: "${say('inplace')}"</p>`,
-      `<p>Also, a view shares storage with the original (step three), so an in-place change to one shows in the other. Our reading: these are quiet bugs because the code still runs; only the numbers are wrong. The cure is to print shapes, strides and gradients on a few numbers, as the table below lists.</p>`,
+      `<p>Also, a view shares storage with the original (step three), so an in-place change to one shows in the other. Our reading: these are quiet bugs because the code still runs; only the numbers are wrong. The cure is to print shapes, strides and gradients on a few numbers, as the table above lists.</p>`,
     ],
     callout: { kind: 'warn', text: 'These bugs do not crash. Check the numbers, not just that the code ran.' },
     changes: [['~', 'zeroing, unmarked tensors, in-place edits']], metrics: chips('training loops', 'none until it matters', 'wrong numbers, no error'),

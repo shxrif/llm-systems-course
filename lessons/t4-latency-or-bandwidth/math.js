@@ -4,7 +4,7 @@
 // tests/check-t4-latency-or-bandwidth.mjs finds every quote below, word for word, in its saved file.
 import { fmtInt } from '../chunking/math.js';
 import { SIZE, factor } from '../t4-ring-allreduce/math.js';
-import { RATE, BATCH, CHUNK, HIDDEN, BF16_BYTES, EXPR as GE } from '../t4-gpu-links/math.js';
+import { RATE, SPEC, BATCH, CHUNK, HIDDEN, BF16_BYTES, EXPR as GE } from '../t4-gpu-links/math.js';
 
 export { fmtInt, SIZE, factor };
 export const CHECKED = '1 Dec 2026';
@@ -39,6 +39,16 @@ export const bwPart = (a, bytes) => a.per * bytes;
 export const cross = (a, b) => ((a.steps - b.steps) * A) / (b.per - a.per);   // size where a and b take the same time (a has more steps, b more bytes)
 export const half = (a) => (a.steps * A) / a.per;                              // size where the start-up part equals the bytes part
 
+// A switch that adds: each GPU sends its tensor up once and gets the sum back once, so 1 x tensor each way (our reading of NVLink SHARP).
+export const SWITCH_FACTOR = 1;
+// A plain single tree: the whole tensor crosses each level, one level after another, up and then down.
+export const plainTree = (n, bw) => ({ steps: treeSteps(n), per: treeSteps(n) / bw });
+// Borrowed measurements, inside one H100 node (AWS P5), NCCL tests, by Hugging Face (Smol Training Playbook). GB/s.
+export const SMOL = { allReduce: 480, allToAll: 340, speedup: 1.3 };
+// Latency per hop of NCCL's three protocols, Table I of arXiv 2507.04786 (approximate; the table names no machine). Not used in our model.
+export const HOP = [{ name: 'Simple', us: 6 }, { name: 'LL', us: 1 }, { name: 'LL128', us: 2 }];
+export const PROBE = 8;                                                        // bytes: the tiny size used to read the start-up cost
+
 const ALGOS = (e = E_TREE) => ({ ring: ring(N, BO), tree: tree(N, BO, e), two: twoLevel(G, NODES) });
 const sizesAll = () => { let x = DEMO.seed; return Array.from({ length: DEMO.count }, () => { x = (x * RNG.mul) % RNG.mod; return 2 ** (DEMO.lo + (x % DEMO.span)); }); };
 
@@ -71,6 +81,16 @@ export function story() {
     ringNeverWins: al.two.steps < al.ring.steps && al.two.per < al.ring.per,
     gradient: { bytes: SIZE, ring: time(al.ring, SIZE), tree: time(al.tree, SIZE), two: time(al.two, SIZE) },
     demo: { ...DEMO, wins, total, sizes: sizes.length, minSize: Math.min(...sizes), maxSize: Math.max(...sizes) },
+    // several rings side by side, one per network card of the node: the same bytes and steps, the cards' bandwidths added
+    rings: { cards: SPEC.nics, links: SPEC.nvlinkLinks, gbs: SPEC.nics * B_OUT, big: time(ring(N, SPEC.nics * BO), SIZE), inNode: bwPart(ring(N, BI), SIZE), onCards: bwPart(ring(N, SPEC.nics * BO), SIZE) },
+    // the switch adds, one node, bytes part only
+    sw: {
+      ringF: factor(G), ringBytes: factor(G) * SIZE, bytes: SWITCH_FACTOR * SIZE, less: factor(G) / SWITCH_FACTOR,
+      tRing: (factor(G) * SIZE) / BI, t: (SWITCH_FACTOR * SIZE) / BI, two: factor(2),
+      real: SMOL.allReduce / factor(G), ringMost: B_IN / factor(G),
+    },
+    plain: { levels: treeSteps(G), level: SIZE / BI, t: time(plainTree(G, BI), SIZE), ring: time(one.ring, SIZE) },
+    probeBytes: bwPart(one.ring, PROBE),
     factorN: factor(N), stepGap: al.ring.steps - al.tree.steps, saveVsTwo: 1 - total.best / total.two,
   };
 }
@@ -88,6 +108,9 @@ export const FORMULA = {
   ring: 'ring steps = 2 × (N − 1)',
   tree: 'tree steps = 2 × log2 N',
   half: 'size where the two parts are equal = steps × start-up × bandwidth ÷ factor',
+  plain: 'time = 2 × log2 N × (tensor ÷ bandwidth + start-up)',
+  switch: '1 × the tensor',
+  ringShare: '2 × (N − 1) ÷ N',
   two: 'two-level steps = (g − 1) + 2 × (m − 1) + (g − 1)',
 };
 export const EXPR = {
@@ -97,13 +120,16 @@ export const EXPR = {
   treeSteps: `2 × log2 ${N} = ${treeSteps(N)}`,
   twoSteps: `${G - 1} + 2 × ${NODES - 1} + ${G - 1} = ${(G - 1) + 2 * (NODES - 1) + (G - 1)}`,
   nodes: `${NODES} nodes × ${G} GPUs = ${N} GPUs`,
+  cards: `${SPEC.nics} × ${B_OUT} = ${SPEC.nics * B_OUT} GB/s`,
+  busUndo: `${SMOL.allReduce} ÷ ${factor(G)} = ${(SMOL.allReduce / factor(G)).toFixed(0)} GB/s`,
+  busRing: `${B_IN} ÷ ${factor(G)} = ${(B_IN / factor(G)).toFixed(0)} GB/s`,
   small: `${BATCH} tokens × ${HIDDEN} values × ${BF16_BYTES} bytes = ${fmtInt(MSG.small)} bytes`,
   mid: `${CHUNK} tokens × ${HIDDEN} values × ${BF16_BYTES} bytes = ${fmtInt(MSG.mid)} bytes`,
 };
-export const CMD = { algo: 'NCCL_ALGO', tests: 'all_reduce_perf', thr: 'NCCL_TREE_THRESHOLD' };
+export const CMD = { algo: 'NCCL_ALGO', tests: 'all_reduce_perf', thr: 'NCCL_TREE_THRESHOLD', nvls: 'NCCL_NVLS_ENABLE', probe: `NCCL_ALGO=Ring ./build/all_reduce_perf -b ${PROBE} -e ${PROBE} -g ${G}` };
 
 // ---- quotes: [text, file under sources/] ----
-const MG = 'multigpu/', BL = MG + 'nvidia-blog-nccl-2-4-trees.txt', NT = MG + 'nccl-tests-PERFORMANCE.md', EV = MG + 'nccl-docs-env.txt';
+const MG = 'multigpu/', BL = MG + 'nvidia-blog-nccl-2-4-trees.txt', NT = MG + 'nccl-tests-PERFORMANCE.md', EV = MG + 'nccl-docs-env.txt', HP = MG + 'nvidia-hopper-arch-blog.txt', NP = MG + 'arxiv-2507.04786.txt', SM = 't7-ablation-design/smol-training-playbook.txt', RM = 't4-latency-or-bandwidth/nccl-tests-README.md';
 export const Q = {
   smallTime: ['Time is useful with small sizes, to measure the constant overhead (or latency) associated with operations.', NT],
   linear: ['it is roughly equal to overhead + size / bw', NT],
@@ -122,6 +148,26 @@ export const Q = {
   nvlink: ['NVIDIA NVLink™: 900GB/s', MG + 'nvidia-h100-page.txt'],
   nics: ['4 x OSFP ports for 8 x NVIDIA® ConnectX®-7 Single Port InfiniBand Cards Each card provides the following speeds: InfiniBand (default): Up to 400Gbps', MG + 'nvidia-dgx-h100-user-guide-intro.txt'],
   eight: ['The DGX H100/H200 systems are built on eight NVIDIA H100 Tensor Core GPUs', MG + 'nvidia-dgx-h100-user-guide-intro.txt'],
+  runG: ['Run on single node with 8 GPUs (`-g 8`), scanning from 8 Bytes to 128MiB (Mebibytes), doubling between each test (`-f 2`) :', RM],
+  runCmd: ['./build/all_reduce_perf -b 8 -e 128M -f 2 -g 8', RM],
+  channels: ['the library partitions the input buffer so that channels operate on disjoint chunks in parallel', NP],
+  nics2: ['each channel can independently exit the node through a different NIC', NP],
+  hop: ['Latency Per-hop \\sim 6\\mu s \\sim 1\\mu s \\sim 2\\mu s', NP],
+  pieces: ['overlapping new chunks with ongoing operations for maximum throughput', NP],
+  collnet: ['allowing reductions or other partial collective computations to be offloaded to network switches', NP],
+  links: ['H100 includes 18 fourth-generation NVLink links to provide 900 GB/sec total bandwidth.', HP],
+  sharp: ['The new third-generation NVSwitch also provides hardware acceleration of collective operations with multicast and NVIDIA SHARP in-network reductions.', HP],
+  sharpSmall: ['significantly reducing latency for small block size collectives', HP],
+  nvls: ['NVLS and NVLSTree enable NVLink SHARP offload.', EV],
+  nvlsOn: ['The default value is 2.', EV],
+  nvlsDefault: ['Enable NVLink SHARP. NCCL initialization will not fail if NVLink SHARP is not supported on a given system', EV],
+  p2p: ['as long as they use point-to-point operations (send/receive)', NT],
+  smol480: ['We’re achieving 480 GB/s, which exceeds the theoretical unidirectional bandwidth of 450 GB/s for NVLink 4.0.', SM],
+  smolWhy: ['This provides an approximately 1.3× speedup for all-reduce operations on a single node with H100 GPUs!', SM],
+  smolBus: ['achieving 480 GB/s of bus bandwidth', SM],
+  smolA2a: ['We achieve 340 GB/s for all-to-all operations', SM],
+  smolA2aWhy: ['all-to-all operations don’t benefit from NVLS hardware acceleration', SM],
+  smolP5: ['our AWS P5 instance', SM],
   total: ['"total_size": 16381470720', 'Qwen_Qwen3-8B-safetensors-index.json'],
 };
 export const say = (k) => Q[k][0];
@@ -130,6 +176,10 @@ export const SOURCES = {
   ncclTrees: { label: 'NVIDIA blog: Massively scale your deep learning training with NCCL 2.4 (4 Feb 2019)', url: 'https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/' },
   ncclTests: { label: 'NVIDIA nccl-tests: how to read the reported performance (PERFORMANCE.md, master on 26 Nov 2026)', url: 'https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md' },
   ncclEnv: { label: 'NVIDIA NCCL user guide: environment variables', url: 'https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html' },
+  ncclReadme: { label: 'NVIDIA nccl-tests: README (master on 23 Dec 2026), how to run all_reduce_perf', url: 'https://github.com/NVIDIA/nccl-tests/blob/master/README.md' },
+  ncclPaper: { label: 'Demystifying NCCL (arXiv 2507.04786): channels, algorithms and how data is cut into chunks', url: 'https://arxiv.org/abs/2507.04786' },
+  hopper: { label: 'NVIDIA blog: NVIDIA Hopper architecture in-depth (NVLink links, NVSwitch, SHARP)', url: 'https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/' },
+  smol: { label: 'Hugging Face, The Smol Training Playbook: all-reduce and all-to-all measured in one H100 node', url: 'https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook' },
   h100: { label: 'NVIDIA H100 Tensor Core GPU page', url: 'https://www.nvidia.com/en-us/data-center/h100/' },
   dgx: { label: 'NVIDIA DGX H100/H200 user guide: introduction', url: 'https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html' },
   qwen3Index: { label: 'Qwen3-8B model.safetensors.index.json (total_size)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/model.safetensors.index.json' },
@@ -164,5 +214,7 @@ export function quiz() {
       a: `The tree may not reach the ring's bandwidth. NVIDIA: "${say('switchBack')}" In our model, with the tree at ${E_TREE} of the ring's bandwidth, the ring would win above ${fmtMB(s.cross[1].size)}, but the two-level scheme is better still at our node sizes.` },
     { q: 'What does a two-level all-reduce send over the slow link between nodes?',
       a: `Only one shard: it first reduce-scatters inside each node, so each GPU holds a shard, the tensor split ${G} ways, and then all-reduces that shard across nodes. In our model its bytes part is ${f3(s.bwShare)} of the flat ring's (our arithmetic).` },
+    { q: 'A plain single tree also has few steps. Why does NCCL use two trees and cut the data in pieces?',
+      a: `In a plain tree the whole tensor crosses one level after another, up and then down: ${FORMULA.plain}. For our gradient on ${G} GPUs at ${B_IN} GB/s that is ${s.plain.levels} crossings of ${fmtT(s.plain.level)}, ${fmtT(s.plain.t)} in all, against ${fmtT(s.plain.ring)} for the ring (our arithmetic). Pieces let the levels work at the same time: NCCL cuts the data into chunks, "${say('pieces')}". Two trees share out the work: each carries half the data, and a GPU in the middle of one tree is at the edge of the other. NVIDIA calls the result "as optimal as rings in terms of data sent/received".` },
   ];
 }

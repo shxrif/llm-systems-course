@@ -1,11 +1,11 @@
 // Lesson 3.9, "6ND: counting training FLOPs": the single source of truth for every fact and number.
 // Facts: the saved files under sources/t3-6nd-counting-training/ (README.txt says how each was saved), earlier saved files named there, and the Qwen3-8B config.
 // tests/check-t3-6nd-counting-training.mjs finds every quote below, word for word, in its saved file.
-export const CHECKED = '1 Dec 2026';
+export const CHECKED = '1 Dec 2026, additions 23 Dec 2026';
 const D = 't3-6nd-counting-training/';
 const KP = D + 'arxiv-2001.08361.txt', CP = D + 'arxiv-2203.15556.txt', MP = D + 'arxiv-2104.04473.txt';
 const PP = 't1-stability-by-design/arxiv-2204.02311-palm.txt';
-const PAGE = 't3-roofline/nvidia-h100-page.txt', HOP = 't3-roofline/nvidia-hopper-in-depth.txt';
+const MIX = 't2-keeping-experts-busy/arxiv-2401.04088.txt', PAGE = 't3-roofline/nvidia-h100-page.txt', HOP = 't3-roofline/nvidia-hopper-in-depth.txt';
 
 // ---- quotes: [text, path under sources/] ---------------------------------------------------------------------------------
 export const Q = {
@@ -29,6 +29,7 @@ export const Q = {
   bf16Row: ['BFLOAT16 Tensor Core* 1,979 teraFLOPS 1,671 teraFLOPS', PAGE],
   star: ['* With sparsity', PAGE],
   sparsityDouble: ['Sparsity feature exploits fine-grained structured sparsity in deep learning networks, doubling the performance of standard Tensor Core operations', HOP],
+  mixActive: ['each token has access to 47B parameters, but only uses 13B active parameters during inference', MIX],
 };
 export const say = (k) => Q[k][0];
 
@@ -39,6 +40,8 @@ export const SOURCES = {
   megatron: { label: 'Narayanan et al., Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM (arXiv 2104.04473; the FLOP appendix)', url: 'https://arxiv.org/abs/2104.04473' },
   h100: { label: 'NVIDIA H100 Tensor Core GPU page (H100 SXM column, "with sparsity" footnote)', url: 'https://www.nvidia.com/en-us/data-center/h100/' },
   hopper: { label: 'NVIDIA, NVIDIA Hopper Architecture In-Depth: sparsity doubles the Tensor Core rate', url: 'https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/' },
+  mixtral: { label: 'Jiang et al., Mixtral of Experts (arXiv 2401.04088)', url: 'https://arxiv.org/abs/2401.04088' },
+  mixtralConfig: { label: 'Mixtral-8x7B-v0.1 config.json (Hugging Face)', url: 'https://huggingface.co/mistralai/Mixtral-8x7B-v0.1/blob/main/config.json' },
   qwenConfig: { label: 'Qwen3-8B config.json (Hugging Face)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json' },
   qwenIndex: { label: 'Qwen3-8B model.safetensors.index.json (Hugging Face)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/model.safetensors.index.json' },
 };
@@ -107,6 +110,16 @@ export function toy() {
   return (toyMemo = { n, forward, backward, total: forward + backward, backwardWithInput, totalWithInput: forward + backwardWithInput, six: 6 * n * B, checksum: sum(gW1) + sum(gW2), gXchecksum: sum(gX), firstLayer: 2 * B * dIn * dH, twoNB: 2 * n * B });
 }
 
+// ---- a mixture of experts: Mixtral 8x7B from its config.json (the test checks every field) ------------------------------------
+export const MIXTRAL = { V: 32000, h: 4096, L: 32, heads: 32, kv: 8, hd: 128, ff: 14336, experts: 8, picked: 2, tokens: 2e12 };   // tokens: our assumption
+export function mixtral() {
+  const m = MIXTRAL, attn = 2 * m.h * m.heads * m.hd + 2 * m.h * m.kv * m.hd, expert = 3 * m.h * m.ff, router = m.h * m.experts;
+  const all = (n) => m.L * (attn + n * expert + router + 2 * m.h) + 2 * m.V * m.h + m.h;   // attention, n experts, router, norms; two vocabulary tables
+  const stored = all(m.experts), active = all(m.picked), routers = m.L * router;
+  const kExa = (n) => (6 * n * m.tokens) / 1e21;                                            // thousands of exaFLOPs
+  return { stored, active, routers, storedB: stored / 1e9, activeB: active / 1e9, routersM: routers / 1e6, trillions: m.tokens / 1e12, routerShare: routers / active, tableShare: (m.V * m.h) / active, right: kExa(active), wrong: kExa(stored), over: stored / active };
+}
+
 export function story() {
   const c = count(), peak = (H100.bf16s / H100.factor) * 1e12;
   const rows = CTX.map((T) => {
@@ -116,7 +129,8 @@ export function story() {
   const f = modelPerTok(c, RUN.T), hw = hardwarePerTok(c, RUN.T);
   const cross = (6 * c.mm) / (12 * QW.L * QW.heads * QW.hd);
   return {
-    c, rows, cross, toy: toy(),
+    c, rows, cross, toy: toy(), mix: mixtral(),
+    longer: { from: f / 1e9, to: rows[1].gExact, attn: rows[1].gAttn, more: rows[1].exact / f - 1 },
     b: { total: c.total / 1e9, mm: c.mm / 1e9, body: c.body / 1e9, embed: c.embed / 1e9, head: c.head / 1e9 },
     six: { all: 6 * c.total, mm: 6 * c.mm, body: 6 * c.body },
     over: c.total / c.mm, under: c.body / c.mm, overPct: c.total / c.mm - 1, underPct: 1 - c.body / c.mm,
@@ -153,6 +167,7 @@ export const WORK = {
     { want: 'Train with long sequences.', do: 'Add the attention term, which grows with sequence length, instead of using the plain rule.', check: 'Compare the two counts at your real sequence length; the gap is the part the rule leaves out.' },
     { want: 'Use activation recompute.', do: 'Keep two counts: model FLOPs (what the maths needs) and hardware FLOPs (what the chip ran).', check: 'Quote efficiency against model FLOPs so runs with and without recompute compare fairly' },
     { want: 'Fine-tune with frozen weights or a mixture of experts.', do: 'Count only the weights that take part: active experts per token, and no weight-gradient matmul for frozen layers.', check: 'Run a short job with a profiler and compare its FLOP count with yours' },
+    { want: 'Catch a wrong estimate before anyone plans with it.', do: 'Look for the warning signs: a parameter count that does not match the checkpoint\'s own index; attention costing more than the weights when the context is short; hours that do not double when the tokens double; an efficiency above every published run on that card.', check: 'Do the same sum for one published run and see that it lands near the reported time.' },
   ],
 };
 

@@ -2,7 +2,8 @@
 // (tests/check-t3-activations-recompute.mjs fails if one is).
 import {
   story, quiz, say, FORMULA, CMD, SHAPE, PAPER, PARTS, SCORE, BACK, DEMO, GPU, SOURCES, CHECKED, WORK, DEEPER,
-  fmtInt, gb, gb2, pct, f6,
+  MATRIX, PCIE, SNIPPETS, SHAPES_S,
+  fmtInt, gb, gb2, pct, times, fmtMs as ms, f6,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -11,6 +12,7 @@ const s = story();
 const metric = (v, sub) => ({ v, tone: '', sub });
 const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const raw = (x) => `<code>${esc(x)}</code>`;
+const pre = (x) => `<pre><code>${esc(x)}</code></pre>`;
 const chips = (what, number, gives) => ({ what: metric(what, 'the idea'), number: metric(number, 'the number'), gives: metric(gives, 'what you get') });
 const T2 = (a, b) => [[a, 14, 'start'], [b, 406, 'end']];
 const T3 = (a, b, c) => [[a, 14, 'start'], [b, 230, 'end'], [c, 406, 'end']];
@@ -19,6 +21,8 @@ const SC5 = `${SCORE}as/h`;
 const c1 = s.cases[0], c2 = s.cases[1], c4 = s.cases[3];
 const [fa, fb] = s.fit;
 const best = s.best, store = s.store;
+const c3 = s.cases[2], ln = s.line, mx = s.matrix, mv = s.move, some = s.some, half = some[2], all = some[some.length - 1];
+const [sh7, sh70, shG] = s.shapes;
 const tag = (c) => `s=${c.s}, b=${c.b}`;
 
 const steps = [
@@ -84,10 +88,42 @@ const steps = [
       `<p>The whole model keeps ${raw(FORMULA.total)}. The paper's own total drops the embeddings and the output layer as small next to it. We do the same, so the logits and the embedding are not in our numbers (our reading).</p>`,
       `<p>For Qwen3-8B's width, depth and heads, with everything kept: ${s.cases.map((c) => `${tag(c)} needs ${gb2(c.none)} GB`).join('; ')} (our arithmetic). Compare with the ${GPU.gb} GB of one ${GPU.name}.</p>`,
       `<p>The Playbook's rule of thumb matches: activations are what blows up when the batch or the length grows. The weights and optimizer states of lesson 3.3 stay the same size throughout.</p>`,
+      `<p>Doubling the length does not hit every part alike. From ${c2.s} to ${c3.s} tokens the full count grows ${times(s.growAll)} (${gb2(c2.none)} to ${gb2(c3.none)} GB), because the scores part grows four times. A fused attention kernel does not store the scores (lesson 3.6); without them the count grows ${times(s.growSel, 0)} (${gb2(c2.sel)} to ${gb2(c3.sel)} GB). The KV cache of a chat (lesson 3.2) doubles too. Our arithmetic.</p>`,
     ],
     callout: { kind: 'warn', text: 'A batch that fits at one length can fail at double the length, even though nothing else changed.' },
     changes: [['+', `${gb2(c2.none)} GB at ${tag(c2)}`]], metrics: chips('keep everything', `${gb2(c1.none)} to ${gb2(c4.none)} GB`, 'by setting'),
     scene: () => tableCard('Keep everything, Qwen3-8B shape, GB', T2('setting', 'GB'), s.cases.map((c) => [tag(c), gb2(c.none)]), 'activations alone', 1),
+  },
+  {
+    short: 'One step', chapter: 'concept', title: 'Memory over one training step',
+    body: [
+      `<p>The floor is what stays: the weights and, after the first update, the Adam states. In forward, activations pile up. In backward, the Playbook says, "${say('upClear')}", while gradients appear. The update reads the gradients, and ${raw(CMD.zero)} then drops them. When activations outweigh gradients, as here, backward is fullest at its start.</p>`,
+      `<p>Take lesson 3.3's all-BF16 recipe at ${tag(c1)}, everything kept. Step one ends its forward pass at ${gb(ln.fwd1)} GB: weights plus activations, no Adam states yet. Step two ends it at ${gb(ln.fwd2)} GB, over the card's ${GPU.gb}. The Playbook: "${say('upOom')}" (OOM means out of memory).</p>`,
+      `<p>The update can be a second top. On a GPU, PyTorch's Adam by default updates many tensors at once ("foreach"). The docs say this takes "${say('adamForeach')}", by about the size of the weights. Here that lifts the first update from ${gb(ln.upd1)} to ${gb(ln.upd1Foreach)} GB, also over the card; ${raw(CMD.foreach)} picks the loop. Our arithmetic.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'One good step proves little. Run at least two before you trust that a setting fits.' },
+    changes: [['+', `step two starts ${gb(ln.states)} GB higher`]], metrics: chips('two steps, not one', `${gb(ln.fwd1)}, then ${gb(ln.fwd2)} GB`, 'a real peak'),
+    scene: () => tableCard(`${tag(c1)}, all BF16, GB (our arithmetic)`, T4('end of', 'stays', 'comes and goes', 'total'), [
+      ['first forward', gb(ln.w), gb(ln.act), gb(ln.fwd1)],
+      ['first backward', gb(ln.w), gb(ln.grads), gb(ln.back1)],
+      ['first update', gb(ln.floor), gb(ln.grads), gb(ln.upd1)],
+      ['second forward', gb(ln.floor), gb(ln.act), gb(ln.fwd2)],
+    ], 'step two is higher', 3),
+  },
+  {
+    short: 'Backward peak', chapter: 'concept', title: 'Why backward can fail when forward fitted',
+    body: [
+      `<p>Take one large matrix: ${fmtInt(MATRIX.n)} by ${fmtInt(MATRIX.n)}, in FP32, on ${MATRIX.batch} texts of ${fmtInt(MATRIX.s)} tokens. We chose the sizes so that one layer fills much of a card. The input x takes ${gb2(mx.x)} GB, the output y the same, the weights ${gb2(mx.w)}. We assume x and y are both still held. Forward total: ${gb(mx.fwd)} GB.</p>`,
+      `<p>When backward starts, nothing has been freed, and new tensors join: the gradient of y (${gb2(mx.y)} GB) and the gradient of the weights (${gb2(mx.w)}). That makes ${gb(mx.first)} GB. In any layer after the first, x needs a gradient too: ${gb(mx.later)} GB, twice the forward figure. Our arithmetic.</p>`,
+      `<p>The rule: ${raw(FORMULA.peak)}. In a model of ${s.L} layers only the layer in work holds the gradients of its input and output, so the extra is small next to the saved pile. The weight gradients of finished layers stay too, but those layers' activations are freed as they appear. On a card filled to the edge, the extra is still enough to end the run.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'Backward begins with everything forward saved, and adds to it before it frees anything.' },
+    changes: [['+', `${gb(mx.fwd)} to ${gb(mx.later)} GB for one matrix`]], metrics: chips('backward peak', `${gb(mx.later)} GB`, `forward: ${gb(mx.fwd)} GB`),
+    scene: () => barsCard('One big matrix, GB (our arithmetic)', [
+      { label: 'forward', v: mx.fwd / 1e9, text: gb(mx.fwd), color: COL.hit },
+      { label: 'back, first', v: mx.first / 1e9, text: gb(mx.first), color: COL.mixed },
+      { label: 'back, later', v: mx.later / 1e9, text: gb(mx.later), color: COL.changed },
+    ], 'twice the forward figure'),
   },
   {
     short: 'Full recompute', chapter: 'concept', title: 'Full recompute: keep only each layer\'s input',
@@ -129,15 +165,129 @@ const steps = [
     scene: () => tableCard('Keep everything vs selective, GB', T3('setting', 'all', 'selective'), s.cases.map((c) => [tag(c), gb2(c.none), gb2(c.sel)]), `${pct(c2.selSave, 1)} saved`, 1),
   },
   {
+    short: 'Some layers', chapter: 'concept', title: 'Between none and full: redo only some layers',
+    body: [
+      `<p>Full recompute is not all or nothing. The recompute paper names a simple approach: "${say('kSimple')}". Say r of the L layers redo their work. Then ${raw(FORMULA.some)}, and the extra work is the full price times r ÷ L.</p>`,
+      `<p>For Qwen3-8B's shape at ${tag(c2)}, with the scores already dropped: redoing no layer keeps ${gb2(some[0].kept)} GB. Redoing ${half.r} of ${s.L} keeps ${gb2(half.kept)} GB for ${pct(half.extra, 1)} more work. Redoing all of them keeps ${gb2(all.kept)} GB for ${pct(all.extra, 1)}. While backward redoes a layer, that layer's ${gb2(mv.bytes)} GB exists again, so add it once. Our arithmetic.</p>`,
+      `<p>The paper's warning is about coarse steps. For MT-NLG, a very large model split over many GPUs, "${say('kCoarse')}".</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Short by a few gigabytes? Redo a few layers, not all of them.' },
+    changes: [['~', `${half.r} layers: ${gb2(half.kept)} GB, ${pct(half.extra, 1)} more work`]], metrics: chips('a dial', `${half.r} of ${s.L} layers`, `${gb2(half.kept)} GB kept`),
+    scene: () => tableCard(`${tag(c2)}, scores dropped (our arithmetic)`, T3('layers redone', 'kept GB', 'extra work'), some.map((x) => [String(x.r), gb2(x.kept), pct(x.extra, 1)]), 'a dial, not a switch', 2),
+  },
+  {
+    short: 'Move it', chapter: 'concept', title: 'Or move the activations to the CPU',
+    body: [
+      `<p>There is a third choice besides keeping and redoing: move the saved tensors to the CPU's memory and bring them back. PyTorch has a context manager for it, ${raw(CMD.cpu)}: "${say('saveCpu')}".</p>`,
+      pre(SNIPPETS.cpu),
+      `<p>Compare the two prices for one layer at ${tag(c2)}. Its ${gb2(mv.bytes)} GB takes ${ms(mv.copyS)} over PCIe, the link between CPU and GPU, at ${PCIE.gbs} GB/s each way (lesson 4.1), and the same again to come back. Redoing the layer's forward pass is about ${fmtInt(mv.flops / 1e9)} billion FLOPs (one FLOP is one add or multiply), or ${ms(mv.redoS)} at the H100's dense BF16 peak. Our arithmetic; both are floors, and real runs are slower.</p>`,
+      `<p>Our reading: here redoing is cheaper, unless the copy can run while the GPU does other work. With ${raw('pin_memory=True')} the copy back is asynchronous, so some of it can hide that way.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'Making a tensor again can be faster than fetching it.' },
+    changes: [['~', `${ms(mv.copyS)} each way, or ${ms(mv.redoS)} to redo`]], metrics: chips('copy or redo', `${ms(mv.redoS)} to redo`, 'the cheaper one'),
+    scene: () => barsCard('One layer, floors (our arithmetic)', [
+      { label: 'copy out', v: mv.copyS, text: ms(mv.copyS), color: COL.changed },
+      { label: 'copy back', v: mv.copyS, text: ms(mv.copyS), color: COL.changed },
+      { label: 'redo it', v: mv.redoS, text: ms(mv.redoS), color: COL.hit },
+    ], 'redoing is cheaper here'),
+  },
+  {
     short: 'What fits', chapter: 'concept', title: 'What fits in the room that is left',
     body: [
-      `<p>Lesson 3.3's all-BF16 recipe leaves ${gb(s.left)} GB on one ${GPU.name} after the weights, gradients and Adam states (our arithmetic from that lesson). That recipe has the lost-update risk shown there, and we leave nothing for the CUDA context, the logits or fragmented memory, so read these as upper bounds.</p>`,
+      `<p>Lesson 3.3's all-BF16 recipe leaves ${gb(s.left)} GB on one ${GPU.name} after the weights, gradients and Adam states (our arithmetic from that lesson). That recipe has the lost-update risk shown there, and we leave nothing for the CUDA context, the logits or fragmented memory, so read these as rough counts, not promises.</p>`,
       `<p>Sequences per step that fit in ${gb(s.left)} GB: at s = ${fa.s}: keep everything ${fa.none}, selective ${fa.sel}, full ${fa.full}. At s = ${fb.s}: keep everything ${fb.none}, selective ${fb.sel}, full ${fb.full}. (Full is counted at its peak: the kept inputs plus one layer's full activations.)</p>`,
       `<p>Our reading: a longer sequence turns "full recompute is a nice saving" into "full recompute is the only way it runs". Longer text needs more recompute, not less.</p>`,
+      `<p>The table keeps room for the gradients during forward too. That is right with gradient accumulation (lesson 1.5), where they stay from one micro-batch to the next. Without it they are cleared before forward. Then one selective sequence at s = ${fb.s} ends its forward pass at ${gb(s.selFwd2)} GB and gets through, if the update also fits.</p>`,
+      `<p>Which part wins changes with the batch. Take lesson 3.3's ${s.bpp} bytes of state per parameter, ${fmtInt(SHAPES_S)} tokens and the scores dropped, for three model shapes: 7B (${sh7.L} layers of width ${fmtInt(sh7.h)}), 70B (${sh70.L} of ${fmtInt(sh70.h)}) and GPT-3 (${shG.L} of ${fmtInt(shG.h)}). One sequence costs ${gb(sh7.act)} GB of activations against ${fmtInt(sh7.state / 1e9)} GB of state for a 7B shape, ${gb(sh70.act)} against ${fmtInt(sh70.state / 1e9)} for a 70B shape, and ${gb(shG.act)} against ${fmtInt(shG.state / 1e9)} for GPT-3. Activations pass the state at ${sh7.pass}, ${sh70.pass} and ${shG.pass} sequences, summed over all GPUs. Our arithmetic.</p>`,
     ],
     callout: { kind: 'warn', text: 'Recompute is paid for with time. Turn on the least you need to fit.' },
     changes: [['+', `${fa.full} sequences at s = ${fa.s} with full recompute`]], metrics: chips('room left', `${gb(s.left)} GB`, `${fa.full} vs ${fa.none} sequences`),
     scene: () => tableCard(`Sequences in ${gb(s.left)} GB (our arithmetic)`, T4('length s', 'all', 'selective', 'full'), s.fit.map((f) => [String(f.s), String(f.none), String(f.sel), String(f.full)]), `${fa.none} against ${fa.full}`, 0),
+  },
+  {
+    short: 'Measure it', chapter: 'concept', title: 'Measure the peak instead of trusting the sum',
+    body: [
+      `<p>The sum is a plan. PyTorch's counters, all under ${raw('torch.cuda')}, say what happened. ${raw(CMD.alloc)} is the bytes in live tensors now. ${raw(CMD.peak)} is the highest that number has been since ${raw(CMD.reset)}. ${raw(CMD.reserved)} is what PyTorch's allocator (the part that hands out GPU memory) holds from the driver, in use or not. ${raw(CMD.summary)} prints it all as a table.</p>`,
+      `<p>Read the peak after each phase, for two steps, because the Adam states appear in the first update:</p>`,
+      pre(SNIPPETS.peak),
+      `<p>${raw('nvidia-smi')} shows more than any of these. It counts the CUDA context (what the driver sets up for your program), and the docs warn that "${say('smi')}".</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Plan with the sum, decide with the peak.' },
+    changes: [['+', 'a peak for each phase']], metrics: chips('peak allocated', 'three reads per step', 'the phase that peaks'),
+    scene: () => tableCard('What each counter counts', T2('counter', 'counts'), [
+      ['memory_allocated', 'live tensors now'],
+      ['max_memory_allocated', 'highest so far'],
+      ['memory_reserved', 'held by PyTorch'],
+      ['nvidia-smi', 'that, and the rest'],
+    ], 'read the peak', 1),
+  },
+  {
+    short: 'Snapshot', chapter: 'concept', title: 'Find the tensor that owns the peak',
+    body: [
+      `<p>A counter gives you a number, not a culprit. A memory snapshot records each allocation with the line of code that made it:</p>`,
+      pre(SNIPPETS.snapshot),
+      `<p>Drop the file on ${raw(CMD.viz)}. The viewer runs in your browser, and the docs say: "${say('noUpload')}" Its timeline draws every live tensor; point at a block to see the calls that made it.</p>`,
+      `<p>A snapshot has a blind spot: "${say('invisible')}" The Playbook names one such cost: "${say('upKernels')}". So measure your own margin once: on a short run, take what ${raw('nvidia-smi')} shows minus your peak of live tensors, and keep that much free in later plans. We found no source for a fixed percentage.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Take the snapshot on a setting that fits, then look at what stands at the top.' },
+    changes: [['+', 'a name for the peak']], metrics: chips('memory snapshot', 'every live tensor', 'the line to change'),
+    scene: () => textCard('From peak to line of code', [
+      'start recording',
+      'run a few steps',
+      'save the file, open the viewer',
+      'point at the tallest block',
+    ], 'which line owns the peak'),
+  },
+  {
+    short: 'The error', chapter: 'concept', title: 'Out of memory: read the message, then the place',
+    body: [
+      `<p>The error line already says a lot. In PyTorch it reads, with your sizes filled in:</p>`,
+      pre(SNIPPETS.oom),
+      `<p>Allocated means live tensors. Reserved but unallocated means memory PyTorch holds and could not use for this request.</p>`,
+      `<p>Then look at which line of your script failed. In forward or backward, suspect the activations. At the first ${raw('optimizer.step()')}, suspect the Adam states, which are created there (lesson 3.3), or the update's own work memory. In the forward pass of step two, suspect both together: the states now stand under the activations. At a later step, after many good ones, suspect a longer batch, free memory in small pieces, or a leak. This list is our reading of the earlier steps.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'The place it failed tells you which part of the sum to doubt.' },
+    changes: [['+', 'message, then place']], metrics: chips('where it failed', 'allocated, reserved', 'a suspect'),
+    scene: () => tableCard('Where it failed', T2('place', 'first suspect'), [
+      ['forward or backward', 'activations'],
+      ['first update', 'Adam states'],
+      ['second forward', 'states + activations'],
+      ['much later', 'longer batch, or a leak'],
+    ], 'where did it fail?'),
+  },
+  {
+    short: 'Which kind', chapter: 'concept', title: 'A true shortage, small pieces, or a leak?',
+    body: [
+      `<p><b>A true shortage:</b> allocated is close to the card's capacity. You need fewer bytes. Check first that the fused attention kernel is on: without it the score matrices come back, ${gb2(c2.none)} GB against ${gb2(c2.sel)} at ${tag(c2)}.</p>`,
+      `<p><b>Fragmentation</b>, free memory in pieces too small to use: reserved but unallocated is large. The error suggests ${raw(CMD.expand)}. The docs call it experimental and say: "${say('expand')}" A segment is one stretch of memory taken from the driver. Calling ${raw(CMD.empty)} is not the cure, since "${say('emptyCache')}".</p>`,
+      `<p><b>A leak:</b> allocated rises a little every step. A common cause is ${raw(CMD.leak)}. The loss carries the record of how it was computed, so the docs say "${say('faqLeak')}". Write ${raw(CMD.noLeak)} instead.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'A smaller batch hides a leak for a while. It does not fix it.' },
+    changes: [['+', 'three kinds, three first moves']], metrics: chips('three kinds', 'allocated vs reserved', 'the right first move'),
+    scene: () => tableCard('Which kind is it?', T2('what you see', 'what it is'), [
+      ['allocated near capacity', 'a true shortage'],
+      ['large reserved, unallocated', 'small pieces'],
+      ['allocated rises every step', 'a leak'],
+    ], 'three kinds'),
+  },
+  {
+    short: 'The fixes', chapter: 'concept', title: 'Fixes in order: keep your experiment first',
+    body: [
+      `<p>First confirm that the state alone fits (lesson 3.3). If not, no batch fix helps. Then, for a true shortage:</p>`,
+      `<p><b>One:</b> fused attention, if it is off. <b>Two:</b> a smaller micro-batch with gradient accumulation (lesson 1.5); the gradient is the same if you divide correctly. <b>Three:</b> selective recompute, if your kernel is not fused. <b>Four:</b> recompute some or all layers, up to ${pct(s.extraFull, 0)} more work. <b>Five:</b> 8-bit Adam states (lesson 1.7): lesson 3.3's ${s.bpp} bytes per parameter become ${s.bpp8}. <b>Six:</b> share the state over more GPUs (lessons 6.5 to 6.7) or move the optimizer to the CPU (lesson 6.7). <b>Seven:</b> a shorter sequence or a smaller model.</p>`,
+      `<p>The seventh is last because it changes what you train, so results no longer compare. The others change how the same training is computed. The 8-bit states do round Adam's averages; their paper says they "${say('b8Same')}", but check your loss curve once. With one sequence per micro-batch, fix two has nothing left to give. The order is our reading, not a published rule.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Spend time before you change the experiment.' },
+    changes: [['~', 'six fixes keep the experiment, one does not']], metrics: chips('an order', 'cheapest first', 'same experiment'),
+    scene: () => tableCard('Fix, and what it costs', T2('fix', 'cost'), [
+      ['fused attention', 'almost nothing'],
+      ['smaller micro-batch', 'more passes'],
+      ['selective recompute', 'a little work'],
+      ['recompute layers', `up to ${pct(s.extraFull, 0)} more work`],
+      ['8-bit Adam states', 'rounded averages'],
+      ['more GPUs, or the CPU', 'traffic'],
+      ['shorter text, smaller model', 'a new experiment'],
+    ], 'keep the experiment', 6),
   },
   {
     short: 'Use it', chapter: 'result', title: 'Pick the cheapest saving that fits',
@@ -146,7 +296,7 @@ const steps = [
       `<p>In PyTorch the call is ${raw(CMD.checkpoint)}, and the docs say "${say('pcReentrant')}". For a run of layers there is ${raw(CMD.seq)}, and for choosing which operations to redo the docs have ${raw(CMD.policy)}: "${say('pcSelective')}" The docs also say how it works: "${say('pcRerun')}"</p>`,
       `<p>We have not run any of this on a GPU. Measure memory and step time on your own setup. Next: the roofline, a way to tell whether an operation waits on memory or on maths (lesson 3.5).</p>`,
     ],
-    callout: { kind: 'tip', text: 'Our reading, an order of tries: fused attention, then selective, then full, then a smaller batch.' },
+    callout: { kind: 'tip', text: 'Our reading, an order of tries: fused attention, then a smaller micro-batch with accumulation, then selective, then full, then a smaller batch.' },
     changes: [['+', 'memory against time, per layer']], metrics: chips('the trade', `${pct(s.extraFull, 0)} more work`, 'for less memory'),
     scene: () => textCard('Activations and recompute', [
       'activations grow with batch and length',
@@ -161,15 +311,15 @@ export const lesson = {
   id: 't3-activations-recompute', number: '3.4', track: 'Track 3: One GPU', section: 'Lessons',
   title: 'Activations and recompute',
   summary: `What the forward pass keeps for backward, how it grows with batch and length, and what full and selective recompute save and cost, with the paper's count at Qwen3-8B's width on one H100.`,
-  minutes: 15, // reading time: my estimate, the one number not computed
+  minutes: 24, // reading time: my estimate, the one number not computed
   level: 'Intermediate', nextLesson: '3.5 The roofline', nextHref: '#/3.5/1',
   metrics: [{ key: 'what', label: 'Idea' }, { key: 'number', label: 'Number' }, { key: 'gives', label: 'Gives' }],
   legend: [],
   goals: [
     { text: 'Say what an activation is and why backward needs it', step: 2 },
     { text: 'Use the per-layer count and see what grows with batch and length', step: 4 },
-    { text: 'Compare full and selective recompute: what each keeps and what it costs', step: 8 },
-    { text: 'Work out what fits in the room left on one card', step: 9 },
+    { text: 'Compare full and selective recompute: what each keeps and what it costs', step: 10 },
+    { text: 'Work out what fits in the room left on one card', step: 13 },
   ],
   steps,
   extras: {

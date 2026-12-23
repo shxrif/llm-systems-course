@@ -41,7 +41,7 @@ const steps = [
     body: [
       `<p>In lesson 5.25 a small model, Qwen3-0.6B, drafted for Qwen3-8B. It works, but it is a second model: its weights sit next to the big ones, it keeps its own KV cache, and its ${K} steps add at least ${fmtMs(s.r.draft)} to every round (lesson 5.26 showed that this is what makes speculation lose at high load).</p>`,
       `<p>Two ideas remove the second model. Lookup copies the guess from text the request has already seen. Medusa adds extra output layers, heads, to the big model itself. Both feed the same check and the same keep-or-redraw rule of lesson 5.25; only the source of the guesses changes.</p>`,
-      `<p>This lesson builds both, counts what each really costs, and says which ones vLLM ${VERSION} can run. The boxes above each scene show a drafter's round on our floor and its break-even: the round time over one plain step, the words a round must give to beat plain decoding (lesson 5.26).</p>`,
+      `<p>This lesson builds both, counts what each really costs, and says which ones vLLM ${VERSION} can run. The numbers listed at a step show a drafter's round on our floor and its break-even: the round time over one plain step, the words a round must give to beat plain decoding (lesson 5.26).</p>`,
     ],
     callout: { kind: 'insight', text: 'The check and the rule stay the same; only where the guesses come from changes.' },
     changes: [['+', `drafter: ${fmtMs(s.r.draft)} a round`]], metrics: chipDrafter,

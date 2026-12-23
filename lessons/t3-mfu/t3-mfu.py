@@ -54,3 +54,13 @@ hw = (2 + 4 + 2) / (2 + 4)
 rules = [('careful count', careful), ('sparse peak', careful / sparse_factor), ('recompute counted', careful * hw),
          ('all parameters', careful * (6 * n_all + attn) / total), ('no attention', careful * six / total)]
 for name, v in rules: print(f"rule {name}: {v * 100:.1f}%")
+
+# Serving one chat: the same idea with bytes. Each new token reads every weight once plus the chat's cache (and writes its own entry).
+ctx, bw, ms = 850, 3.35e12, 8                                                          # the 8 ms per token is made up
+read = 2 * n_all + (ctx + 1) * 2 * layers * kv * hd * 2                                # bytes: BF16 weights, keys and values
+work = 2 * n_mm + 4 * layers * heads * hd * ctx                                        # forward pass only
+floor = read / bw
+def use(t): return read / t / bw * 100, work / t / peak * 100
+(mbu1, mfu1), (mbu2, mfu2) = use(ms / 1e3), use(floor)
+print(f"one chat of {ctx} tokens: {read / 1e9:.2f} GB and {work:,} FLOPs per new token")
+print(f"at {ms} ms per token: MBU {mbu1:.1f}%, MFU {mfu1:.2f}%; at the {floor * 1e3:.2f} ms floor: MBU {mbu2:.0f}%, MFU {mfu2:.2f}%")

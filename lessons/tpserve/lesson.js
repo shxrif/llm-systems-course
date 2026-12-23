@@ -40,7 +40,7 @@ const steps = [
   {
     short: 'Five words', chapter: 'concept', title: 'Words from Track 4, in one line each',
     body: [
-      `<p>Track 4 is not built yet, so here is what we need from it, in plain words.</p>`,
+      `<p>Track 4 teaches these in full. Here is what we need from it, in plain words.</p>`,
       `<p><b>Links.</b> The eight GPUs of a DGX H100 reach each other through NVSwitch chips. NVIDIA's DGX H100 guide lists the switch row as: "${say('dgxSwitch')}". NVIDIA's Hopper blog calls NVLink "${say('hopperTotal')}", and the JAX Scaling Book says "${say('jaxHalf')}". Our reading: ${s.total} GB/s is both directions together, so ${s.perDir} GB/s each way. Measured, "${say('jax370')}" (full lesson 4.1, coming).</p>`,
       `<p><b>All-reduce.</b> Every GPU holds a partial result. An all-reduce adds them and gives every GPU the total. At best it takes ${raw(FORMULA.ring)}, where S is the message size, B the link speed and n the number of GPUs (nccl-tests: ${code('ncclLb')}). Full lesson 4.2, coming.</p>`,
       `<p><b>Gather.</b> Every GPU holds one piece; a gather collects the pieces on one GPU (an all-gather puts all pieces on every GPU). Full lesson 4.3, coming.</p>`,

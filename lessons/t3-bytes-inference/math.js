@@ -22,6 +22,20 @@ export const UNIT = { gb: 1e9, kib: 1024 };
 export const SCALE_BLOCK = { nvfp4: 16, mxfp4: 32 };      // values that share one scale (lesson 0.7; the NVIDIA blog quote below)
 export const fileBytes = (f) => (f.bf16 || 0) * BYTES.bf16 + (f.f8 || 0) * BYTES.f8 + (f.i32 || 0) * BYTES.i32;
 
+// ---- a model released in four bits: gpt-oss-120b, rebuilt from its config.json (the tests compare with its index total_size) ------------
+export const OSS = { name: 'gpt-oss-120b', layers: 36, experts: 128, hidden: 2880, inter: 2880, vocab: 201088, heads: 64, kvHeads: 8, headDim: 64, matrices: 3, slidingLayers: 18, window: 128, totalBytes: 65248815744, paperB: 116.83, paperGiB: 60.8 };   // matrices per expert: gate, up, down
+export function ossFile() {
+  const bits = 4 + 8 / SCALE_BLOCK.mxfp4;
+  const expert = OSS.layers * OSS.experts * OSS.matrices * OSS.inter * OSS.hidden, expertBytes = (expert * bits) / 8;
+  // everything that is not an expert matrix: both vocabulary tables, attention (with biases and one sink per head), router, norms, expert biases
+  const h = OSS.hidden, qh = OSS.heads * OSS.headDim, kh = OSS.kvHeads * OSS.headDim;
+  const attention = (h * qh + qh) + 2 * (h * kh + kh) + (qh * h + h) + OSS.heads;
+  const perLayer = attention + (h * OSS.experts + OSS.experts) + 2 * h + OSS.experts * (2 * OSS.inter + h);
+  const rest = 2 * OSS.vocab * h + OSS.layers * perLayer + h, restBytes = rest * BYTES.bf16;
+  const params = expert + rest, bf16 = params * BYTES.bf16, sum = expertBytes + restBytes;
+  return { bits, expert, expertBytes, rest, restBytes, sum, params, bf16, share: expert / params, restShare: rest / params, bitsAll: (OSS.totalBytes * 8) / params, gib: OSS.totalBytes / 2 ** 30, cards: Math.ceil(bf16 / G.bytes), left: G.bytes - OSS.totalBytes };
+}
+
 // ---- the toy: chats arrive one after another; the engine admits each while its whole cache still fits ----------------------------
 export const TOY = { seed: 7, requests: 400, minLen: 256, span: 7937 };    // lengths 256 to 8,192 tokens, Park-Miller picks
 export const CHAT_TOKENS = 8192;                                           // one "full" chat for the table of how many fit
@@ -64,6 +78,7 @@ export function story() {
   const toy = SETUPS.map((s, i) => ({ ...s, ...admit(budget[s.file], per[s.kv], lens), vsFirst: 0 }));
   toy.forEach((t) => { t.vsFirst = t.n / toy[0].n; });
   return {
+    oss: ossFile(), ehShare: eh / params,
     params, hbm, eh, fmts, bytes, fp8, awq, read, plain, plainWeightsOnly: bytes.bf16 / hbm,
     per, layer, perThousand: per.bf16 * 1000, chat: per.bf16 * CHAT_TOKENS, fullCtx: M.maxContext * per.bf16, fullCtxFp8: M.maxContext * per.fp8,
     ctxChat: CTX * per.bf16, chatFp8: CHAT_TOKENS * per.fp8, toyGain: toy[2].n / toy[1].n, fpGain: per.bf16 / per.fp8,
@@ -94,6 +109,7 @@ export const EXPR = {
   opt: '2 × 5120 × 40 × 2',
   embed: `2 × ${fmtInt(VOCAB['qwen3-8b'])} × ${fmtInt(QWEN3.hidden)}`,
   awqBits: `${FILES.awq.bits} + (${FILES.awq.zeroBits} + ${FILES.awq.scaleBits}) ÷ ${FILES.awq.group}`,
+  ossExperts: `${OSS.layers} layers × ${OSS.experts} experts × ${OSS.matrices} matrices × ${fmtInt(OSS.inter)} × ${fmtInt(OSS.hidden)}`,
   nvBits: '4 + 8 ÷ 16',
   mxBits: '4 + 8 ÷ 32',
 };
@@ -113,6 +129,9 @@ export const Q = {
   mqa: ['Multi-query attention (MQA), which only uses a single key-value head, drastically speeds up decoder inference.', T + 'gqa-2305.13245-abs.txt'],
   fp8kv: ['Quantizing the KV (Key-Value) cache to FP8 format can significantly reduce its memory footprint.', QD + 'vllm-v0.34.0-docs-quantization-quantized_kvcache.md'],
   kvAuto: ["Use the model's default data type", QD + 'vllm-v0.34.0-docs-quantization-quantized_kvcache.md'],
+  ossBits: ['weights are quantized to 4.25 bits per parameter', T + 'gpt-oss-2508.10925v1.txt'],
+  ossFit: ['enables the larger model to fit on a single 80GB GPU', T + 'gpt-oss-2508.10925v1.txt'],
+  hybridSw: ['reserve slots only for the most recent sliding_window_size tokens', T + 'vllm-hybrid-kv-cache-manager.txt'],
   nvNv: ['4 bits (1 sign, 2 exponent, 1 mantissa) plus 1 shared FP8 scale per 16 value block', QD + 'nvidia-nvfp4-blog.txt'],
 };
 export const say = (k) => Q[k][0];
@@ -128,6 +147,9 @@ export const SOURCES = {
   h100Smi: SK.h100Smi,
   vllmKv: { label: 'vLLM v0.34.0 docs: quantized KV cache', url: 'https://github.com/vllm-project/vllm/blob/v0.34.0/docs/features/quantization/quantized_kvcache.md' },
   nvfp4: S0.nvfp4,
+  gptoss: { label: 'OpenAI, gpt-oss-120b & gpt-oss-20b Model Card (arXiv 2508.10925, version 1): parameter counts, checkpoint size and the four-bit expert weights', url: 'https://arxiv.org/abs/2508.10925' },
+  gptossFiles: { label: 'openai/gpt-oss-120b on Hugging Face: config.json and the total size in its weights index', url: 'https://huggingface.co/openai/gpt-oss-120b' },
+  hybridKv: { label: 'vLLM design docs: Hybrid KV Cache Manager (cache for models that mix layer kinds)', url: 'https://docs.vllm.ai/en/latest/design/hybrid_kv_cache_manager/' },
   llama1: SK.llama1Paper, llama31_70bConfig: SK.llama31_70bConfig,
 };
 

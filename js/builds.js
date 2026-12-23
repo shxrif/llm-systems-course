@@ -1,3 +1,6 @@
+// Yuvraj Singh's from-scratch rebuilds (SmolHub), and which lessons they belong to.
+import { esc } from './iso.js';
+
 export const SMOLHUB = 'https://smolhub.com/smolhub/';
 
 const CODE_BASE = 'https://github.com/YuvrajSingh-mist/Paper-Replications-and-Experiments/tree/master/Replications/';
@@ -298,3 +301,14 @@ export const BY_LESSON = {
   '11.3': ['whisper', 'moonshine', 'clap', 'tts'],
   '11.4': ['llava', 'paligemma'],
 };
+
+// One project as a line: its page, what it is, and its code.
+export const buildLine = (p) => `<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.name)}</a>: ${esc(p.line)} <a href="${esc(p.code)}" target="_blank" rel="noopener">code</a>`;
+
+// The "Build it yourself" box under a lesson; it stays empty (and so hidden) for lessons without a rebuild.
+export function buildsBox(el, number) {
+  const ids = BY_LESSON[number];
+  if (!ids) return;
+  el.innerHTML = `<p class="lead">Rebuilt from scratch and trained by Yuvraj Singh (<a href="${esc(SMOLHUB)}" target="_blank" rel="noopener">SmolHub</a>). Read his code after this lesson.</p>` +
+    `<ul class="links">${ids.map((id) => `<li>${buildLine(PROJECTS[id])}</li>`).join('')}</ul>`;
+}

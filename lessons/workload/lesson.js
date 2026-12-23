@@ -5,6 +5,7 @@ import {
   QUOTES, SOURCES, CHECKED, VLLM, TRY, MIX, IMG, fmtInt, fmtGB, ms, usd, f1, pct,
 } from './math.js';
 import { pill, labelScaleNow } from '../../js/iso.js';
+import { asCard } from '../../js/cards.js';
 import { WORK, DEEPER } from './math.js';
 import { workBox, deeperBox } from '../../js/extras.js';
 import { paint } from '../../js/player.js';
@@ -29,14 +30,14 @@ function textCard(title, lines, hero, note) {
   const W = 420, H = 44 + lines.length * 26 + 8;
   let inner = t2(14, 26, title, { size: 14, weight: 700 });
   lines.forEach(([txt, bold, cls], i) => { inner += t2(14, 56 + i * 26, txt, { size: 14, weight: bold ? 700 : 400, cls: cls || '' }); });
-  return place(W, H, inner, hero, note);
+  return asCard({ kind: 'text', title, lines, hero, note }, place(W, H, inner, hero, note));
 }
 function tableCard(title, cols, rows, hero) {
   const W = 420, H = 44 + (rows.length + 1) * 26 + 6;
   let inner = t2(14, 26, title, { size: 14, weight: 700 });
   cols.forEach(([label, x, anchor]) => { inner += t2(x, 56, label, { size: 14, weight: 700, anchor, cls: 'muted' }); });
   rows.forEach((r, i) => r.forEach((v, j) => { inner += t2(cols[j][1], 82 + i * 26, v, { size: 14, anchor: cols[j][2], weight: j === 0 ? 700 : 400 }); }));
-  return place(W, H, inner, hero);
+  return asCard({ kind: 'table', title, cols, rows, hero }, place(W, H, inner, hero));
 }
 // One bar per shape: requests that fit at once (or any other per-shape number).
 function barsCard(title, items, hero, x1 = 330) {
@@ -47,7 +48,7 @@ function barsCard(title, items, hero, x1 = 330) {
     inner += t2(14, y + 18, x.label, { size: 14 });
     inner += `<rect class="bar" x="${x0}" y="${y + 4}" width="${w.toFixed(1)}" height="18" rx="3" fill="${x.color}"/>` + t2(x0 + w + 8, y + 18, x.text, { size: 14, weight: 700 });
   });
-  return place(W, H, inner, hero);
+  return asCard({ kind: 'bars', title, items, hero }, place(W, H, inner, hero));
 }
 
 const short = (x) => (x.label === 'Code completion' ? 'Code' : x.label);

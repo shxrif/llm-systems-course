@@ -1,7 +1,7 @@
 // Lesson 3.3: Bytes for training. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t3-bytes-training.mjs fails if one is).
 import {
-  story, quiz, say, FORMULA, CMD, QW, GPU, B, ZERO, US, DEMO, RECIPES, SOURCES, CHECKED, WORK, DEEPER, fmtInt, f4, f6, times, pct, gb,
+  story, quiz, say, FORMULA, CMD, QW, GPU, B, ZERO, US, DEMO, SERVE, RECIPES, SOURCES, CHECKED, WORK, DEEPER, fmtInt, f4, f6, times, pct, gb,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { textCard, tableCard, barsCard, COL } from '../prefix/lesson.js';
@@ -15,6 +15,7 @@ const T2 = [['item', 14, 'start'], ['value', 406, 'end']];
 const T3 = (a, b, c) => [[a, 14, 'start'], [b, 230, 'end'], [c, 406, 'end']];
 const R = s.rec, z = R.zero, a32 = R.adam32, d = s.demo;
 const sum = (r) => r.parts.map(([, b]) => b).join(' + ');
+const w = s.bills, fit = s.fit;
 const gbOf = (b) => gb(s.params * b);
 
 const steps = [
@@ -158,6 +159,32 @@ const steps = [
     ], 'state alone is too big'),
   },
   {
+    short: 'Two bills', chapter: 'concept', title: 'The same model: a serving bill and a training bill',
+    body: [
+      `<p>Put the two jobs side by side for Qwen3-8B. Serving: ${SERVE.chats} chats, each holding ${SERVE.tokens} tokens so far. The weights take ${gb(QW.bytes)} GB. The KV cache (the keys and values saved for every token, lesson 3.2) takes ${SERVE.chats} × ${SERVE.tokens} × ${fmtInt(SERVE.perToken)} bytes = ${gb(w.cache)} GB. Together ${gb(w.serve)} GB. That fits an ${GPU.gb} GB card with plenty left for the engine's own working memory.</p>`,
+      `<p>Training: ${w.rows.map((r) => `${r.name} ${gb(r.train)}`).join(', ')}. Together ${gb(w.train)} GB, and activations come on top. That does not fit, with or without them.</p>`,
+      `<p>Five rows exist only in training: the gradients, the FP32 copy, m, v, and the activations saved for the backward pass. One row exists only in serving: the cache. So "it runs on my GPU" tells you about serving, not about training. The training state alone is ${times(s.trainOverWeights, 0)} the weights. Our arithmetic; no GPU run.</p>`,
+    ],
+    callout: { kind: 'insight', text: 'Serving adds a cache to the weights. Training adds gradients, a copy, two states and activations.' },
+    changes: [['~', `${gb(w.serve)} GB to serve, ${gb(w.train)} GB to train`]], metrics: chips('two jobs', `${gb(w.serve)} vs ${gb(w.train)} GB`, 'one fits, one does not'),
+    scene: () => tableCard('Qwen3-8B, GB (our arithmetic)', T3('row', 'serving', 'training'), [
+      ...w.rows.map((r) => [r.name, r.serve ? gb(r.serve) : 'none', gb(r.train)]),
+      ['KV cache', gb(w.cache), 'none'], ['activations', 'not saved', 'extra'], ['total', gb(w.serve), `${gb(w.train)} + extra`],
+    ], 'different rows', w.rows.length + 2),
+  },
+  {
+    short: 'Out of memory', chapter: 'concept', title: 'Out of memory? First ask if the state fits',
+    body: [
+      `<p>Training stops, and PyTorch prints "${say('oom')}" and a size. The usual reflex is a smaller batch. But the batch changes the activations, not the state: the ZeRO paper gives activation memory as proportional to layers, hidden size, sequence length and batch size, while the state is a fixed count per parameter. If the state alone is bigger than the card, a batch of one fails too.</p>`,
+      `<p>So multiply first. At ${z.bpp} bytes, models of ${fit.sizesText} billion parameters need ${fit.statesText} GB. Against the datasheet's ${GPU.gb} GB, the first two fit. The third leaves nothing for activations. The fourth does not fit.</p>`,
+      `<p>If the state does not fit, use fewer bytes per parameter, share it over more GPUs (lesson 6.5), or train a smaller model. Eight-bit Adam stores m and v in one byte each (lesson 1.7). With the FP32 copy kept: ${fit.parts8.join(' + ')} = ${fit.bpp8} bytes. For Qwen3-8B that is ${gb(fit.state8)} GB, still over ${GPU.gb}. The driver counts a little more memory on this card, ${(fit.smi / 1e9).toFixed(2)} GB (lesson 3.2), but that leaves only ${gb(fit.smiLeft)} GB for everything else.</p>`,
+      `<p>If the state does fit, what is left is for activations. Then batch size, length and recompute are the right knobs (lesson 3.4). Our arithmetic.</p>`,
+    ],
+    callout: { kind: 'tip', text: 'Parameters times bytes per parameter, against the card. Do that before you touch the batch size.' },
+    changes: [['+', 'one multiplication before any other fix']], metrics: chips('state first', `${z.bpp} bytes × parameters`, 'which fix can work'),
+    scene: () => tableCard(`State at ${z.bpp} bytes, ${GPU.gb} GB card`, T3('parameters', 'state, GB', 'fits?'), fit.rows.map((r) => [r.name, gb(r.state), r.verdict]), 'batch size is not in it', fit.rows.length - 1),
+  },
+  {
     short: 'Ways out', chapter: 'result', title: 'Where the byte rule comes from, and what you can change',
     body: [
       `<p>The rule: ${raw(FORMULA.rule)}, with K = ${raw(FORMULA.k.replace('K = ', ''))} for mixed-precision Adam. Weights and gradients ${B.bf16} each, then an FP32 copy, m and v at ${B.fp32} each. For Qwen3-8B it is ${gb(z.total)} GB, ${times(s.trainOverWeights, 0)} the BF16 weights, ${times(z.over)} one ${GPU.name}.</p>`,
@@ -179,7 +206,7 @@ export const lesson = {
   id: 't3-bytes-training', number: '3.3', track: 'Track 3: One GPU', section: 'Lessons',
   title: 'Bytes for training',
   summary: `Where the ${z.bpp}-bytes-per-parameter rule comes from: weights, gradients, an FP32 copy and Adam states, checked against the ZeRO paper and the Ultra-Scale Playbook, and what it means for Qwen3-8B on one H100.`,
-  minutes: 14, // reading time: my estimate, the one number not computed
+  minutes: 16, // reading time: my estimate, the one number not computed
   level: 'Foundations', nextLesson: '3.4 Activations and recompute', nextHref: '#/3.4/1',
   metrics: [{ key: 'what', label: 'Idea' }, { key: 'number', label: 'Number' }, { key: 'gives', label: 'Gives' }],
   legend: [],
@@ -193,7 +220,7 @@ export const lesson = {
   extras: {
     atwork: (el) => workBox(el, WORK),
     deeper: (el) => deeperBox(el, DEEPER),
-    code: (el) => codeCell(el, new URL('./t3-bytes-training.py', import.meta.url), 'Bytes per parameter for five recipes, what they cost for Qwen3-8B on one H100, and the BF16 toy with and without an FP32 copy. Change the update size or the number of steps and run it again.'),
+    code: (el) => codeCell(el, new URL('./t3-bytes-training.py', import.meta.url), 'Bytes per parameter for five recipes, what they cost for Qwen3-8B on one H100, the serving bill beside the training bill, and the BF16 toy with and without an FP32 copy. Change the update size or the number of steps and run it again.'),
     quiz: (el) => quizBox(el, quiz()),
     sources: (el) => sourcesBox(el, SOURCES, CHECKED, 'lessons/t3-bytes-training/math.js'),
   },

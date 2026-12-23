@@ -69,6 +69,7 @@ const steps = [
     body: [
       `<p>Eight GPUs cannot each have a private wire to the other seven without splitting their links. A DGX H100 puts <b>NVSwitch</b> chips (switches for NVLink) between the GPUs. NVIDIA: "${say('nvswitch')}" The same box holds "${say('dgxGpus')}"</p>`,
       `<p>The effect, in our reading: any GPU can talk to any other through the switch without sharing its links among seven neighbours, so a group of eight behaves like one flat pool. That is why a collective such as AllReduce (lesson 4.2) can use the full bandwidth of every GPU at the same time.</p>`,
+      `<p>Other vendors have their own fast link. AMD's MI355X sheet lists "${say('amdLinks')}" and "${say('amdLink')}": ${EXPR.amd} per GPU (our arithmetic). Our reading: that is one link for each of the ${SPEC.amdLinks} other GPUs in a box of eight, so a single pair gets one link, ${fmtGBs(SPEC.amdLink)}. The sheet does not say whether the figure counts both directions, so find that out before you compare it with NVLink's ${fmtGBs(SPEC.nvlink)}.</p>`,
       `<p>NVLink can also cross servers, but only with extra switches. NVIDIA: "${say('nvswitchSystem')}" That is a special build; an ordinary cluster joins servers with InfiniBand, next.</p>`,
     ],
     callout: { kind: 'insight', text: 'Inside one server NVSwitch makes all eight GPUs equal neighbours.' },
@@ -100,6 +101,7 @@ const steps = [
       `<p>Different servers connect through network cards. In the DGX H100: "${say('dgxNics')}" The guide gives that line for the network cards; there are ${SPEC.nics} cards for ${SPEC.gpus} GPUs, and our reading is one card per GPU.</p>`,
       `<p>Network speeds are in bits. The card's spec says "${say('ndr')}": that is the NDR rate, four lanes at one hundred gigabits. A byte has ${BITS} bits, so ${EXPR.ib} (${raw(FORMULA.bits)}). Our reading is that a port's speed is for one direction. For the whole server: ${EXPR.node}.</p>`,
       `<p>The gap is large. Our arithmetic, one direction: NVLink ${fmtGBs(RATE.nvlink)} against InfiniBand ${fmtGBs(RATE.ib)} is ${times(s.ratio.ib, 0)} per GPU. The gap is old, not new. Megatron-LM's authors describe their own (older V100) cluster as "${say('megatron')}", which is ${times(s.ratio.mega, 0)} (our arithmetic). The paper does not say whether both figures count the same way, so take it as a rough sign only.</p>`,
+      `<p>The same job can run over Ethernet switches. <b>RoCE</b> (RDMA over Converged Ethernet) lets a network card read and write another machine's memory directly, as InfiniBand does. Meta trained its largest Llama 3 model on RoCE and the smaller ones on InfiniBand. The paper: "${say('roceBoth')}" It adds: "${say('roceSame')}". So look first at how many cards a server has and how fast they are (our reading). A ${SPEC.oldNicGbit} Gbit/s card gives ${RATE.oldIb} GB/s, and Qwen3-8B's weights would take ${fmtMs(s.oldIbT, 0)} over it instead of ${fmtMs(ib.t, 0)} (our arithmetic).</p>`,
     ],
     callout: { kind: 'warn', text: 'Network ports are quoted in bits; divide by eight to compare with GB/s.' },
     changes: [['+', `${fmtGBs(RATE.ib)} per card`]], metrics: chips('server to server', `${fmtGBs(RATE.ib)} per card`, `${times(s.ratio.ib, 0)} slower than NVLink`),
@@ -109,6 +111,22 @@ const steps = [
       ['cards', String(SPEC.nics)],
       ['whole server', fmtGBs(s.ratio.node)],
     ], `${fmtGBs(RATE.ib)} per card`, 1),
+  },
+  {
+    short: 'The switches', chapter: 'concept', title: 'Above the port: switches that thin out',
+    body: [
+      `<p>Servers hang on layers of switches: one per rack, more to join the racks. If the upper layers can carry everything the ports below can send, the network has <b>full bisection bandwidth</b>: any half of the GPUs can talk to the other half at full port speed. If not, it is <b>oversubscribed</b>.</p>`,
+      `<p>Llama 3's training cluster has both. Its racks form "${say('pod')}"; the layer above the pods has "${say('overSub')}". If every GPU sends across pods at once, a ${fmtGBs(RATE.ib)} port gets ${EXPR.thin} (our arithmetic).</p>`,
+      `<p>Our reading: keep groups that talk often under the same switches, and test at your full size. In that cluster "${say('rack16')}" on one switch, so a test on the two servers of one rack would never touch the thin layer.</p>`,
+      `<p>DeepSeek-V3's cluster avoided a third layer. It had ${SPEC.planes} separate two-layer networks, called planes, one per GPU of a server. Each plane joins only one GPU from each server, so two layers reach more servers (our reading). To change plane, traffic first hops inside the server to another network card.</p>`,
+    ],
+    callout: { kind: 'warn', text: 'Port speed is what you get under the same switches. Ask what is left when every GPU sends to the far side at once.' },
+    changes: [['+', `${EXPR.thin} per GPU across pods`]], metrics: chips('above the racks', `${RATE.thin.toFixed(1)} GB/s across pods`, `${fmtGBs(RATE.ib)} at the port`),
+    scene: () => tableCard('One GPU\'s share, every GPU sending', TWO, [
+      [`${SPEC.nicGbit} Gbit/s port`, fmtGBs(RATE.ib)],
+      [`${SPEC.oldNicGbit} Gbit/s port`, `${RATE.oldIb} GB/s`],
+      [`${SPEC.nicGbit} Gbit/s, across pods`, `${RATE.thin.toFixed(1)} GB/s`],
+    ], 'the thin layer decides', 2),
   },
   {
     short: 'Compare', chapter: 'concept', title: 'The same weights over each wire',
@@ -168,6 +186,22 @@ const steps = [
     ], 'chatty on fast, quiet on slow'),
   },
   {
+    short: 'A whole rack', chapter: 'concept', title: 'When the fast group is a whole rack',
+    body: [
+      `<p>The rule says "inside one server" because that is where NVLink ends in a DGX H100. Newer systems stretch it. NVIDIA's GB200 NVL72 is one rack with "${say('nvl72')}": ${SPEC.nvl72} GPUs that reach each other over NVLink. Its page and the GB300 NVL72 page both list "${say('nvl72Bw')}".</p>`,
+      `<p>Per GPU that is ${EXPR.rack}. Read as a total of both directions, like the H100's ${SPEC.nvlink} GB/s (our reading), it is ${fmtGBs(RATE.nvlink5)} each way: ${times(s.rack.x450, 0)} the H100's ${RATE.nvlink} and ${times(s.rack.xIb, 0)} one ${SPEC.nicGbit} Gbit/s card.</p>`,
+      `<p>Take the prefill chunk again: ${s.layers} messages of ${fmtInt(s.pre.bytes)} bytes. A group of ${SPEC.twoServers} GPUs on two H100 servers must cross InfiniBand: ${fmtMs(s.rack.ibT)}. Inside the rack: ${fmtMs(s.rack.t)} (our arithmetic, bandwidth only).</p>`,
+      `<p>So the chattiest split goes inside one NVLink group, whatever its size. Groups past eight GPUs become worth trying, for example to spread a model's experts (lesson 4.8; our reading). Two limits stay: outside the rack you are on the network again (${fmtGBs(RATE.gb300)} per GPU on GB300), and the group size must still divide the model's heads (lesson 4.6).</p>`,
+    ],
+    callout: { kind: 'insight', text: 'The boundary that matters is the end of the NVLink group, not the edge of the server box.' },
+    changes: [['~', 'one server becomes one NVLink group']], metrics: chips('inside one rack', `${SPEC.nvl72} GPUs on NVLink`, `${fmtGBs(RATE.nvlink5)} each way`),
+    scene: () => tableCard('How big is the fast group?', [['group', 14, 'start'], ['GPUs', 230, 'end'], ['each way', 406, 'end']], [
+      ['DGX H100', String(SPEC.gpus), fmtGBs(RATE.nvlink)],
+      ['NVL72 rack', String(SPEC.nvl72), fmtGBs(RATE.nvlink5)],
+      ['two DGX H100', String(SPEC.twoServers), `${fmtGBs(RATE.ib)} between`],
+    ], `${fmtMs(s.rack.ibT)} falls to ${fmtMs(s.rack.t)}`, 1),
+  },
+  {
     short: 'Demo', chapter: 'concept', title: 'A small seeded run',
     body: [
       `<p>The code cell below recomputes this lesson's numbers and runs one small demo. It draws ${fmtInt(s.demo.steps)} decode steps with a random batch from one to ${DEMO.maxTokens} tokens (seeded, so every run prints the same), and finds the mean message of ${fmtInt(Math.round(s.demo.meanBytes))} bytes.</p>`,
@@ -199,15 +233,15 @@ export const lesson = {
   id: 't4-gpu-links', number: '4.1', track: 'Track 4: Many GPUs', section: 'Lessons',
   title: 'GPU links',
   summary: `How fast are NVLink, NVSwitch, InfiniBand and PCIe, what do they cost for Qwen3-8B's tensors, and why that decides the layout. Vendor numbers and our arithmetic; no GPU run.`,
-  minutes: 14, // reading time: my estimate, the one number not computed
+  minutes: 16, // reading time: my estimate, the one number not computed
   level: 'Foundations', nextLesson: '4.2 Ring AllReduce', nextHref: '#/4.2/1',
   metrics: [{ key: 'where', label: 'Where' }, { key: 'cost', label: 'Costs' }, { key: 'result', label: 'Gives' }],
   legend: [],
   goals: [
     { text: 'Read each wire\'s speed and its unit', step: 3 },
-    { text: 'Compare links in one unit and one direction', step: 7 },
-    { text: 'Price a tensor on each wire', step: 9 },
-    { text: 'Place tensor and pipeline splits', step: 10 },
+    { text: 'Compare links in one unit and one direction', step: 8 },
+    { text: 'Price a tensor on each wire', step: 10 },
+    { text: 'Place tensor and pipeline splits', step: 11 },
   ],
   steps,
   extras: {

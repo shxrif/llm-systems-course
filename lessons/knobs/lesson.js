@@ -7,6 +7,7 @@ import {
   serveCommand, recipeLines as recipeText, perTok, fmtGB, stepsWord, budgetRuleFor, cacheBytes as S_cacheBytes, MID, tokensFromLog,
 } from './math.js';
 import { pill, labelScaleNow } from '../../js/iso.js';
+import { asCard } from '../../js/cards.js';
 import { paint } from '../../js/player.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
 import { t2, card } from '../paged-attention/lesson.js';
@@ -33,7 +34,7 @@ function textCard(title, lines, hero) {
   const W = 420, H = 44 + lines.length * 26 + 8;
   let inner = t2(14, 26, title, { size: 14, weight: 700 });
   lines.forEach((txt, i) => { inner += t2(14, 56 + i * 26, txt, { size: 14, cls: i ? 'muted' : '' }); });
-  return place(W, H, inner, hero);
+  return asCard({ kind: 'text', title, lines, hero }, place(W, H, inner, hero));
 }
 function tableCard(title, cols, rows, hero, hot = -1) {
   const head = cols.some(([label]) => label), top = head ? 82 : 56;   // a table without column names has no header row
@@ -41,7 +42,7 @@ function tableCard(title, cols, rows, hero, hot = -1) {
   let inner = t2(14, 26, title, { size: 14, weight: 700 });
   if (head) cols.forEach(([label, x, anchor]) => { inner += t2(x, 56, label, { size: 14, weight: 700, anchor, cls: 'muted' }); });
   rows.forEach((r, i) => r.forEach((v, j) => { inner += t2(cols[j][1], top + i * 26, v, { size: 14, anchor: cols[j][2], weight: j === 0 || i === hot ? 700 : 400, cls: i === hot ? 'num' : '' }); }));
-  return place(W, H, inner, hero);
+  return asCard({ kind: 'table', title, cols, rows, hero, hot }, place(W, H, inner, hero));
 }
 function barsCard(title, items, hero, x1 = 300) {
   const W = 420, H = 44 + items.length * 40 + 6, x0 = 150, most = Math.max(...items.map((x) => x.v));
@@ -51,7 +52,7 @@ function barsCard(title, items, hero, x1 = 300) {
     inner += t2(14, y + 18, x.label, { size: 14 });
     inner += `<rect class="bar" x="${x0}" y="${y + 4}" width="${w.toFixed(1)}" height="18" rx="3" fill="${x.color}"/>` + t2(x0 + w + 8, y + 18, x.text, { size: 14, weight: 700 });
   });
-  return place(W, H, inner, hero);
+  return asCard({ kind: 'bars', title, items, hero }, place(W, H, inner, hero));
 }
 // The log line as a dashboard: one part per row, the telling one in bold.
 function logCard(title, rows, hot, hero) {

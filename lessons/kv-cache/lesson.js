@@ -5,7 +5,8 @@ import {
   bytesPerTokenLayer, kvBytesForSequence, kvBudget, chatsThatFit,
   fmtInt, fmtGB, fmtGiB, fmtKB, fmtBytes, fmtTokens,
 } from './math.js';
-import { makeIso, box, pill, pillStep, text, leader, wire, flow } from '../../js/iso.js';
+import { makeIso, box, pill, pillStep, labelScaleNow, text, leader, wire, flow } from '../../js/iso.js';
+import { asCard } from '../../js/cards.js';
 import { codeCell, quizBox, sourcesBox } from '../../js/extras.js';
 import { WORK, DEEPER } from './math.js';
 import { workBox, deeperBox } from '../../js/extras.js';
@@ -229,20 +230,24 @@ function lockCard() {
   out += t(460, 148, 'Set by the server', { weight: 700 }) + t(460, 172, 'bytes per number') + t(460, 194, 'chat length') + t(460, 216, 'chats at once');
   out += '</g>';
   out += pill(450, 96, 'fixed at training', { hero: true });
-  return out;
+  return asCard({
+    kind: 'table', title: 'What the model fixes, and what the server can change', hero: 'fixed at training',
+    cols: [['Set by the model'], ['Set by the server']],
+    rows: [[`layers: ${q.layers}`, 'bytes per number'], [`KV heads: ${q.kvHeads}`, 'chat length'], [`head size: ${q.headDim}`, 'chats at once']],
+  }, out);
 }
 
 // A small 2D card: chats that fit at each context length.
 function fitCard(x0 = 16, y0 = 0) {
   const rows = [[s.ctx.short, s.fitShort], [s.ctx.main, s.fitMain], [s.ctx.long, s.fitLong], [s.ctx.longer, s.fitLonger], [s.ctx.max, s.fitMax]];
-  const W = 400, H = 42 + rows.length * 30, max = rows[0][1];
+  const W = 400, H = 42 + rows.length * 30, max = rows[0][1], barX = x0 + 14 + 108 * labelScaleNow(); // the bars start after the labels, however big those are
   let out = `<g class="pop minor"><rect class="card-bg" x="${x0}" y="${y0}" width="${W}" height="${H}" rx="12"/>`;
   out += text(x0 + 14, y0 + 26, `Chats that fit · ${q.name} · ${gpu.name}`, { size: 14, weight: 700 });
   rows.forEach(([ctx, n], k) => {
     const y = y0 + 42 + k * 30, bw = Math.max(3, (W - 200) * n / max);
     out += text(x0 + 14, y + 15, `${fmtInt(ctx)} tok`, { size: 14, cls: 'muted' });
-    out += `<rect class="bar" x="${x0 + 122}" y="${y + 3}" width="${bw.toFixed(1)}" height="17" rx="3" fill="var(--c-kv)"/>`;
-    out += text(x0 + 128 + bw, y + 16, `${n}`, { size: 14, weight: 700 });
+    out += `<rect class="bar" x="${barX}" y="${y + 3}" width="${bw.toFixed(1)}" height="17" rx="3" fill="var(--c-kv)"/>`;
+    out += text(barX + 6 + bw, y + 16, `${n}`, { size: 14, weight: 700 });
   });
   return out + '</g>';
 }

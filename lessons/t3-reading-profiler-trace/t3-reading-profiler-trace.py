@@ -27,6 +27,11 @@ for label, per in (('sync after each launch', 9.6), ('stream launches', 3.8), ('
     o = per - 2.9
     print(f"{label}: {o:.1f} us extra per kernel x {n} = {o * n:,.1f} us, {o * n / total:.1%} of the matrices' floors")
 
+def capped(share, gain): return 1 / (1 - share + share / gain)      # Amdahl's law: the rest of the step stays as it was
+for label, group, gain in (('MLP matrices twice as fast', ('gate_proj', 'up_proj', 'down_proj'), 2), ('output layer free', ('lm_head',), float('inf')), ('k and v free', ('k_proj', 'v_proj'), float('inf'))):
+    part = sum(d for nm, d in kernels if nm in group)
+    print(f"{label}: {part:,.1f} us, {part / total:.1%} of the list; new total {total - part + part / gain:,.1f} us, {capped(part / total, gain):.2f}x")
+
 def schedule(launches):                            # events: [lane, name, start, duration] in microseconds
     ev, cpu, gpu = [], 0, 0
     for i, d in enumerate(durs):

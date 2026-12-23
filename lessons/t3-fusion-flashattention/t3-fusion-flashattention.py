@@ -68,3 +68,10 @@ print(f"one layer, 32 heads, floors: plain memory {mem(p) * 1000:.2f} ms, tiled 
 # 4. A toy chain of three elementwise steps (scale, add, silu) on a tensor the size of the MLP middle (intermediate_size 12288).
 tensor = N * 12288 * vb
 print(f"toy chain of 3 elementwise steps on a 4096 x 12288 tensor: unfused 6 passes {6 * tensor / bw * 1e6:.0f} us, fused 2 passes {2 * tensor / bw * 1e6:.0f} us")
+
+# 5. Shared memory against HBM on one H100, and one 128 x 128 x 128 attention tile on two chips (rates per SM and per clock: the FlashAttention-4 paper).
+hz = dense / (132 * 4096)                         # the clock implied by the dense peak: 132 SMs, 4096 BF16 operations per clock each
+sram = hz * 128 * 132                             # 128 bytes read per clock per SM
+print(f"H100 shared memory: {hz / 1e9:.2f} GHz, {hz * 128 / 1e9:.0f} GB/s per SM, {sram / 1e12:.1f} TB/s for the card, {sram / bw:.1f}x HBM")
+t = 128
+print(f"one tile: multiplies {4 * t**3 // 4096} clocks on Hopper, {4 * t**3 // 8192} on B200; exponentials {t * t // 16} clocks on both")

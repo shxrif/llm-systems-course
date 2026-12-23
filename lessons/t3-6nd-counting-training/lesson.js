@@ -1,7 +1,7 @@
 // Lesson 3.9: 6ND, counting training FLOPs. Every fact comes from ./math.js; no number is typed here
 // (tests/check-t3-6nd-counting-training.mjs fails if one is).
 import {
-  story, quiz, say, EXPR, FORMULA, QW, CTX, RUN, CHIN, TOY, PALM,
+  story, quiz, say, EXPR, FORMULA, QW, CTX, RUN, CHIN, TOY, PALM, MIXTRAL,
   SOURCES, CHECKED, WORK, DEEPER, fmtInt, times, pct, bn, gf, f1, f2,
 } from './math.js';
 import { codeCell, quizBox, sourcesBox, workBox, deeperBox } from '../../js/extras.js';
@@ -100,6 +100,7 @@ const steps = [
       `<p>Attention compares each token with the tokens before it. That costs arithmetic that grows with the context length, not with the weights. PaLM: "${say('palmAttn')}". Per token, forward and backward: ${raw(FORMULA.attn)}, with L layers, H heads, Q the size of one head and T the length of the sequence.</p>`,
       `<p>For Qwen3-8B, H × Q is ${fmtInt(QW.heads * QW.hd)}. At ${fmtInt(RUN.T)} tokens the attention part is ${gf(s.run.attnFlops)} on top of ${gf(s.six.mm)} for the weights. It equals the weight part at ${fmtInt(s.cross)} tokens: ${raw(EXPR.cross)}.</p>`,
       `<p>Our reading: PaLM counts every token against the full length T. A causal mask lets a token see only earlier ones, so this is a simple full count, not the minimum work. Even so, past a few thousand tokens the plain rule drifts: at ${fmtInt(CTX[1])} tokens it is ${pct(s.rows[1].low, 0)} too low, at ${fmtInt(CTX[2])} (the config's longest) ${pct(s.rows[2].low, 0)} too low.</p>`,
+      `<p>Doubling the length does not double the cost of a token. From ${fmtInt(RUN.T)} to ${fmtInt(CTX[1])} tokens only the attention part doubles, to ${gf(s.rows[1].attn)}. A token goes from ${gf(s.run.f)} to ${gf(s.rows[1].exact)}, ${pct(s.longer.more, 0)} more (our arithmetic).</p>`,
     ],
     callout: { kind: 'warn', text: 'For long sequences, add the attention term; six × N alone undercounts.' },
     changes: [['+', 'attention term: grows with context']], metrics: chips('attention', `${fmtInt(s.cross)} tokens: equal`, 'drifts at long context'),
@@ -136,6 +137,7 @@ const steps = [
       `<p>The rule counts weights that do work for the token. Our reading of the matmul rule, not measured here, gives four more cases.</p>`,
       `<p><b>Mixture of experts</b> (lesson 2.15): a token meets only the experts the router picks, so N is the active parameters, not the total. <b>Frozen weights</b>, as in LoRA fine-tuning: no weight-gradient matmul for them, which saves a third of the six; the input-gradient matmul still runs, so a frozen weight costs four (two forward, two backward), not six.</p>`,
       `<p><b>Tied embeddings</b> (the same table is looked up and multiplied): count it once, as the output matrix. <b>Inference</b>: the forward pass only, ${FORMULA.fwd} per token (lesson 3.2 counts the bytes). In every case, write down which matmuls you counted.</p>`,
+      `<p>How wrong can the total be? Take Mixtral 8x7B, a mixture of ${MIXTRAL.experts} experts per layer where the router picks ${MIXTRAL.picked} for each token. Its paper: "${say('mixActive')}". From its config we count ${bn(s.mix.stored)} stored and ${bn(s.mix.active)} active. For ${s.mix.trillions} trillion training tokens (our assumption; the paper gives no number), six × active × tokens is ${fmtInt(s.mix.right)} thousand exaFLOPs. With the stored count it would read ${fmtInt(s.mix.wrong)} thousand, ${times(s.mix.over, 1)} the right figure. (Both counts still include the input table, which is looked up; step five's rule takes it out, and the active count drops by ${pct(s.mix.tableShare, 0)}.) The routers themselves hold ${f1(s.mix.routersM)} million weights, ${pct(s.mix.routerShare, 3)} of the active ones, so you can ignore them.</p>`,
     ],
     callout: { kind: 'tip', text: 'Count the weights that do work for each token, matmul by matmul.' },
     changes: [['~', 'N = active or trained weights']], metrics: chips('who works', 'active, not total', 'count by matmul'),

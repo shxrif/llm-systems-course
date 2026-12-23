@@ -2,19 +2,19 @@
 // Facts: the saved files under sources/t3-pytorch-fast-kernel/ (README.txt says how each was made), plus files reused from lessons 3.1 and 1.x.
 // tests/check-t3-pytorch-fast-kernel.mjs finds every quote below, word for word, in its saved file.
 // Running example for Track 3: Qwen3-8B on one H100 SXM (lessons 3.1, 3.2). The kernel we count is the gated activation in its MLP.
-import { stepFloor, fmtInt } from '../chunking/math.js';
+import { stepFloor, denseFlops, fmtInt } from '../chunking/math.js';
 import { M, G, H100, SOURCES as S31 } from '../t3-reading-gpu-datasheet/math.js';
 import { bigStep } from '../specdec/math.js';
 
 export { fmtInt, M, G };
 export const CHECKED = '1 Dec 2026';
-export const VERSIONS = { torch: 'v2.9.0', triton: 'v3.5.0', transformers: 'v4.57.0' };
+export const VERSIONS = { torch: 'v2.9.0', triton: 'v3.5.0', transformers: 'v4.57.0', torchNvgemm: 'v2.13', torchNew: 'v2.14' };
 export const RNG = { mul: 48271, mod: 2147483647 };       // Park-Miller, the same in the Python cell
 export const BW = H100.bwTBs * 1e12;                      // bytes per second, H100 SXM (NVIDIA page)
 
 // ---- the running example: one MLP of Qwen3-8B, "down(act(gate(x)) * up(x))" ---------------------------------------------------
 // intermediate_size and the layer count are in config.json (the test reads them). TOKENS is our choice: one prefill chunk.
-export const MLP = { inter: 12288, layers: M.layers, tokens: 2048, bytes: 2 };      // BF16: two bytes per value
+export const MLP = { inter: 12288, layers: M.layers, tokens: 2048, bytes: 2, matmuls: 3 };      // BF16: two bytes per value; three matrix multiplies: gate, up, down
 // Each operation is [name, elements read, elements written]. "Eager" runs one kernel per operation; each reads its inputs from HBM and writes its result back.
 export const swigluOps = (t, inter) => [['silu(gate)', t * inter, t * inter], ['multiply by up', 2 * t * inter, t * inter]];
 export const swigluFused = (t, inter) => [['silu(gate) * up', 2 * t * inter, t * inter]];
@@ -22,6 +22,9 @@ export const swigluFused = (t, inter) => [['silu(gate) * up', 2 * t * inter, t *
 export const softmaxOps = (m, n) => [['row max', m * n, m], ['subtract max', m * n + m, m * n], ['exp', m * n, m * n], ['row sum', m * n, m], ['divide', m * n + m, m * n]];
 export const softmaxFused = (m, n) => [['one pass', m * n, m * n]];
 export const SOFT = { rows: 4096, cols: 1024, bytes: 4 };   // 4096 rows: the tutorial's benchmark; 1,024 columns and FP32 (4 bytes): our pick
+// The best case: SiLU runs inside the gate multiply and the product inside the up multiply. The multiplies must write their results anyway,
+// so the only extra trip is the up multiply reading the SiLU result.
+export const swigluInside = (t, inter) => [['read silu(gate) in the up multiply', t * inter, 0]];
 export const sumOps = (ops) => ({ reads: ops.reduce((a, o) => a + o[1], 0), writes: ops.reduce((a, o) => a + o[2], 0) });
 
 // ---- the first Triton kernel: vector add (tutorial sizes) ----------------------------------------------------------------------
@@ -67,9 +70,12 @@ export function story() {
   const cols = STRIDES.map((s) => { const g = segments(warpAddrs(s, 4)); return { stride: s, segs: g, useful: useful(4, g) }; });
   const off = segments(warpAddrs(1, 4, 1));
   const rowSegs = segments(warpAddrs(1, MAT.bytes)), colSegs = segments(warpAddrs(MAT.cols, MAT.bytes));
+  const inside = sumOps(swigluInside(T, I)), matmulFlops = 2 * T * MAT.cols * I, matmulS = matmulFlops / denseFlops();   // one of the MLP's three multiplies: 4,096 in or out, 12,288 the other side
+  const ways = [eager, fused, inside].map((o) => { const smallS = ((o.reads + o.writes) * B) / BW; return { passes: pass(o), smallS, totalS: MLP.matmuls * matmulS + smallS }; });
   return {
     savedBytes: eagerBytes - fusedBytes, savedLayerS: perLayer.eagerS - perLayer.fusedS,
     eager, fused, passes: { eager: pass(eager), fused: pass(fused) }, tensor, eagerBytes, fusedBytes, perLayer, model,
+    epi: { gflops: matmulFlops / 1e9, matmulS, threeS: MLP.matmuls * matmulS, separate: ways[0], together: ways[1], inside: ways[2], smallCut: ways[0].smallS / ways[2].smallS, mlpCut: ways[0].totalS / ways[2].totalS },
     saved: model.eagerS - model.fusedS, ratio: eagerBytes / fusedBytes,
     prefill: prefill.s, prefillBound: prefill.bound, savedShare: (model.eagerS - model.fusedS) / prefill.s,
     one: { tensor: one.tensor, bytes: oneEager, s: oneEager / BW, share: oneEager / BW / bigStep(1).s }, plain: bigStep(1).s,
@@ -110,11 +116,18 @@ export const EXPR = {
 // ---- quotes: [text, file under sources/] ----
 const D = 't3-pytorch-fast-kernel/', CUDA = 't3-reading-gpu-datasheet/cuda-best-practices.txt', US = 't1-batches-noise-accumulatio/ultrascale-playbook.txt';
 const VA = D + 'triton-v3.5.0-01-vector-add.py', SM = D + 'triton-v3.5.0-02-fused-softmax.py', TC = D + 'pytorch-v2.9.0-torch.compiler.md', PT = D + 'pytorch-v2.9.0-torch-__init__.py';
-const HF = D + 'transformers-v4.57.0-perf_torch_compile.md', QM = D + 'transformers-v4.57.0-modeling_qwen3.py';
+const HF = D + 'transformers-v4.57.0-perf_torch_compile.md', QM = D + 'transformers-v4.57.0-modeling_qwen3.py', P14 = D + 'pytorch-2-14-release-blog.txt';
 export const Q = {
   dynamo: ['is an internal API that uses a CPython feature called the Frame Evaluation API to safely capture PyTorch graphs.', TC],
   inductor: ['that generates fast code for multiple accelerators and backends.', TC],
   tritonKey: ['For NVIDIA, AMD and Intel GPUs, it leverages OpenAI Triton as the key building block.', TC],
+  nvgemm: ['NVGEMM brings CuTeDSL-generated CUTLASS kernels to Inductor', P14],
+  nvgemmFirst: ['PyTorch 2.13 introduced the NVGEMM CuTeDSL backend for TorchInductor', P14],
+  nvgemmRival: ['autotuned alongside Triton and ATen', P14],
+  nvgemmFastest: ['a new GPU math backend that automatically selects the fastest kernel for matrix operations', P14],
+  nvgemmEnable: ['Enable it by adding NVGEMM to max_autotune_gemm_backends under max_autotune', P14],
+  epiWithout: ['whatever followed it (a bias add, an activation, a rescale) stayed in a separate kernel that re-read the result from memory.', P14],
+  epiTriton: ['Its kernels fuse epilogues the way Triton templates do', P14],
   usCompile: ['which dynamically optimizes PyTorch code by capturing your operations and generating lower-level, high-performance kernels in Triton.', US],
   slowFirst: ['The initial call to torch.compile is slow because the model needs to be compiled.', HF],
   modeDefault: ['is a balanced option between speed and memory.', HF],
@@ -174,6 +187,7 @@ export const SOURCES = {
   tritonSoftmax: { label: `Triton ${VERSIONS.triton}, tutorial 02: fused softmax`, url: GH('triton-lang', 'triton', VERSIONS.triton, 'python/tutorials/02-fused-softmax.py') },
   torchCompiler: { label: `PyTorch ${VERSIONS.torch} docs: torch.compiler (Dynamo, Inductor, Triton)`, url: GH('pytorch', 'pytorch', VERSIONS.torch, 'docs/source/torch.compiler.md') },
   torchInit: { label: `PyTorch ${VERSIONS.torch}, torch/__init__.py: the torch.compile docstring (fullgraph, modes)`, url: GH('pytorch', 'pytorch', VERSIONS.torch, 'torch/__init__.py') },
+  torchNew: { label: `PyTorch ${VERSIONS.torchNew} release blog (2 Sep 2026, read 23 Dec 2026): NVGEMM and epilogue fusion`, url: 'https://pytorch.org/blog/pytorch-2-14-release-blog/' },
   hfCompile: { label: `Hugging Face transformers ${VERSIONS.transformers} docs: torch.compile`, url: GH('huggingface', 'transformers', VERSIONS.transformers, 'docs/source/en/perf_torch_compile.md') },
   hfQwen3: { label: `Hugging Face transformers ${VERSIONS.transformers}: the Qwen3 model code (the MLP line)`, url: GH('huggingface', 'transformers', VERSIONS.transformers, 'src/transformers/models/qwen3/modeling_qwen3.py') },
   playbook: { label: 'Hugging Face, The Ultra-Scale Playbook: improving performance with kernels (torch.compile, Triton, CUDA, coalescing)', url: 'https://huggingface.co/spaces/nanotron/ultrascale-playbook' },

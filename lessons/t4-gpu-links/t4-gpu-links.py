@@ -12,6 +12,11 @@ for tokens in (32, 2048):              # a decode batch, and a prefill chunk
         t = size / (GBS[n] * 1e9)
         print(f"{tokens} tokens ({size:,} bytes), {n}: one copy {t * 1e6:.2f} us, {layers} copies {t * layers * 1000:.3f} ms, {t * layers / read * 100:.1f}% of the weight read")
 
+slow, thin, rack = 100 / 8, 400 / 8 / 7, 1800 / 2      # GB/s one way: a 100 gigabit card, a 1:7 switch layer, NVLink in a 72-GPU rack
+print(f"100 gigabit card: weights {weights / (slow * 1e9) * 1000:.0f} ms; across a 1:7 layer: {thin:.1f} GB/s per GPU")
+chunk = 2048 * hidden * bf16
+print(f"{layers} chunk messages: InfiniBand {chunk / (GBS['InfiniBand'] * 1e9) * layers * 1000:.2f} ms, NVLink in a 72-GPU rack {chunk / (rack * 1e9) * layers * 1000:.2f} ms")
+
 x, total, steps = 7, 0, 1000           # Park-Miller random numbers, the same as the page's
 for _ in range(steps):
     x = x * 48271 % 2147483647

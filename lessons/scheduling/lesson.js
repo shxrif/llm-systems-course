@@ -4,6 +4,7 @@ import { WORK, DEEPER } from './math.js';
 import { workBox, deeperBox } from '../../js/extras.js';
 import { story, quiz, TOY, STREAM, FASTSERVE, LTR, VLLM, QUOTES, SOURCES, CHECKED, PRIORITY_DEFAULT, BOOST, MAXMIN, INVERSION, pct, serve, jain, rates, fcfsOrder, fmtInt } from './math.js';
 import { pill, labelScaleNow } from '../../js/iso.js';
+import { asCard } from '../../js/cards.js';
 import { codeCell, quizBox, sourcesBox } from '../../js/extras.js';
 import { t2, card } from '../paged-attention/lesson.js';
 
@@ -37,7 +38,7 @@ function textCard(title, lines, hero, note) {
   const k = labelScaleNow();
   let out = card(450 - (W * k) / 2, 280 - (H * k) / 2, W, H, inner) + pill(450, 280 - (H * k) / 2 - 36, hero, { hero: true });
   if (note) out += pill(450, 280 + (H * k) / 2 + 30, note, {});
-  return out;
+  return asCard({ kind: 'text', title, lines, hero, note }, out);
 }
 
 const fairCard = () => textCard('Jain\'s fairness index of the rates', [

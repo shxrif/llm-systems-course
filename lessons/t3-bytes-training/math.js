@@ -1,6 +1,10 @@
 // Lesson 3.3, "Bytes for training": the single source of truth for every fact and number.
 // Facts: the saved files under sources/t3-bytes-training/ (README.txt says how each was saved), earlier saved files named there, and the Qwen3-8B index.
 // tests/check-t3-bytes-training.mjs finds every quote below, word for word, in its saved file.
+import { MODELS, GPUS, KV_DTYPES, bytesPerToken, SOURCES as SK } from '../kv-cache/math.js';
+import { SCENE } from '../chunking/math.js';
+import { CTX } from '../specdec/math.js';
+
 export const CHECKED = '1 Dec 2026';
 const D = 't3-bytes-training/';
 const ZP = D + 'zero-1910.02054.txt', ADP = D + 'pytorch-v2.9.0-adam.py', HP = D + 'nvidia-h100.txt';
@@ -26,6 +30,8 @@ export const Q = {
   master: ['maintaining a master copy of weights in FP32', MP],
   adamLittle: ['has little memory requirements', AP],
   h100: ['GPU Memory 80GB 94GB', HP],
+  oom: ['CUDA out of memory. Tried to allocate', D + 'pytorch-v2.9.0-CUDACachingAllocator.cpp'],
+  bit8: ['Our 8-bit non-linear quantization reduces these costs to 1 GB and 2 GB.', 't1-beyond-adamw/arxiv-2110.02861-8bit-optimizers.txt'],
 };
 export const say = (k) => Q[k][0];
 
@@ -37,6 +43,10 @@ export const SOURCES = {
   mixed: { label: 'Micikevicius et al., Mixed Precision Training (arXiv 1710.03740)', url: 'https://arxiv.org/abs/1710.03740' },
   adam: { label: 'Kingma and Ba, Adam: A Method for Stochastic Optimization (arXiv 1412.6980, version 8)', url: 'https://arxiv.org/html/1412.6980v8' },
   h100: { label: 'NVIDIA H100 Tensor Core GPU page (H100 SXM column)', url: 'https://www.nvidia.com/en-us/data-center/h100/' },
+  h100Smi: SK.h100Smi,
+  qwenConfig: { label: 'Qwen3-8B config.json (Hugging Face): layers, KV heads and head size, for the cache', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json' },
+  allocator: { label: 'PyTorch v2.9.0, c10/cuda/CUDACachingAllocator.cpp: the out-of-memory message', url: 'https://github.com/pytorch/pytorch/blob/v2.9.0/c10/cuda/CUDACachingAllocator.cpp' },
+  bit8: { label: 'Dettmers et al., 8-bit Optimizers via Block-wise Quantization (arXiv 2110.02861): one byte for each Adam state', url: 'https://arxiv.org/abs/2110.02861' },
   qwenIndex: { label: 'Qwen3-8B model.safetensors.index.json (Hugging Face)', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/model.safetensors.index.json' },
 };
 
@@ -64,6 +74,26 @@ export const ZERO = { psi: 1.5, weightsGB: 3, totalGB: 24, k: 12 };   // the pap
 export const US = { rows: [{ b: 1, plain: 16, acc: 20 }, { b: 7, plain: 112, acc: 140 }] };   // the playbook's table (GB for B billion parameters)
 export const DEMO = { seed: 7, steps: 1000, scale: 0.01, start: 1 };    // our toy: BF16 weight against FP32 copy
 export const RNG = { mul: 48271, mod: 2147483647 };       // Park-Miller, the same in the Python cell
+
+// The serving bill: the course's busy moment (lesson 5.12), 32 chats, each half-way through its answer; the cache per token is lesson 3.2's.
+export const SERVE = { chats: SCENE.R, tokens: CTX, perToken: bytesPerToken(MODELS['qwen3-8b'], KV_DTYPES.bf16.bytes) };
+export const SIZES = [1, 3, 5, 7];                         // model sizes in billions of parameters, for the fit table
+export const STATE8 = 1;                                   // bytes for m, and for v, stored in eight bits
+export function bills() {
+  const params = QW.bytes / QW.bytesPer, zero = RECIPES.find((r) => r.key === 'zero').parts;
+  const cache = SERVE.chats * SERVE.tokens * SERVE.perToken, serve = QW.bytes + cache;
+  const rows = zero.map(([name, b], i) => ({ name, serve: i === 0 ? QW.bytes : 0, train: params * b }));
+  return { rows, cache, serve, train: rows.reduce((a, r) => a + r.train, 0) };
+}
+export function fitTable() {
+  const params = QW.bytes / QW.bytesPer, card = GPU.gb * 1e9, bpp = RECIPES.find((r) => r.key === 'zero').parts.reduce((a, [, b]) => a + b, 0);
+  const rows = [...SIZES.map((b) => ({ name: `${b} billion`, params: b * 1e9 })), { name: 'Qwen3-8B', params }].map((r) => {
+    const state = r.params * bpp; return { ...r, state, verdict: state < card ? 'yes' : state === card ? 'nothing left' : 'no' };
+  });
+  const parts8 = [B.bf16, B.bf16, B.fp32, STATE8, STATE8], bpp8 = parts8.reduce((a, b) => a + b, 0);
+  const sizes = rows.filter((r) => r.name !== 'Qwen3-8B'), list = (a) => `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
+  return { rows, sizesText: list(SIZES), statesText: list(sizes.map((r) => gb(r.state))), parts8, bpp8, state8: params * bpp8, smi: GPUS['h100-sxm'].bytes, smiLeft: GPUS['h100-sxm'].bytes - params * bpp8 };
+}
 
 export const FORMULA = {
   rule: 'bytes per parameter = 2 + 2 + K',
@@ -110,6 +140,7 @@ export function story() {
   const maxB = card / z.bpp / 1e9, maxBAll = card / rec.bf16all.bpp / 1e9;
   return {
     params, card, rec, weightsGB, kParts, optShare: kParts / z.bpp, trainOverWeights: z.bpp / B.bf16, gpt, us,
+    bills: bills(), fit: fitTable(),
     maxB, maxBAll, gpus: Math.ceil(z.total / card), short: z.total - card, demo: demo(),
     adamPart: (rec.adam32.bpp - rec.sgd32.bpp) / rec.adam32.bpp,
   };
@@ -123,6 +154,10 @@ export function lines() {
   out.push(`on one ${GPU.name} with ${GPU.gb} GB: the ${s.rec.zero.bpp}-byte recipe needs ${(s.rec.zero.over).toFixed(2)} times the memory; ${s.gpus} cards for the state alone; leftover with all-BF16: ${gb(s.rec.bf16all.left)} GB`);
   out.push(`largest model that fits: ${s.maxB.toFixed(1)} billion parameters at ${s.rec.zero.bpp} bytes, ${s.maxBAll.toFixed(1)} billion at ${s.rec.bf16all.bpp} bytes`);
   out.push(`ZeRO's GPT-2 example: ${ZERO.psi} billion parameters, weights ${s.gpt.weights.toFixed(1)} GB, training state ${s.gpt.total.toFixed(1)} GB`);
+  const w = s.bills, f = s.fit;
+  out.push(`serving ${SERVE.chats} chats of ${SERVE.tokens} tokens: weights ${gb(QW.bytes)} GB + cache ${gb(w.cache)} GB = ${gb(w.serve)} GB; training state: ${gb(w.train)} GB`);
+  out.push(`state against ${GPU.gb} GB: ${f.rows.map((r) => `${r.name} ${gb(r.state)} GB, ${r.verdict}`).join('; ')}`);
+  out.push(`with one-byte m and v: ${f.parts8.join(' + ')} = ${f.bpp8} bytes, Qwen3-8B ${gb(f.state8)} GB`);
   const d = s.demo;
   out.push(`demo: ${DEMO.steps} small updates: FP32 copy ends at ${f4(d.w32)}, BF16 only at ${f4(d.w16)}, exact sum ${f4(d.exact)}; the BF16 weight moved in ${d.moved} of ${DEMO.steps} steps`);
   out.push(`at the end the gap between BF16 neighbours is ${f6(d.ulp)}, half of it ${f6(d.half)}, the biggest update ${f4(d.maxU)}`);

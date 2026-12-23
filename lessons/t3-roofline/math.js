@@ -6,13 +6,16 @@ import { stepFloor, denseFlops, layerParams, MODELS, GPUS, KV_DTYPES, fmtInt, SO
 import { bigStep, CTX } from '../specdec/math.js';
 
 export { fmtInt };
-export const CHECKED = '1 Dec 2026';
+export const CHECKED = '1 Dec 2026, additions 23 Dec 2026';
 export const M = MODELS['qwen3-8b'], G = GPUS['h100-sxm'];
 
 // ---- the model's shapes (Qwen3-8B config.json; the test reads the saved file) --------------------------------------------------
 export const DIMS = { hidden: 4096, inter: 12288, heads: 32, kvHeads: 8, headDim: 128, layers: 36 };
 // ---- the H100 SXM page: BF16 Tensor Core 1,979 "with sparsity", FP8 3,958 "with sparsity", memory bandwidth 3.35 TB/s -----------
 export const H100 = { bf16s: 1979, fp8s: 3958, sparsityFactor: 2, bwTBs: 3.35 };
+export const PLAIN = { fp32: 67 };                               // the page's plain FP32 row, teraFLOPS (no tensor cores, no sparsity star)
+export const TRAIN_TOKENS = 4096;                                // a training step's tokens on one GPU, our example
+export const INVENTED = { near: 5.2, far: 12, chats: 2 };        // invented step times in ms, for the example on overhead
 export const BYTES = { bf16: KV_DTYPES.bf16.bytes, fp8: 1 };
 const BW = H100.bwTBs * 1e12;
 const PEAK = { bf16: denseFlops(), fp8: (H100.fp8s * 1e12) / H100.sparsityFactor };
@@ -73,6 +76,7 @@ export function story() {
   const a1 = attention(CTX), a2 = attention(LONG), a8 = attention(CTX, BYTES.fp8);
   const steps = TABLE_T.map((T) => ({ ...stepAt(T), perTokenS: stepAt(T).s / T }));
   const crossT = crossoverT(), hit = stepAt(crossT);
+  const plainRidge = (PLAIN.fp32 * 1e12) / BW, train = stepAt(TRAIN_TOKENS);
   const wq = M.weightBytes / 2;
   const floorQ = stepAt(1, wq), crossQ = crossoverT(wq), crossQ8 = crossoverT(wq, PEAK.fp8);
   const lib = stepFloor({ tokens: 1, kvReadBytes: 0 }, M, G);
@@ -85,6 +89,7 @@ export function story() {
     freeX: crossT, wasteAt1: 1 / crossT,
     q: { floor: floorQ.s, cross: crossQ, cross8: crossQ8, bytes: wq },
     demo: demo(),
+    plainRidge, resBelowPlain: plainRidge / resI, train, trainOver: TRAIN_TOKENS / crossT,
   };
 }
 
@@ -110,6 +115,7 @@ export const EXPR = {
   ridgeFp8: `${(H100.fp8s / H100.sparsityFactor).toFixed(1)} teraFLOPS ÷ ${H100.bwTBs} TB/s`,
   upShape: `${DIMS.hidden} × ${DIMS.inter}`,
   group: `${DIMS.heads} ÷ ${DIMS.kvHeads}`,
+  ridgePlain: `${PLAIN.fp32} teraFLOPS ÷ ${H100.bwTBs} TB/s`,
 };
 // NVIDIA's table (V100, FP16): the numbers the lesson names; the test finds them in the quotes.
 export const NVT = { relu: 0.25, layerNorm: 10, linearOne: 1, linearBig: 315 };
@@ -117,7 +123,7 @@ export const CMD = { gemm: 'y = x W', nsys: 'nsys profile', ncu: 'ncu' };
 
 // ---- quotes: [text, file under sources/] ----
 const R = 't3-roofline/';
-const NV = R + 'nv-perf-bg.txt', FA = R + 'fa-2205.14135.txt', PAGE = R + 'nvidia-h100-page.txt', HOP = R + 'nvidia-hopper-in-depth.txt';
+const NV = R + 'nv-perf-bg.txt', FA = R + 'fa-2205.14135.txt', PAGE = R + 'nvidia-h100-page.txt', HOP = R + 'nvidia-hopper-in-depth.txt', HE = R + 'horace-brrr-intro.txt';
 export const Q = {
   longer: ['The longer of the two times demonstrates what limits performance: If math time is longer we say that a function is math limited, if memory time is longer then it is memory limited.', NV],
   memTime: ['Memory time is equal to the number of bytes accessed in memory divided by the processor’s memory bandwidth. Math time is equal to the number of operations divided by the processor’s math bandwidth.', NV],
@@ -141,6 +147,12 @@ export const Q = {
   memRow: ['GPU Memory 80GB 94GB GPU Memory Bandwidth 3.35TB/s 3.9TB/s', PAGE],
   star: ['* With sparsity', PAGE],
   sparsityDouble: ['Sparsity feature exploits fine-grained structured sparsity in deep learning networks, doubling the performance of standard Tensor Core operations', HOP],
+  fp32Row: ['FP32 67 teraFLOPS 60 teraFLOPs', PAGE],
+  tcMma: ['Tensor Cores are specialized high-performance compute cores for matrix multiply and accumulate (MMA) math operations', HOP],
+  heOverhead: ["Overhead is when your code is spending time doing anything that's not transferring tensors or computing things.", HE],
+  heTest: ["simply increase the size of your data. If that doesn't increase the runtime proportionally, you're overhead bound.", HE],
+  heDouble: ["if you double your batch size but your runtime only increases by 10%, you're likely overhead bound", HE],
+  heNote: ["This isn't strictly the only reason why increasing batch size might not increase computational time accordingly", HE],
 };
 export const say = (k) => Q[k][0];
 
@@ -150,6 +162,7 @@ export const SOURCES = {
   h100: { label: 'NVIDIA H100 product page: the Product Specifications table (H100 SXM column), saved 24 Nov 2026', url: 'https://www.nvidia.com/en-us/data-center/h100/' },
   hopper: { label: 'NVIDIA, NVIDIA Hopper Architecture In-Depth: sparsity doubles the Tensor Core rate', url: 'https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/' },
   qwen3Config: SC.qwen3Config,
+  brrr: { label: 'Horace He, Making Deep Learning Go Brrrr From First Principles (2022): compute, memory bandwidth and overhead', url: 'https://horace.io/brrr_intro.html' },
 };
 
 export const WORK = {
@@ -166,6 +179,7 @@ export const DEEPER = [
   { title: 'NVIDIA GPU Performance Background User\'s Guide', url: SOURCES.nvPerf.url, why: 'The same algebra in NVIDIA\'s words, a table of common operations, and how to tell latency from memory and math limits.' },
   { title: 'FlashAttention (arXiv 2205.14135)', url: SOURCES.flash.url, why: 'Treats attention as a memory-bound problem and shows what fusing it into one kernel changes.' },
   { title: 'The H100 product page', url: SOURCES.h100.url, why: 'The two numbers this lesson divides: the Tensor Core rate with its footnote, and the memory bandwidth.' },
+  { title: 'Making Deep Learning Go Brrrr From First Principles', url: SOURCES.brrr.url, why: 'Compute, memory bandwidth and overhead as three separate limits, with small PyTorch experiments for each.' },
 ];
 
 export function quiz() {

@@ -6,6 +6,7 @@ import {
 } from './math.js';
 import { stepFloor } from '../chunking/math.js';
 import { pill, labelScaleNow } from '../../js/iso.js';
+import { asCard } from '../../js/cards.js';
 import { WORK, DEEPER } from './math.js';
 import { workBox, deeperBox } from '../../js/extras.js';
 import { paint } from '../../js/player.js';
@@ -28,7 +29,7 @@ function textCard(title, lines, hero, { note, W = 420 } = {}) {
   let out = card(450 - (W * k) / 2, 280 - (H * k) / 2, W, H, inner);
   out += pill(450, 280 - (H * k) / 2 - 36, hero, { hero: true });
   if (note) out += pill(450, 280 + (H * k) / 2 + 30, note, {});
-  return out;
+  return asCard({ kind: 'text', title, lines, hero, note }, out);
 }
 
 const shortfallCard = () => textCard(`${s.R} chats of ${T(s.L)}, ${s.free} free blocks`, [
