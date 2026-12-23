@@ -2,6 +2,11 @@
 import { esc } from './iso.js';
 import { runPython } from './pyrun.js';
 
+// Colab opens notebooks straight from the public GitHub repo (tools/make-notebooks.py writes one beside each .py file).
+const COLAB = 'https://colab.research.google.com/github/shxrif/llm-systems-course/blob/main/';
+// Lessons that also ship a real PyTorch version of their code. Colab has PyTorch installed.
+const PYTORCH = { 'lessons/t0-tensors-pytorch/': 'real_pytorch', 'lessons/t2-train-tiny-gpt/': 'real_tiny_gpt' };
+
 // An editable Python cell that runs in the page. url: the lesson's .py file.
 export async function codeCell(el, url, lead) {
   const head = `<h2>Run it: the same maths in Python</h2>`;
@@ -14,12 +19,35 @@ export async function codeCell(el, url, lead) {
     el.innerHTML = `${head}<p class="note bad">Couldn't load the code (${esc(e.message)}). Open the lesson from a web server, not as a file.</p>`;
     return;
   }
+  const path = String(url).slice(String(url).indexOf('/lessons/') + 1).replace(/[?#].*$/, '');
+  const file = path.split('/').pop();
+  const dir = path.slice(0, -file.length), torch = PYTORCH[dir];
   el.innerHTML = `${head}
     <p class="lead">${esc(lead)}</p>
     <textarea class="codecell" id="py-src" spellcheck="false" rows="${src.split('\n').length}" aria-label="Python code, editable">${esc(src)}</textarea>
-    <div class="code-bar"><button class="chip-btn" id="py-run">Run</button><button class="chip-btn" id="py-reset">Reset</button><span class="muted" id="py-status" aria-live="polite"></span></div>
+    <div class="code-bar"><button class="chip-btn" id="py-run">Run</button><button class="chip-btn" id="py-reset">Reset</button><button class="chip-btn" id="py-copy">Copy code</button><button class="chip-btn" id="py-save">Download .py</button><a class="chip-btn" id="py-colab" href="${COLAB}${esc(path.replace(/\.py$/, '.ipynb'))}" target="_blank" rel="noopener" title="Opens the lesson's original code">Open in Colab</a><span class="muted" id="py-status" aria-live="polite"></span></div>
+    <p class="code-hint">On your own computer: download it, then run <code>python3 ${esc(file)}</code>. It needs Python 3 and nothing else.${torch ? ` The same lesson in real PyTorch: <a href="${COLAB}${dir}${torch}.ipynb" target="_blank" rel="noopener">open ${torch}.py in Colab</a>.` : ''}</p>
     <div class="code-out" id="py-out"></div>`;
   el.querySelector('#py-reset').onclick = () => { el.querySelector('#py-src').value = src; };
+  // Copy and Download take what is in the box now, so the reader's own edits come along.
+  el.querySelector('#py-copy').onclick = async () => {
+    const box = el.querySelector('#py-src'), status = el.querySelector('#py-status');
+    try {
+      await navigator.clipboard.writeText(box.value);
+      status.textContent = 'Copied.';
+    } catch {
+      box.focus(); box.select(); // some browsers block the clipboard API but still allow the older copy command
+      status.textContent = document.execCommand('copy') ? 'Copied.' : 'The browser blocked copying. The code is selected: press Ctrl+C or Cmd+C.';
+    }
+  };
+  el.querySelector('#py-save').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([el.querySelector('#py-src').value], { type: 'text/x-python' }));
+    a.download = file;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    el.querySelector('#py-status').textContent = `Downloading ${file}`;
+  };
   const runBtn = el.querySelector('#py-run');
   runBtn.onclick = async () => {
     const status = el.querySelector('#py-status');

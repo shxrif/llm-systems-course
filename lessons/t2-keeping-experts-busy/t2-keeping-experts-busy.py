@@ -91,8 +91,8 @@ def dropped(counts, cf):
     return sum(max(0, c - math.floor(T / E * cf)) for c in counts) / T
 for cf in CFS:
     slots = math.floor(T / E * cf) * E
-    print(f"capacity {cf:g}: no-loss router drops {pc(dropped(runs["no balancing"]["counts"], cf))}%, balanced router drops {pc(dropped(runs["balance loss"]["counts"], cf))}%, {slots} slots for {T} tokens ({slots - T} padding)")
-print(f"capacity-only run: dropped {pc(runs["capacity only"]["dropped"])}% of the last batch")
+    print(f"capacity {cf:g}: no-loss router drops {pc(dropped(runs['no balancing']['counts'], cf))}%, balanced router drops {pc(dropped(runs['balance loss']['counts'], cf))}%, {slots} slots for {T} tokens ({slots - T} padding)")
+print(f"capacity-only run: dropped {pc(runs['capacity only']['dropped'])}% of the last batch")
 
 def loss(tpe, P):
     return sum(row[e] * P[e] for row in tpe for e in range(len(P))) * len(P)

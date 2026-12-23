@@ -1,6 +1,6 @@
 # Lesson 2.8, "run it for real": a one-block GPT in PyTorch, trained on a short text.
-# NOTE: this file needs PyTorch (pip install torch). It was NOT run while the lesson was written,
-# so no output is claimed for it. Run it yourself and read what it prints.
+# NOTE: this file needs PyTorch (pip install torch; Google Colab already has it). Run on 23 Dec 2026 on a laptop:
+# the loss fell at every printed step. Your numbers can differ a little with another PyTorch version.
 # Shape follows Karpathy's nanoGPT (MIT licence), https://github.com/karpathy/nanoGPT, model.py and train.py.
 # Written fresh for this lesson, small and char-level; only the overall layout comes from nanoGPT.
 import torch

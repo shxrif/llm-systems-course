@@ -21,6 +21,12 @@ export function mountLesson(lesson, { startStep = 1 } = {}) {
   $('stepper').innerHTML = lesson.steps.map((s, k) =>
     `<li><button type="button" data-k="${k}" title="${esc(s.title)}"><span class="ball">${k + 1}</span><span class="lab">${esc(s.short)}</span></button></li>`).join('');
   $('stepper').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(+b.dataset.k); });
+  const isB = document.documentElement.classList.contains('b');
+  if (isB && $('b-seg')) {
+    $('b-seg').innerHTML = lesson.steps.map((s, k) =>
+      `<button type="button" class="b-seg-btn" data-k="${k}" aria-label="Step ${k + 1}: ${esc(s.short)}" title="${esc(s.title)}"></button>`).join('');
+    $('b-seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(+b.dataset.k); });
+  }
   $('replay-btn').addEventListener('click', () => drawStage(true));
   document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return; // leave browser shortcuts alone
@@ -43,6 +49,7 @@ export function mountLesson(lesson, { startStep = 1 } = {}) {
     i = k;
     history.replaceState(null, '', `#/${lesson.number}/${i + 1}`);
     render();
+    if (document.documentElement.classList.contains('b')) window.scrollTo({ top: 0 });
     if (refocus) { const b = $(refocus); (b && !b.disabled ? b : $('step-title')).focus(); }
   }
 
@@ -75,12 +82,19 @@ export function mountLesson(lesson, { startStep = 1 } = {}) {
       if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     });
     $('step-count').textContent = `Step ${i + 1} of ${lesson.steps.length}`;
+    if (isB && $('b-seg')) {
+      [...$('b-seg').querySelectorAll('button')].forEach((b, k) => {
+        b.className = `b-seg-btn${k < i ? ' done' : k === i ? ' on' : ''}`;
+        if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      });
+    }
+    if (isB && $('b-step-count')) $('b-step-count').textContent = `Step ${i + 1} of ${lesson.steps.length}`;
     $('sr-step').textContent = `Step ${i + 1} of ${lesson.steps.length}: ${s.title}`;
 
     // step text
     const nextTitle = i + 1 < lesson.steps.length ? lesson.steps[i + 1].short : (lesson.nextLesson || 'Done');
     $('step-card').innerHTML = `
-      <div class="step-top"><span>STEP ${i + 1} / ${lesson.steps.length}</span><span class="badge ${s.chapter}">${s.chapter}</span></div>
+      ${isB ? `<div class="b-kicker">Step ${i + 1} · ${esc(s.short)}</div>` : `<div class="step-top"><span>STEP ${i + 1} / ${lesson.steps.length}</span><span class="badge ${s.chapter}">${s.chapter}</span></div>`}
       <h2 id="step-title" tabindex="-1">${esc(s.title)}</h2>
       ${s.body.join('\n')}
       ${s.callout ? `<div class="callout ${s.callout.kind}"><span class="ck">${calloutName(s.callout.kind)}</span>${s.callout.text}</div>` : ''}
