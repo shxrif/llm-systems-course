@@ -281,7 +281,7 @@ export const SOURCES = {
   awsEc2: { label: 'AWS docs: accelerated computing instance types', url: 'https://docs.aws.amazon.com/ec2/latest/instancetypes/ac.html' },
   distserve: { label: 'Zhong et al., DistServe (arXiv 2401.09670)', url: 'https://arxiv.org/abs/2401.09670' },
   splitwise: { label: 'Patel et al., Splitwise (arXiv 2311.18677)', url: 'https://arxiv.org/abs/2311.18677' },
-  connectx7: { label: 'NVIDIA ConnectX-7 specifications', url: 'https://www.nvidia.com/en-us/networking/products/ethernet/connectx-7/' },
+  connectx7: { label: 'NVIDIA ConnectX-7 specifications', url: 'https://networking-docs.nvidia.com/connectx7hw/specifications' },
   h100: { label: 'NVIDIA H100 page', url: 'https://www.nvidia.com/en-us/data-center/h100/' },
   qwen3Index: { label: 'Qwen3-8B safetensors index', url: 'https://huggingface.co/Qwen/Qwen3-8B/blob/main/model.safetensors.index.json' },
   qwen32Index: { label: 'Qwen3-32B safetensors index', url: 'https://huggingface.co/Qwen/Qwen3-32B/blob/main/model.safetensors.index.json' },
